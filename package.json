@@ -1,0 +1,16 @@
+{
+  "name": "storybloc",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "spike": "pnpm --filter @storybloc/renderer spike"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import {
+  ANNOTATIONS,
+  CAMERA_MOVES,
+  CAMERA_TARGETS,
+  CAMERA_TYPES,
+  EXPRESSIONS,
+  HAIRSTYLES,
+  POSES,
+  SETS,
+} from './catalog.ts';
+
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'couleur hex attendue, ex #e8b89b');
+
+/** Un personnage est du CODE, pas un GLB : ces 6 champs suffisent à le construire. */
+export const characterStyleSchema = z.object({
+  name: z.string().min(1).max(24),
+  skin: hex,
+  hair: z.enum(HAIRSTYLES),
+  hairColor: hex,
+  outfitColor: hex,
+  glasses: z.boolean().default(false),
+});
+
+export const characterSlotSchema = z.object({
+  ref: z.string().min(1).max(24),
+  pose: z.enum(POSES),
+  expression: z.enum(EXPRESSIONS),
+  /** Emplacement nommé dans le décor, pas une position libre : Claude ne place
+   *  jamais un personnage à des coordonnées, il choisit un ancrage existant. */
+  anchor: z.number().int().min(0).max(5).default(0),
+});
+
+export const shotSpecSchema = z
+  .object({
+    shot_id: z.string().regex(/^s\d{2,3}$/),
+    line: z.string().min(1).max(240),
+    set: z.enum(SETS),
+    camera: z.object({
+      type: z.enum(CAMERA_TYPES),
+      target: z.enum(CAMERA_TARGETS),
+      move: z.enum(CAMERA_MOVES),
+    }),
+    characters: z.array(characterSlotSchema).max(4),
+    /** Les élèves d'arrière-plan sont un NOMBRE, rendu en billboards instanciés.
+     *  Jamais des meshes individuels : cf. le coût mesuré dans le bench. */
+    extras: z.number().int().min(0).max(30).default(0),
+    board: z
+      .object({
+        illustration: z.string().min(3).max(200),
+        mode: z.enum(['svg', 'image']),
+      })
+      .nullable()
+      .default(null),
+    annotations: z.array(z.enum(ANNOTATIONS)).max(3).default([]),
+  })
+  .strict()
+  .superRefine((shot, ctx) => {
+    // Une caméra qui vise le tableau n'a de sens que dans un décor qui en a un.
+    if (shot.camera.target === 'board' && shot.set !== 'classroom_day') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['camera', 'target'],
+        message: `le décor "${shot.set}" n'a pas de tableau : camera.target "board" invalide`,
+      });
+    }
+    if (shot.board && shot.set !== 'classroom_day') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['board'],
+        message: `le décor "${shot.set}" n'a pas de surface d'écran-rêve`,
+      });
+    }
+    // Les anchors doivent être distincts : deux personnages au même endroit se
+    // superposent, et c'est invisible dans l'aperçu basse résolution.
+    const anchors = shot.characters.map((c) => c.anchor);
+    if (new Set(anchors).size !== anchors.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['characters'],
+        message: 'deux personnages partagent le même anchor',
+      });
+    }
+  });
+
+export const wordSchema = z.object({
+  text: z.string(),
+  startMs: z.number().nonnegative(),
+  endMs: z.number().nonnegative(),
+});
+
+export const timelineShotSchema = z.object({
+  spec: shotSpecSchema,
+  startMs: z.number().nonnegative(),
+  endMs: z.number().nonnegative(),
+});
+
+export const timelineSchema = z
+  .object({
+    catalogVersion: z.number().int(),
+    fps: z.literal(30),
+    width: z.literal(1080),
+    height: z.literal(1920),
+    cast: z.record(z.string(), characterStyleSchema),
+    shots: z.array(timelineShotSchema).min(1),
+    words: z.array(wordSchema),
+  })
+  .superRefine((tl, ctx) => {
+    tl.shots.forEach((s, i) => {
+      if (s.endMs <= s.startMs) {
+        ctx.addIssue({ code: 'custom', path: ['shots', i], message: 'plan de durée nulle ou négative' });
+      }
+      if (i > 0 && s.startMs !== tl.shots[i - 1]!.endMs) {
+        ctx.addIssue({ code: 'custom', path: ['shots', i], message: 'trou ou chevauchement entre deux plans' });
+      }
+      for (const c of s.spec.characters) {
+        if (!tl.cast[c.ref]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['shots', i, 'spec', 'characters'],
+            message: `personnage "${c.ref}" absent du casting`,
+          });
+        }
+      }
+    });
+  });
+
+export type CharacterStyle = z.infer<typeof characterStyleSchema>;
+export type CharacterSlot = z.infer<typeof characterSlotSchema>;
+export type ShotSpec = z.infer<typeof shotSpecSchema>;
+export type Word = z.infer<typeof wordSchema>;
+export type TimelineShot = z.infer<typeof timelineShotSchema>;
+export type Timeline = z.infer<typeof timelineSchema>;

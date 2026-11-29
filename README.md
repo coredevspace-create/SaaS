@@ -1,0 +1,84 @@
+# Storybloc — spike de rendu
+
+Monorepo pnpm. Ce dépôt ne contient pour l'instant **que le spike de la semaine 0** :
+la seule question dont la réponse change l'architecture du produit, à savoir
+*est-ce qu'on sait rendre cette vidéo, en combien de temps et pour combien ?*
+
+Rien de l'application SaaS (Next.js, Supabase, Stripe) n'est encore écrit, et
+c'est volontaire : le cahier des charges engage 12 semaines sur un moteur de
+rendu non testé.
+
+## Ce que le spike prouve
+
+| Question | Où c'est répondu |
+| --- | --- |
+| Three.js dans Remotion rend-il une scène « blocs » en 1080×1920 sans GPU ? | `packages/renderer`, résultats dans `docs/spike-rendu.md` |
+| Combien coûte une vidéo de 60 s en rendu ? | `scripts/bench.mjs`, extrapolation Lambda en fin de sortie |
+| Peut-on se passer de GLB pour les personnages ? | `src/scene/Character.tsx` + `rig.ts` — oui, 100 % procédural |
+| Peut-on se passer de la re-transcription Whisper pour les sous-titres ? | `scripts/voice.mjs` — oui, timings natifs ElevenLabs |
+| Claude peut-il référencer un asset inexistant ? | `packages/shared/src/schema.ts` — non, catalogue fermé + Zod |
+
+## Structure
+
+```
+packages/
+  shared/      catalogue d'assets fermé, schémas Zod, calcul de timeline, PRNG semé
+  renderer/    compositions Remotion + scène React Three Fiber
+    scripts/
+      voice.mjs   étape 3 du pipeline : voix + timings mot à mot (ElevenLabs)
+      bench.mjs   banc de mesure du rendu, configuration identique à Lambda
+  assets/      audio généré (les GLB viendront ici)
+```
+
+## Lancer
+
+```bash
+pnpm install
+```
+
+```bash
+NODE_USE_ENV_PROXY=1 node packages/renderer/scripts/voice.mjs
+```
+
+```bash
+node packages/renderer/scripts/bench.mjs
+```
+
+Le bench accepte un nom de variante en argument pour n'en rejouer qu'une :
+
+```bash
+node packages/renderer/scripts/bench.mjs baseline
+```
+
+## Décisions techniques prises dans le spike
+
+1. **Le personnage est du code, pas un asset.** `rig.ts` décrit 12 poses comme
+   des rotations d'articulations et `Character.tsx` construit le corps en boîtes.
+   Conséquence : « 1 personnage de base personnalisable » devient gratuit et
+   infini, la table `characters` ne stocke que 6 champs scalaires, et il n'y a
+   aucun GLB à charger côté rendu — donc pas de `delayRender()` sur le
+   personnage, donc pas d'images noires.
+2. **Les 8 expressions sont dessinées** (`face.ts`), pas modélisées : un plan
+   texturé sur la face du cube-tête.
+3. **Les figurants sont instanciés** (`Extras.tsx`). Le JSON d'exemple du cahier
+   des charges demande 24 extras ; pris littéralement c'est ~264 draw calls par
+   image. En `InstancedMesh` c'est 2, quel que soit le nombre. Le bench chiffre
+   l'écart (variante `extras naifs`).
+4. **Tout aléa est semé par le `shot_id`** (`rng.ts`). Avec `Math.random()`, deux
+   Lambdas qui rendent deux morceaux de la même vidéo placent les figurants
+   différemment, et ça se voit aux jointures.
+5. **La caméra est fonction de la progression du plan**, jamais d'une horloge
+   (`CameraRig.tsx`). Même raison.
+6. **Les sous-titres sont du HTML au-dessus du canvas**, pas de la 3D.
+
+## Ce qui reste faux / à faire
+
+- Les décors sont procéduraux. En production ce seront des GLB Draco, avec
+  `delayRender()` / `continueRender()` — c'est là que se logent les bugs
+  d'images noires, et le spike ne les a donc pas encore rencontrés.
+- Aucune annotation animée (cercle, croix, cœurs) n'est implémentée : le champ
+  existe dans le schéma, le calque pas encore.
+- L'audio n'est pas encore muxé dans le MP4 par le bench.
+- Rien n'a été testé sur Remotion Lambda lui-même : les chiffres sont une
+  extrapolation depuis une mesure locale faite dans la même configuration
+  (`gl: 'swangle'`, sans GPU).

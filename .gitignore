@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+.turbo/
+.env
+.env.local
+*.log
+
+# audio généré par scripts/voice.mjs
+packages/assets/audio/*.mp3
