@@ -12,7 +12,7 @@ rendu non testé.
 
 | Question | Où c'est répondu |
 | --- | --- |
-| Three.js dans Remotion rend-il une scène « blocs » en 1080×1920 sans GPU ? | `packages/renderer`, résultats dans `docs/spike-rendu.md` |
+| Three.js dans Remotion rend-il une scène « blocs » en 1080×1920 sans GPU ? | `packages/renderer`, oui — `docs/spike-rendu.md` |
 | Combien coûte une vidéo de 60 s en rendu ? | `scripts/bench.mjs`, extrapolation Lambda en fin de sortie |
 | Peut-on se passer de GLB pour les personnages ? | `src/scene/Character.tsx` + `rig.ts` — oui, 100 % procédural |
 | Peut-on se passer de la re-transcription Whisper pour les sous-titres ? | `scripts/voice.mjs` — oui, timings natifs ElevenLabs |

@@ -32,6 +32,11 @@ function cpuBusy() {
 }
 
 const VARIANTS = [
+  { name: 'TEMOIN sans 3D',  props: {}, concurrency: 1, compId: 'control' },
+  { name: 'canvas 100%',     props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 1 },     concurrency: 1 },
+  { name: 'canvas 67%',      props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 2 / 3 }, concurrency: 1 },
+  { name: 'canvas 50%',      props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 0.5 },   concurrency: 1 },
+  { name: 'canvas 33%',      props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 1 / 3 }, concurrency: 1 },
   { name: 'baseline',        props: { kind: 'lambert',  shadows: false, extrasMode: 'instanced', antialias: false }, concurrency: 1 },
   { name: 'baseline-c4',     props: { kind: 'lambert',  shadows: false, extrasMode: 'instanced', antialias: false }, concurrency: 4 },
   { name: '+antialias',      props: { kind: 'lambert',  shadows: false, extrasMode: 'instanced', antialias: true  }, concurrency: 1 },
@@ -58,7 +63,7 @@ for (const v of VARIANTS) {
   const composition = await selectComposition({
     browserExecutable: CHROME,
     serveUrl,
-    id: 'story',
+    id: v.compId ?? 'story',
     inputProps: v.props,
   });
   const frames = composition.durationInFrames;
@@ -80,6 +85,7 @@ for (const v of VARIANTS) {
     chromiumOptions: { gl: 'swangle', headless: true },
     concurrency: v.concurrency,
     jpegQuality: 90,
+    scale: v.scale ?? 1,
     onProgress: ({ renderedFrames }) => { rendered = renderedFrames; },
     logLevel: 'error',
   });

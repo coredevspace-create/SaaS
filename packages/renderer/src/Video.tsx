@@ -13,6 +13,14 @@ export type VideoProps = {
   shadows: boolean;
   extrasMode: 'instanced' | 'naive';
   antialias: boolean;
+  /**
+   * Taille RÉELLE du canvas WebGL, en fraction de la composition.
+   * 1 = 1080x1920 ; 2/3 = 720x1280 remonté en CSS.
+   * Attention : passer `scale` à renderMedia ne suffit PAS — ThreeCanvas prend
+   * sa taille de useVideoConfig(), donc le canvas resterait en pleine
+   * résolution et seule l'image finale serait réduite.
+   */
+  canvasScale?: number;
 };
 
 export const StoryblocVideo: React.FC<VideoProps> = ({
@@ -21,6 +29,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   shadows,
   extrasMode,
   antialias,
+  canvasScale = 1,
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -38,8 +47,11 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   return (
     <AbsoluteFill style={{ backgroundColor: '#1b1a24' }}>
       <ThreeCanvas
-        width={width}
-        height={height}
+        width={Math.round(width * canvasScale)}
+        height={Math.round(height * canvasScale)}
+        // le canvas est rendu plus petit puis étiré en CSS : c'est le seul
+        // moyen de réduire réellement le travail de rastérisation
+        style={{ width: '100%', height: '100%' }}
         // antialias OFF : en WebGL logiciel c'est un des postes les plus chers
         // pour un gain quasi nul sur des aplats. Mesuré dans le bench.
         gl={{ antialias, powerPreference: 'high-performance' }}
