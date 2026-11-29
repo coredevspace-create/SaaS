@@ -37,7 +37,7 @@ export const RemotionRoot: React.FC = () => {
         defaultProps={{
           timeline: timelineSchema.parse(demoTimeline),
           kind: 'lambert' as const,
-          shadows: false,
+          shadows: true,
           extrasMode: 'instanced' as const,
           antialias: false,
         }}

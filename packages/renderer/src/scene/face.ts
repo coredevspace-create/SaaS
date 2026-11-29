@@ -39,7 +39,7 @@ function drawBrow(c: CanvasRenderingContext2D, x: number, y: number, tilt: numbe
   c.stroke();
 }
 
-function paint(expression: Expression): HTMLCanvasElement {
+function paint(expression: Expression, blinking: boolean): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = SIZE;
   cv.height = SIZE;
@@ -50,6 +50,22 @@ function paint(expression: Expression): HTMLCanvasElement {
   const eyeY = 52;
   const lx = 44;
   const rx = 84;
+
+  // Pendant un clignement on garde la bouche et les sourcils de l'expression,
+  // mais on ferme les yeux. Un personnage qui ne cligne jamais a l'air mort.
+  if (blinking && expression !== 'sleepy') {
+    if (expression === 'sad' || expression === 'worried') { drawBrow(c, lx, 34, 7); drawBrow(c, rx, 34, -7); }
+    if (expression === 'angry') { drawBrow(c, lx, 36, -9); drawBrow(c, rx, 36, 9); }
+    drawClosedEye(c, lx, eyeY, 12);
+    drawClosedEye(c, rx, eyeY, 12);
+    c.strokeStyle = '#1a1a22'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath();
+    if (expression === 'smile' || expression === 'dreamy') c.arc(64, 78, 16, 0.25 * Math.PI, 0.75 * Math.PI);
+    else if (expression === 'sad') c.arc(64, 98, 16, 1.25 * Math.PI, 1.75 * Math.PI);
+    else { c.moveTo(54, 88); c.lineTo(74, 88); }
+    c.stroke();
+    return cv;
+  }
 
   switch (expression) {
     case 'neutral':
@@ -147,14 +163,15 @@ function paint(expression: Expression): HTMLCanvasElement {
 
 /** Cache module-level : les textures sont créées une fois pour tout le rendu,
  *  pas une fois par image. Sur 1800 images ça fait la différence. */
-const cache = new Map<Expression, THREE.CanvasTexture>();
+const cache = new Map<string, THREE.CanvasTexture>();
 
-export function faceTexture(expression: Expression): THREE.CanvasTexture {
-  const hit = cache.get(expression);
+export function faceTexture(expression: Expression, blinking = false): THREE.CanvasTexture {
+  const key = `${expression}:${blinking ? 'b' : 'o'}`;
+  const hit = cache.get(key);
   if (hit) return hit;
-  const tex = new THREE.CanvasTexture(paint(expression));
+  const tex = new THREE.CanvasTexture(paint(expression, blinking));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 1;
-  cache.set(expression, tex);
+  cache.set(key, tex);
   return tex;
 }

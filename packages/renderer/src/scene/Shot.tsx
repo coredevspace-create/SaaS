@@ -50,7 +50,7 @@ export const Shot: React.FC<{
       <Classroom kind={kind} shadows={shadows} boardIllustration={spec.board ? spec.board.illustration : null} />
 
       {spec.extras > 0 && (
-        <Extras count={spec.extras} seed={spec.shot_id} mode={extrasMode} kind={kind} />
+        <Extras count={spec.extras} seed={spec.shot_id} mode={extrasMode} kind={kind} shadows={shadows} />
       )}
 
       {spec.characters.map((c) => {

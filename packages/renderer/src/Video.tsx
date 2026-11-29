@@ -45,7 +45,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   const progress = Math.min(1, Math.max(0, (tMs - shot.startMs) / (shot.endMs - shot.startMs)));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#1b1a24' }}>
+    <AbsoluteFill style={{ backgroundColor: '#1b1a24', filter: 'saturate(1.1) contrast(1.06)' }}>
       <ThreeCanvas
         width={Math.round(width * canvasScale)}
         height={Math.round(height * canvasScale)}
@@ -56,7 +56,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
         // pour un gain quasi nul sur des aplats. Mesuré dans le bench.
         gl={{ antialias, powerPreference: 'high-performance' }}
         dpr={1}
-        shadows={shadows}
+        shadows={shadows ? 'soft' : false}
         flat
       >
         <Shot
@@ -68,6 +68,25 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
           extrasMode={extrasMode}
         />
       </ThreeCanvas>
+
+      {/* Étalonnage et vignette : deux calques CSS par-dessus le canvas.
+          Coût de rendu nul (c'est le compositeur du navigateur qui travaille)
+          et c'est ce qui fait passer une image de "sortie de moteur 3D" à
+          "image filmée". */}
+      <AbsoluteFill
+        style={{
+          background:
+            'radial-gradient(120% 80% at 50% 42%, rgba(0,0,0,0) 38%, rgba(10,6,20,0.26) 78%, rgba(8,4,16,0.5) 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background: 'linear-gradient(180deg, rgba(255,214,150,0.10) 0%, rgba(255,255,255,0) 45%, rgba(70,110,180,0.09) 100%)',
+          mixBlendMode: 'overlay',
+          pointerEvents: 'none',
+        }}
+      />
 
       {/* Les sous-titres sont du HTML PAR-DESSUS le canvas, pas de la 3D.
           C'est ce qui permet le contour épais, les polices système et un coût

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mulberry32, seedFromString } from '@storybloc/shared';
 import { Character, type MaterialKind } from './Character.tsx';
+import { mat, roundedBox } from './geo.ts';
 
 /**
  * Les élèves d'arrière-plan.
@@ -23,7 +24,8 @@ export const Extras: React.FC<{
   seed: string;
   mode?: 'instanced' | 'naive';
   kind?: MaterialKind;
-}> = ({ count, seed, mode = 'instanced', kind = 'lambert' }) => {
+  shadows?: boolean;
+}> = ({ count, seed, mode = 'instanced', kind = 'lambert', shadows = false }) => {
   // Positions semées par le shot_id : identiques sur toutes les Lambdas.
   const slots = useMemo(() => {
     const rnd = mulberry32(seedFromString(seed));
@@ -55,20 +57,21 @@ export const Extras: React.FC<{
             position={[s.x, 0, s.z]}
             facing={s.lean}
             kind={kind}
-            shadows={false}
+            shadows={shadows}
           />
         ))}
       </>
     );
   }
 
-  return <InstancedCrowd slots={slots} kind={kind} />;
+  return <InstancedCrowd slots={slots} kind={kind} shadows={shadows} />;
 };
 
 const InstancedCrowd: React.FC<{
   slots: { x: number; z: number; outfit: string; skin: string; lean: number }[];
   kind: MaterialKind;
-}> = ({ slots, kind }) => {
+  shadows: boolean;
+}> = ({ slots, kind, shadows }) => {
   const torsos = useRef<THREE.InstancedMesh>(null);
   const heads = useRef<THREE.InstancedMesh>(null);
   const n = slots.length;
@@ -82,11 +85,11 @@ const InstancedCrowd: React.FC<{
       e.set(0, s.lean, 0);
       q.setFromEuler(e);
 
-      m.compose(new THREE.Vector3(s.x, 0.52, s.z), q, new THREE.Vector3(1, 1, 1));
+      m.compose(new THREE.Vector3(s.x, 0.50, s.z), q, new THREE.Vector3(1, 1, 1));
       torsos.current?.setMatrixAt(i, m);
       torsos.current?.setColorAt(i, c.set(s.outfit));
 
-      m.compose(new THREE.Vector3(s.x, 0.95, s.z), q, new THREE.Vector3(1, 1, 1));
+      m.compose(new THREE.Vector3(s.x, 0.92, s.z), q, new THREE.Vector3(1, 1, 1));
       heads.current?.setMatrixAt(i, m);
       heads.current?.setColorAt(i, c.set(s.skin));
     });
@@ -104,14 +107,18 @@ const InstancedCrowd: React.FC<{
 
   return (
     <group>
-      <instancedMesh ref={torsos} args={[undefined as any, undefined as any, n]} frustumCulled={false}>
-        <boxGeometry args={[0.42, 0.46, 0.24]} />
-        {kind === 'basic' ? <meshBasicMaterial /> : <meshLambertMaterial />}
-      </instancedMesh>
-      <instancedMesh ref={heads} args={[undefined as any, undefined as any, n]} frustumCulled={false}>
-        <boxGeometry args={[0.4, 0.4, 0.4]} />
-        {kind === 'basic' ? <meshBasicMaterial /> : <meshLambertMaterial />}
-      </instancedMesh>
+      <instancedMesh
+        ref={torsos}
+        args={[roundedBox(0.42, 0.44, 0.25, 0.045) as any, mat('#ffffff', kind === 'basic' ? 'flat' : 'matte') as any, n]}
+        castShadow={shadows}
+        frustumCulled={false}
+      />
+      <instancedMesh
+        ref={heads}
+        args={[roundedBox(0.5, 0.5, 0.5, 0.07) as any, mat('#ffffff', kind === 'basic' ? 'flat' : 'matte') as any, n]}
+        castShadow={shadows}
+        frustumCulled={false}
+      />
     </group>
   );
 };

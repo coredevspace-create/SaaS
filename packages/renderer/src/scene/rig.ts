@@ -117,12 +117,15 @@ export const POSE_RIG: Record<Pose, PoseRig> = {
  *  tête plus petite par rapport au corps, torse en boîte et non en cylindre,
  *  jambes séparées et non un bloc unique. */
 export const BODY = {
-  headSize: 0.46,
-  torsoW: 0.46, torsoH: 0.50, torsoD: 0.26,
-  armW: 0.13, armH: 0.24, armD: 0.14,
-  legW: 0.16, legH: 0.26, legD: 0.17,
-  shoulderY: 0.98,
-  hipY: 0.52,
-  neckY: 1.03,
-  totalH: 1.52,
+  // Ratio tête/corps de 38 % : c'est ce qui fait lire le personnage comme un
+  // dessin plutôt que comme un mannequin. À 30 % (valeur précédente) la
+  // silhouette était correcte mais fade.
+  headSize: 0.56,
+  torsoW: 0.44, torsoH: 0.44, torsoD: 0.25,
+  armW: 0.125, armH: 0.205, armD: 0.135,
+  legW: 0.155, legH: 0.235, legD: 0.165,
+  shoulderY: 0.86,
+  hipY: 0.47,
+  neckY: 0.91,
+  totalH: 1.47,
 };

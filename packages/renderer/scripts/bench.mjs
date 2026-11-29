@@ -32,6 +32,7 @@ function cpuBusy() {
 }
 
 const VARIANTS = [
+  { name: 'v2',              props: { kind: 'lambert', shadows: true,  extrasMode: 'instanced', antialias: false, canvasScale: 1 }, concurrency: 1 },
   { name: 'TEMOIN sans 3D',  props: {}, concurrency: 1, compId: 'control' },
   { name: 'canvas 100%',     props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 1 },     concurrency: 1 },
   { name: 'canvas 67%',      props: { kind: 'lambert', shadows: false, extrasMode: 'instanced', antialias: false, canvasScale: 2 / 3 }, concurrency: 1 },

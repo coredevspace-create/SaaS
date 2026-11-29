@@ -3,81 +3,111 @@ import * as THREE from 'three';
 import { mulberry32, seedFromString } from '@storybloc/shared';
 import type { MaterialKind } from './Character.tsx';
 import { boardTexture } from './board.ts';
+import { mat, plane, roundedBox, shade, texMat, type Finish } from './geo.ts';
+import { booksTex, clockTex, floorTex, posterTex, windowTex } from './textures.ts';
 
 /**
- * Décor salle de classe, procédural.
+ * Décor salle de classe.
  *
- * En production ce sera un GLB compressé Draco + delayRender(). Ici il est
- * procédural pour que le bench mesure le coût de rastérisation PUR, sans que le
- * chargement d'asset ne pollue la mesure. La géométrie est volontairement du
- * même ordre qu'un décor réel : sol, 3 murs, plafond, tableau, 18 pupitres
- * instanciés, 4 néons.
+ * Deux contraintes découvertes au spike et absentes du cahier des charges :
+ *
+ * 1. EN 9:16, IL FAUT MEUBLER EN HAUTEUR. Un plan large remplit 40 % de
+ *    l'image avec le haut des murs. Un décor pensé en 16:9 gaspille la moitié
+ *    du cadre vertical. D'où les affiches, fenêtres, horloge, étagères et
+ *    néons : ils existent pour occuper le tiers supérieur.
+ *
+ * 2. ON PEUT SE LE PAYER. Le bench a mesuré +2,5 % de coût pour 264 meshes au
+ *    lieu de 2 : la géométrie est quasi gratuite en rastérisation logicielle.
+ *    Ce qui coûte, c'est le travail par pixel (ombres +33 %, PBR +26 %).
  */
+
+const finishOf = (k: MaterialKind): Finish => (k === 'basic' ? 'flat' : k === 'standard' ? 'soft' : 'matte');
 
 export const Classroom: React.FC<{
   kind?: MaterialKind;
   shadows?: boolean;
   boardIllustration?: string | null;
 }> = ({ kind = 'lambert', shadows = false, boardIllustration = null }) => {
-  const M = kind === 'basic' ? 'meshBasicMaterial' : kind === 'standard' ? 'meshStandardMaterial' : 'meshLambertMaterial';
+  const f = finishOf(kind);
+  const WALL = '#e3d9c6';
+  const WALL_D = shade(WALL, -0.08);
+
   return (
     <group>
-      {/* sol carrelé : une seule texture répétée, pas 100 quads */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow={shadows}>
-        <planeGeometry args={[16, 18]} />
-        {React.createElement(M, { color: '#cfc4b4' })}
-      </mesh>
-      {/* mur du fond + tableau */}
-      <mesh position={[0, 3.4, 2.6]} rotation-y={Math.PI}>
-        <planeGeometry args={[16, 9]} />
-        {React.createElement(M, { color: '#e6ddcd' })}
-      </mesh>
-      <mesh position={[0, 1.9, 2.55]} rotation-y={Math.PI} receiveShadow={shadows}>
-        <planeGeometry args={[5.2, 2.3]} />
-        {React.createElement(M, { color: '#2f4f41' })}
-      </mesh>
-      {boardIllustration && (
-        <mesh position={[0, 1.9, 2.52]} rotation-y={Math.PI}>
-          <planeGeometry args={[4.4, 1.9]} />
-          <meshBasicMaterial map={boardTexture(boardIllustration)} toneMapped={false} />
-        </mesh>
-      )}
-      {/* murs latéraux */}
-      <mesh position={[-7.9, 3.4, -2]} rotation-y={Math.PI / 2}>
-        <planeGeometry args={[18, 9]} />
-        {React.createElement(M, { color: '#ded4c3' })}
-      </mesh>
-      <mesh position={[7.9, 3.4, -2]} rotation-y={-Math.PI / 2}>
-        <planeGeometry args={[18, 9]} />
-        {React.createElement(M, { color: '#ded4c3' })}
-      </mesh>
-      {/* plafond */}
-      <mesh rotation-x={Math.PI / 2} position={[0, 3.9, -2]}>
-        <planeGeometry args={[16, 18]} />
-        {React.createElement(M, { color: '#f2ece0' })}
-      </mesh>
+      {/* ---- coque ---- */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow={shadows} geometry={plane(16, 18)} material={texMat(floorTex(), false)} />
+      <mesh rotation-x={Math.PI / 2} position={[0, 3.9, -2]} geometry={plane(16, 18)} material={mat('#f4efe3', f)} />
+      <mesh position={[0, 3.4, 2.62]} rotation-y={Math.PI} geometry={plane(16, 9)} material={mat(WALL, f)} />
+      <mesh position={[0, 3.4, -9.4]} geometry={plane(16, 9)} material={mat(WALL_D, f)} />
+      <mesh position={[-7.9, 3.4, -2]} rotation-y={Math.PI / 2} geometry={plane(18, 9)} material={mat(WALL_D, f)} />
+      <mesh position={[7.9, 3.4, -2]} rotation-y={-Math.PI / 2} geometry={plane(18, 9)} material={mat(WALL, f)} />
+      {/* plinthes : une ligne sombre en bas de mur suffit à "finir" la pièce */}
+      <mesh position={[0, 0.09, 2.58]} rotation-y={Math.PI} geometry={plane(16, 0.18)} material={mat('#9b8e7c', f)} />
 
-      <mesh position={[0, 3.4, -9.4]}>
-        <planeGeometry args={[16, 9]} />
-        {React.createElement(M, { color: '#ded4c3' })}
-      </mesh>
+      {/* ---- tableau ---- */}
+      <mesh position={[0, 1.95, 2.52]} rotation-y={Math.PI} castShadow={shadows} geometry={roundedBox(5.4, 2.5, 0.12, 0.04)} material={mat('#8a6a4a', f)} />
+      <mesh position={[0, 1.95, 2.44]} rotation-y={Math.PI} geometry={plane(5.1, 2.22)} material={mat('#2f4f41', f)} />
+      {boardIllustration && (
+        <mesh position={[0, 1.95, 2.42]} rotation-y={Math.PI} geometry={plane(4.3, 1.85)} material={texMat(boardTexture(boardIllustration), false)} />
+      )}
+      {/* rebord à craie */}
+      <mesh position={[0, 0.74, 2.38]} castShadow={shadows} geometry={roundedBox(5.2, 0.08, 0.16, 0.02)} material={mat('#a37f58', f)} />
+
+      {/* ---- habillage du tiers supérieur ---- */}
+      <mesh position={[-3.5, 3.0, 2.5]} rotation-y={Math.PI} geometry={plane(1.0, 1.38)} material={texMat(posterTex(0), false)} />
+      <mesh position={[3.5, 3.05, 2.5]} rotation-y={Math.PI} geometry={plane(1.0, 1.38)} material={texMat(posterTex(1), false)} />
+      <mesh position={[2.3, 3.3, 2.5]} rotation-y={Math.PI} geometry={plane(0.62, 0.62)} material={texMat(clockTex(), false)} />
+      <mesh position={[-5.3, 2.9, 2.5]} rotation-y={Math.PI} geometry={plane(1.0, 1.38)} material={texMat(posterTex(2), false)} />
+
+      {/* fenêtres du mur gauche : la source lumineuse qu'on voit à l'image */}
+      {[0.4, -2.2, -4.8].map((z, i) => (
+        <group key={i} position={[-7.84, 2.25, z]} rotation-y={Math.PI / 2}>
+          <mesh geometry={roundedBox(2.0, 2.3, 0.1, 0.03)} material={mat('#f6f2e8', f)} />
+          <mesh position={[0, 0, 0.07]} geometry={plane(1.72, 2.02)} material={texMat(windowTex(), false)} />
+          <mesh position={[0, 0, 0.09]} geometry={roundedBox(0.07, 2.02, 0.02, 0.01)} material={mat('#f6f2e8', f)} />
+        </group>
+      ))}
+
+      {/* étagère à livres, mur droit */}
+      <group position={[7.82, 1.5, -3.0]} rotation-y={-Math.PI / 2}>
+        <mesh castShadow={shadows} geometry={roundedBox(3.0, 0.1, 0.5, 0.02)} material={mat('#8a6a4a', f)} />
+        <mesh position={[0, 0.42, 0]} geometry={plane(2.9, 0.72)} material={texMat(booksTex(), false)} />
+        <mesh position={[0, 1.1, 0]} castShadow={shadows} geometry={roundedBox(3.0, 0.1, 0.5, 0.02)} material={mat('#8a6a4a', f)} />
+        <mesh position={[0, 1.52, 0]} geometry={plane(2.9, 0.72)} material={texMat(booksTex(), false)} />
+      </group>
+
+      {/* néons */}
+      {[-0.5, -4.5].map((z, i) => (
+        <mesh key={i} position={[0, 3.82, z]} geometry={roundedBox(4.2, 0.1, 0.42, 0.03)} material={mat('#fdfaf0', 'flat')} />
+      ))}
 
       <Desks kind={kind} shadows={shadows} />
 
-      <ambientLight intensity={kind === 'basic' ? 1 : 0.62} />
+      {/* ---- éclairage 3 points ----
+          Clé chaude venant des fenêtres (gauche), remplissage froid à droite,
+          contre-jour discret derrière. C'est le contraste chaud/froid qui
+          donne du volume à des aplats. */}
+      <ambientLight intensity={kind === 'basic' ? 1 : 0.5} color="#dfe6f2" />
       <directionalLight
-        position={[4, 7, 5]}
-        intensity={1.05}
+        position={[-7, 6.5, 2]}
+        intensity={1.15}
+        color="#ffe9c4"
         castShadow={shadows}
         shadow-mapSize-width={shadows ? 1024 : 0}
         shadow-mapSize-height={shadows ? 1024 : 0}
+        shadow-camera-left={-9} shadow-camera-right={9}
+        shadow-camera-top={9} shadow-camera-bottom={-9}
+        shadow-camera-far={28}
+        shadow-bias={-0.0012}
+        shadow-normalBias={0.02}
       />
-      <directionalLight position={[-5, 4, -3]} intensity={0.3} />
+      <directionalLight position={[6, 4.5, -2]} intensity={0.42} color="#bcd4ef" />
+      <directionalLight position={[0, 3, -8]} intensity={0.22} color="#ffffff" />
     </group>
   );
 };
 
-/** 18 pupitres = 2 draw calls (plateaux + piétements), pas 36 meshes. */
+/** 18 pupitres instanciés. Les sièges aussi : ça peuple sans rien coûter. */
 const Desks: React.FC<{ kind: MaterialKind; shadows: boolean }> = ({ kind, shadows }) => {
   const tops = useRef<THREE.InstancedMesh>(null);
   const legs = useRef<THREE.InstancedMesh>(null);
@@ -86,16 +116,14 @@ const Desks: React.FC<{ kind: MaterialKind; shadows: boolean }> = ({ kind, shado
   const slots = useMemo(() => {
     const rnd = mulberry32(seedFromString('desks_classroom_day'));
     const out: { x: number; z: number; color: string; rot: number }[] = [];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 6; col++) {
+    for (let row = 0; row < 3; row++)
+      for (let col = 0; col < 6; col++)
         out.push({
           x: (col - 2.5) * 1.0,
           z: -1.6 - row * 1.25,
           color: COLORS[Math.floor(rnd() * COLORS.length)]!,
           rot: (rnd() - 0.5) * 0.06,
         });
-      }
-    }
     return out;
   }, []);
 
@@ -119,18 +147,11 @@ const Desks: React.FC<{ kind: MaterialKind; shadows: boolean }> = ({ kind, shado
     });
   }, [slots]);
 
-  const Mat = kind === 'basic' ? <meshBasicMaterial /> : <meshLambertMaterial />;
-
+  const f = kind === 'basic' ? 'flat' : 'matte';
   return (
     <group>
-      <instancedMesh ref={tops} args={[undefined as any, undefined as any, slots.length]} castShadow={shadows} frustumCulled={false}>
-        <boxGeometry args={[0.78, 0.06, 0.52]} />
-        {Mat}
-      </instancedMesh>
-      <instancedMesh ref={legs} args={[undefined as any, undefined as any, slots.length]} frustumCulled={false}>
-        <boxGeometry args={[0.66, 0.58, 0.4]} />
-        {kind === 'basic' ? <meshBasicMaterial /> : <meshLambertMaterial />}
-      </instancedMesh>
+      <instancedMesh ref={tops} args={[roundedBox(0.8, 0.07, 0.54, 0.02) as any, mat('#ffffff', f) as any, slots.length]} castShadow={shadows} receiveShadow={shadows} frustumCulled={false} />
+      <instancedMesh ref={legs} args={[roundedBox(0.66, 0.58, 0.42, 0.03) as any, mat('#ffffff', f) as any, slots.length]} castShadow={shadows} frustumCulled={false} />
     </group>
   );
 };
