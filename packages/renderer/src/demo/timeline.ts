@@ -34,6 +34,7 @@ const SPECS: ShotSpec[] = [
     camera: { type: 'close_up', target: 'hero', move: 'static' },
     characters: [{ ref: 'mathis', pose: 'seated_hand_up', expression: 'smile', anchor: 2 }],
     extras: 12, board: null, annotations: [],
+    fx: { text: 'LUNDI', kind: 'shout', x: 0.5, y: 0.17 },
   },
   {
     shot_id: 's03', line: L2, set: 'classroom_day',
@@ -48,6 +49,7 @@ const SPECS: ShotSpec[] = [
     camera: { type: 'close_up', target: 'hero', move: 'static' },
     characters: [{ ref: 'moi', pose: 'seated_slumped', expression: 'dreamy', anchor: 0 }],
     extras: 0, board: null, annotations: [],
+    fx: { text: 'Z', kind: 'sleep', x: 0.62, y: 0.33 },
   },
   {
     shot_id: 's05', line: L2, set: 'classroom_day',
@@ -71,6 +73,7 @@ const SPECS: ShotSpec[] = [
     camera: { type: 'low_angle', target: 'hero', move: 'push_in' },
     characters: [{ ref: 'moi', pose: 'seated_slumped', expression: 'sad', anchor: 0 }],
     extras: 8, board: null, annotations: [],
+    fx: { text: '\u221250 pts', kind: 'value', x: 0.5, y: 0.34 },
   },
 ];
 

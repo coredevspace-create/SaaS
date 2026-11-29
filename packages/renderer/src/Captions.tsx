@@ -1,43 +1,38 @@
 import React from 'react';
-import { useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Word } from '@storybloc/shared';
 
 /**
- * Sous-titres karaoké : 2-3 mots centrés, blanc à contour noir, mot actif en
- * jaune (§2 du cahier des charges).
+ * Sous-titres.
  *
- * Les timings viennent de l'API de voix, pas d'une estimation. Avec ElevenLabs
- * `/with-timestamps` on reçoit des bornes par CARACTÈRE dans le même appel que
- * l'audio : plus de re-transcription Whisper, plus de réalignement, et le
- * décalage se mesure en millisecondes au lieu d'être un pari.
+ * Deux presets, parce que la référence et le cahier des charges ne disent pas
+ * la même chose :
+ *
+ *  - `reference` : ce qui a été relevé sur les vidéos de @tikcast_fr — UN seul
+ *    mot à la fois, blanc, sans-serif arrondi gras, contour noir FIN plus
+ *    ombre portée, placé à ~57 % de hauteur. Pas de mot jaune.
+ *  - `karaoke` : ce que décrit le §2 du cahier des charges — 2 à 3 mots, mot
+ *    actif en jaune, gros contour. C'est un style différent, pas une version
+ *    ratée : à départager sur les chiffres de rétention, pas sur l'intuition.
  */
 
-const MAX_WORDS = 3;
-/** Au-delà, le groupe passe sur deux lignes en 9:16 et le mot actif se perd. */
+export type CaptionStyle = 'reference' | 'karaoke';
+
 const MAX_CHARS = 18;
 
-/**
- * Regroupement des mots.
- *
- * Un simple découpage par paquets de 3 produit des groupes qui chevauchent deux
- * phrases (« d'équitation. / Jeudi, plus ») et qui débordent sur deux lignes dès
- * qu'un mot est long. On coupe donc sur trois critères : fin de phrase, nombre
- * de mots, longueur affichée.
- */
-function groupWords(words: Word[]): Word[][] {
+function groupWords(words: Word[], style: CaptionStyle): Word[][] {
+  const maxWords = style === 'reference' ? 1 : 3;
   const groups: Word[][] = [];
   let cur: Word[] = [];
   let chars = 0;
   for (const w of words) {
-    const len = w.text.length;
-    if (cur.length && (cur.length >= MAX_WORDS || chars + len > MAX_CHARS)) {
+    if (cur.length && (cur.length >= maxWords || chars + w.text.length > MAX_CHARS)) {
       groups.push(cur);
       cur = [];
       chars = 0;
     }
     cur.push(w);
-    chars += len + 1;
-    // Fin de phrase : on ferme le groupe, quoi qu'il arrive.
+    chars += w.text.length + 1;
     if (/[.!?…]$/.test(w.text)) {
       groups.push(cur);
       cur = [];
@@ -48,21 +43,28 @@ function groupWords(words: Word[]): Word[][] {
   return groups;
 }
 
-export const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
+export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
+  words,
+  style = 'reference',
+}) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, height } = useVideoConfig();
   const tMs = (frame / fps) * 1000;
 
-  const groups = React.useMemo(() => groupWords(words), [words]);
+  const groups = React.useMemo(() => groupWords(words, style), [words, style]);
 
-  // Le groupe reste affiché jusqu'au début du suivant : sinon les sous-titres
-  // clignotent pendant les silences de respiration.
   const i = groups.findIndex((g, k) => {
     const next = groups[k + 1];
     return tMs >= g[0]!.startMs && (next ? tMs < next[0]!.startMs : tMs < g[g.length - 1]!.endMs + 400);
   });
-  const group = i === -1 ? null : groups[i]!;
-  if (!group) return null;
+  if (i === -1) return null;
+  const group = groups[i]!;
+
+  // Petit ressort à l'apparition : 90 ms, imperceptible mais ça "claque".
+  const since = tMs - group[0]!.startMs;
+  const pop = interpolate(since, [0, 90], [0.88, 1], { extrapolateRight: 'clamp', extrapolateLeft: 'clamp' });
+
+  const ref = style === 'reference';
 
   return (
     <div
@@ -70,32 +72,38 @@ export const Captions: React.FC<{ words: Word[] }> = ({ words }) => {
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: 300,
+        top: ref ? height * 0.555 : undefined,
+        bottom: ref ? undefined : 300,
         display: 'flex',
         justifyContent: 'center',
-        gap: 18,
+        gap: ref ? 0 : 18,
         padding: '0 60px',
         flexWrap: 'nowrap',
         whiteSpace: 'nowrap',
+        transform: `scale(${pop})`,
       }}
     >
-      {group.map((w, i) => {
+      {group.map((w, k) => {
         const active = tMs >= w.startMs && tMs < w.endMs;
         return (
           <span
-            key={i}
+            key={k}
             style={{
-              fontFamily: 'Impact, Haettenschweiler, "Arial Black", sans-serif',
-              fontSize: 92,
+              fontFamily: ref
+                ? '"Trebuchet MS", "Segoe UI", Verdana, sans-serif'
+                : 'Impact, Haettenschweiler, "Arial Black", sans-serif',
+              fontSize: ref ? 74 : 92,
               lineHeight: 1,
               fontWeight: 900,
-              letterSpacing: -1,
-              textTransform: 'uppercase',
-              color: active ? '#ffd400' : '#ffffff',
-              // Contour épais : lisible sur n'importe quel fond, sans fond opaque
-              WebkitTextStroke: '12px #000000',
+              letterSpacing: ref ? 0 : -1,
+              textTransform: ref ? 'none' : 'uppercase',
+              color: !ref && active ? '#ffd400' : '#ffffff',
+              // Contour FIN + ombre portée : c'est ce qui distingue le style
+              // de la référence du gros contour façon Impact.
+              WebkitTextStroke: ref ? '5px #000000' : '12px #000000',
               paintOrder: 'stroke fill',
-              transform: active ? 'scale(1.06)' : 'scale(1)',
+              textShadow: ref ? '0 5px 10px rgba(0,0,0,0.55)' : 'none',
+              transform: !ref && active ? 'scale(1.06)' : 'scale(1)',
             }}
           >
             {w.text}

@@ -3,7 +3,8 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import type { Timeline } from '@storybloc/shared';
 import { Shot } from './scene/Shot.tsx';
-import { Captions } from './Captions.tsx';
+import { Captions, type CaptionStyle } from './Captions.tsx';
+import { Fx } from './Fx.tsx';
 import type { MaterialKind } from './scene/Character.tsx';
 
 export type VideoProps = {
@@ -21,6 +22,7 @@ export type VideoProps = {
    * résolution et seule l'image finale serait réduite.
    */
   canvasScale?: number;
+  captionStyle?: CaptionStyle;
 };
 
 export const StoryblocVideo: React.FC<VideoProps> = ({
@@ -30,6 +32,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   extrasMode,
   antialias,
   canvasScale = 1,
+  captionStyle = 'reference',
 }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
@@ -45,7 +48,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   const progress = Math.min(1, Math.max(0, (tMs - shot.startMs) / (shot.endMs - shot.startMs)));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#1b1a24', filter: 'saturate(1.1) contrast(1.06)' }}>
+    <AbsoluteFill style={{ backgroundColor: '#1b1a24', filter: 'saturate(1.22) contrast(1.12) brightness(1.04)' }}>
       <ThreeCanvas
         width={Math.round(width * canvasScale)}
         height={Math.round(height * canvasScale)}
@@ -76,14 +79,14 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
       <AbsoluteFill
         style={{
           background:
-            'radial-gradient(120% 80% at 50% 42%, rgba(0,0,0,0) 38%, rgba(10,6,20,0.26) 78%, rgba(8,4,16,0.5) 100%)',
+            'radial-gradient(125% 85% at 50% 44%, rgba(0,0,0,0) 46%, rgba(12,8,24,0.18) 80%, rgba(10,6,20,0.38) 100%)',
           pointerEvents: 'none',
         }}
       />
       <AbsoluteFill
         style={{
-          background: 'linear-gradient(180deg, rgba(255,214,150,0.10) 0%, rgba(255,255,255,0) 45%, rgba(70,110,180,0.09) 100%)',
-          mixBlendMode: 'overlay',
+          background: 'linear-gradient(180deg, rgba(255,206,130,0.13) 0%, rgba(255,255,255,0) 52%, rgba(90,130,200,0.10) 100%)',
+          mixBlendMode: 'screen',
           pointerEvents: 'none',
         }}
       />
@@ -91,7 +94,9 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
       {/* Les sous-titres sont du HTML PAR-DESSUS le canvas, pas de la 3D.
           C'est ce qui permet le contour épais, les polices système et un coût
           de rastérisation négligeable. */}
-      <Captions words={timeline.words} />
+      {shot.spec.fx && <Fx fx={shot.spec.fx} progress={progress} />}
+
+      <Captions words={timeline.words} style={captionStyle} />
     </AbsoluteFill>
   );
 };

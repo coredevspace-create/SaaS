@@ -53,6 +53,22 @@ export const shotSpecSchema = z
       .nullable()
       .default(null),
     annotations: z.array(z.enum(ANNOTATIONS)).max(3).default([]),
+    /**
+     * Texte flottant façon interface de jeu : « −10 € », « Z z z », « HUSS ! ».
+     * Relevé sur toutes les vidéos de référence — c'est une signature du
+     * format, aussi reconnaissable que les sous-titres, et ça ne coûte rien
+     * à rendre puisque c'est du HTML par-dessus le canvas.
+     */
+    fx: z
+      .object({
+        text: z.string().min(1).max(16),
+        kind: z.enum(['value', 'sleep', 'shout']),
+        /** Position dans le cadre, en fraction : 0,5 = centre. */
+        x: z.number().min(0).max(1).default(0.5),
+        y: z.number().min(0).max(1).default(0.45),
+      })
+      .nullable()
+      .default(null),
   })
   .strict()
   .superRefine((shot, ctx) => {

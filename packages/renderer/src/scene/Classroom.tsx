@@ -5,6 +5,7 @@ import type { MaterialKind } from './Character.tsx';
 import { boardTexture } from './board.ts';
 import { mat, plane, roundedBox, shade, texMat, type Finish } from './geo.ts';
 import { booksTex, clockTex, floorTex, posterTex, windowTex } from './textures.ts';
+import { Prop } from './Prop.tsx';
 
 /**
  * Décor salle de classe.
@@ -29,14 +30,14 @@ export const Classroom: React.FC<{
   boardIllustration?: string | null;
 }> = ({ kind = 'lambert', shadows = false, boardIllustration = null }) => {
   const f = finishOf(kind);
-  const WALL = '#e3d9c6';
+  const WALL = '#efe2c4';
   const WALL_D = shade(WALL, -0.08);
 
   return (
     <group>
       {/* ---- coque ---- */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow={shadows} geometry={plane(16, 18)} material={texMat(floorTex(), false)} />
-      <mesh rotation-x={Math.PI / 2} position={[0, 3.9, -2]} geometry={plane(16, 18)} material={mat('#f4efe3', f)} />
+      <mesh rotation-x={Math.PI / 2} position={[0, 3.9, -2]} geometry={plane(16, 18)} material={mat('#fbf6e9', f)} />
       <mesh position={[0, 3.4, 2.62]} rotation-y={Math.PI} geometry={plane(16, 9)} material={mat(WALL, f)} />
       <mesh position={[0, 3.4, -9.4]} geometry={plane(16, 9)} material={mat(WALL_D, f)} />
       <mesh position={[-7.9, 3.4, -2]} rotation-y={Math.PI / 2} geometry={plane(18, 9)} material={mat(WALL_D, f)} />
@@ -81,17 +82,37 @@ export const Classroom: React.FC<{
         <mesh key={i} position={[0, 3.82, z]} geometry={roundedBox(4.2, 0.1, 0.42, 0.03)} material={mat('#fdfaf0', 'flat')} />
       ))}
 
+      {/* ---- mur du fond ----
+          C'est lui que voit le plan large (la caméra filme depuis le tableau
+          vers la classe). Le laisser nu, c'est 40 % du cadre vertical vide :
+          le défaut le plus visible du premier rendu. */}
+      <group position={[0, 0, -9.3]}>
+        {[-5.2, -4.5, -3.8, -3.1].map((x, i) => (
+          <Prop key={i} src="models/locker.gltf" position={[x, 0, 0.25]} shadows={shadows}
+                tint={['#3a60a0', '#2f7a58', '#3a60a0', '#8a4a3a'][i]} />
+        ))}
+        {/* porte */}
+        <mesh position={[3.9, 1.08, 0.2]} castShadow={shadows} geometry={roundedBox(1.15, 2.16, 0.12, 0.03)} material={mat('#9a6f4a', f)} />
+        <mesh position={[4.32, 1.05, 0.29]} geometry={roundedBox(0.09, 0.09, 0.07, 0.02)} material={mat('#d9c48a', f)} />
+        {/* carte murale et affiche */}
+        <mesh position={[0.6, 2.25, 0.16]} geometry={plane(2.3, 1.55)} material={texMat(windowTex(), false)} />
+        <mesh position={[-1.6, 2.4, 0.16]} geometry={plane(1.0, 1.38)} material={texMat(posterTex(1), false)} />
+        <mesh position={[2.9, 2.5, 0.16]} geometry={plane(0.62, 0.62)} material={texMat(clockTex(), false)} />
+        {/* plinthe */}
+        <mesh position={[0, 0.09, 0.16]} geometry={plane(16, 0.18)} material={mat('#9b8e7c', f)} />
+      </group>
+
       <Desks kind={kind} shadows={shadows} />
 
       {/* ---- éclairage 3 points ----
           Clé chaude venant des fenêtres (gauche), remplissage froid à droite,
           contre-jour discret derrière. C'est le contraste chaud/froid qui
           donne du volume à des aplats. */}
-      <ambientLight intensity={kind === 'basic' ? 1 : 0.5} color="#dfe6f2" />
+      <ambientLight intensity={kind === 'basic' ? 1 : 0.34} color="#cfd9ee" />
       <directionalLight
         position={[-7, 6.5, 2]}
-        intensity={1.15}
-        color="#ffe9c4"
+        intensity={1.75}
+        color="#ffe2b0"
         castShadow={shadows}
         shadow-mapSize-width={shadows ? 1024 : 0}
         shadow-mapSize-height={shadows ? 1024 : 0}
@@ -101,7 +122,7 @@ export const Classroom: React.FC<{
         shadow-bias={-0.0012}
         shadow-normalBias={0.02}
       />
-      <directionalLight position={[6, 4.5, -2]} intensity={0.42} color="#bcd4ef" />
+      <directionalLight position={[6, 4.5, -2]} intensity={0.55} color="#a9c6ea" />
       <directionalLight position={[0, 3, -8]} intensity={0.22} color="#ffffff" />
     </group>
   );

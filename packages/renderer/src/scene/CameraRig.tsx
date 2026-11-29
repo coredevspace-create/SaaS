@@ -29,15 +29,40 @@ const TARGETS: Record<CameraTarget, [number, number, number]> = {
  * qui dépend de la pose (un personnage assis a la tête 42 cm plus bas).
  */
 const FRAMING: Record<CameraType, { dist: number; dy: number; side: number; fov: number }> = {
-  wide:          { dist: 6.2,  dy: 1.35, side: 0.35, fov: 50 },
-  medium:        { dist: 3.2,  dy: 0.60, side: 0.22, fov: 46 },
-  close_up:      { dist: 1.15, dy: 0.12, side: 0.08, fov: 38 },
-  over_shoulder: { dist: 1.35, dy: 0.34, side: 0.50, fov: 44 },
-  low_angle:     { dist: 2.3,  dy: -0.55, side: 0.18, fov: 52 },
+  wide:          { dist: 4.4,  dy: 1.30, side: 0.35, fov: 62 },
+  medium:        { dist: 2.9,  dy: 0.55, side: 0.22, fov: 48 },
+  close_up:      { dist: 2.05, dy: 0.10, side: 0.08, fov: 34 },
+  over_shoulder: { dist: 1.55, dy: 0.36, side: 0.52, fov: 44 },
+  low_angle:     { dist: 2.75, dy: -0.52, side: 0.18, fov: 50 },
   top_down:      { dist: 2.0,  dy: 3.60, side: 0.05, fov: 54 },
 };
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Volume de prise de vue du décor.
+ *
+ * Sans cette contrainte, un plan large place la caméra derrière le mur du
+ * tableau (z = 4,7 pour un mur à z = 2,62) et filme le dos du décor. Tant que
+ * le tableau était un simple plan, la face arrière était invisible et le bug
+ * passait inaperçu ; dès qu'il est devenu un volume, l'image est devenue brune.
+ *
+ * Chaque décor devra déclarer ses bornes dans le catalogue d'assets : c'est à
+ * cette condition que Claude peut choisir n'importe quel type de plan sans
+ * jamais produire une image hors décor.
+ */
+const ROOM = {
+  minX: -7.1, maxX: 7.1,
+  minY: 0.35, maxY: 3.55,
+  minZ: -8.6, maxZ: 2.15,
+};
+
+const clampToRoom = (p: THREE.Vector3) => {
+  p.x = Math.min(ROOM.maxX, Math.max(ROOM.minX, p.x));
+  p.y = Math.min(ROOM.maxY, Math.max(ROOM.minY, p.y));
+  p.z = Math.min(ROOM.maxZ, Math.max(ROOM.minZ, p.z));
+  return p;
+};
 
 export const CameraRig: React.FC<{
   type: CameraType;
@@ -104,7 +129,7 @@ export const CameraRig: React.FC<{
     pos.x += side;
   }
 
-  cam.position.copy(pos);
+  cam.position.copy(clampToRoom(pos));
   cam.fov = f.fov;
   cam.near = 0.1;
   cam.far = 60;
