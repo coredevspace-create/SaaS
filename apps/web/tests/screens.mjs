@@ -31,6 +31,7 @@ for (const path of paths) {
         viewport: { width, height: width < 600 ? 812 : 900 },
         deviceScaleFactor: 1,
         reducedMotion: 'reduce',
+        locale: 'fr-FR',
       });
       if (process.env.COOKIES) await ctx.addCookies(JSON.parse(process.env.COOKIES));
       await ctx.addInitScript((t) => {

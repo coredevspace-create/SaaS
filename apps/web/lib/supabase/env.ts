@@ -1,0 +1,13 @@
+/** Configuration Supabase publique. Seules ces deux valeurs atteignent le navigateur. */
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+export const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+
+export const isSupabaseConfigured = () => Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
+
+/**
+ * Mode aperçu : sans projet Supabase, `STORYBLOC_FIXTURES=1` affiche l'app avec
+ * des données d'exemple, bandeau à l'appui. Il ne s'active JAMAIS quand
+ * Supabase est configuré, et jamais sans la variable explicite.
+ * Variable serveur uniquement : le navigateur ne peut pas l'allumer.
+ */
+export const isFixtureMode = () => process.env.STORYBLOC_FIXTURES === '1' && !isSupabaseConfigured();
