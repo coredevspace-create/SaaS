@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import '@/lib/zod-fr';
+import { ZodLocale } from '@/components/zod-locale';
 
 // Approximation : la police exacte de la référence n'est pas identifiable.
 const jakarta = Plus_Jakarta_Sans({
@@ -36,7 +38,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <ZodLocale />
+        {children}
+      </body>
     </html>
   );
 }

@@ -97,10 +97,13 @@ export function NewVideoForm({
   balance,
   plan,
   characters,
+  defaultIdea = '',
 }: {
   balance: number;
   plan: string;
   characters: CharacterRow[];
+  /** « Faire une variante » : l'idée d'une vidéo existante. */
+  defaultIdea?: string;
 }) {
   const c = fr.create;
   const router = useRouter();
@@ -118,7 +121,7 @@ export function NewVideoForm({
     resolver: zodResolver(newProjectSchema),
     defaultValues: {
       mode: 'idea',
-      idea: '',
+      idea: defaultIdea,
       script: '',
       durationS: 60,
       tone: 'drole',

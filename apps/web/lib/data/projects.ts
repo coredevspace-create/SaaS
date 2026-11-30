@@ -6,6 +6,9 @@ import type { CharacterRow, ProjectRow, RenderJobRow, ScriptRow, ShotRow } from 
 import { displayStatus, type DisplayStatus } from '@/lib/status';
 import * as F from './fixtures';
 
+/** Valeur de `scripts.model` pour une version écrite à la main dans l'éditeur. */
+export const USER_EDIT_MODEL = 'user-edit';
+
 export interface ProjectCard {
   id: string;
   title: string;
@@ -121,8 +124,9 @@ export async function getProject(id: string): Promise<ProjectDetail | null> {
   const supabase = await createClient();
   const { data: project } = await supabase.from('projects').select('*').eq('id', id).maybeSingle();
   if (!project) return null; // inexistant OU appartenant à un autre (RLS)
-  const [{ data: scripts }, { data: shots }, { data: jobs }] = await Promise.all([
+  const [{ data: scripts }, { data: versions }, { data: shots }, { data: jobs }] = await Promise.all([
     supabase.from('scripts').select('*').eq('project_id', id).order('version', { ascending: false }).limit(1),
+    supabase.from('scripts').select('model').eq('project_id', id),
     supabase.from('shots').select('*').eq('project_id', id),
     supabase.from('render_jobs').select('*').eq('project_id', id).order('created_at', { ascending: false }).limit(1),
   ]);
@@ -136,7 +140,9 @@ export async function getProject(id: string): Promise<ProjectDetail | null> {
     scenes: toScenes(shots ?? []),
     job,
     status: displayStatus(project.status, job?.stage),
-    regenerations: Math.max(0, (script?.version ?? 1) - 1),
+    // Les versions enregistrées depuis l'éditeur (model 'user-edit') ne sont
+    // pas des régénérations : seules comptent celles écrites par le pipeline.
+    regenerations: Math.max(0, (versions ?? []).filter((v) => v.model !== USER_EDIT_MODEL).length - 1),
   };
 }
 
