@@ -8,3 +8,6 @@ out/
 
 # audio généré par scripts/voice.mjs
 packages/assets/audio/*.mp3
+.env.*.local
+*.pem
+supabase/.temp/
