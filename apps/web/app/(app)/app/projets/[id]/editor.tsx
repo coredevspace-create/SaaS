@@ -45,7 +45,19 @@ export interface EditorProps {
   regenerations: number;
   cost: number;
   balance: number;
-  quality: boolean;
+}
+
+type TaskState = { kind: string; status: string; error: string | null; id: string };
+
+/** Suit une tâche du pipeline jusqu'à sa fin (2 s entre deux lectures, 5 min max). */
+async function waitForTask(projectId: string, taskId: string): Promise<TaskState | null> {
+  for (let i = 0; i < 150; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const s = (await fetch(`/api/projects/${projectId}/status`).then((r) => r.json()).catch(() => null)) as { tasks?: TaskState[] } | null;
+    const t = s?.tasks?.find((x) => x.id === taskId);
+    if (t && (t.status === 'done' || t.status === 'failed')) return t;
+  }
+  return null;
 }
 
 /* ---------------------------------------------------------------- colonnes */
@@ -308,19 +320,30 @@ export function StoryboardEditor(p: EditorProps) {
       } else setNotice({ tone: 'error', text: t(S.saveError, { reason: res.message }) });
     });
 
-  /** Appel d'une route du pipeline ; un 501 est affiché tel quel. */
+  /**
+   * Appel d'une route du pipeline. Rendu : redirection vers l'écran de suivi.
+   * Scène et voix : la tâche part dans la file du worker, on la suit jusqu'au
+   * bout puis on recharge le storyboard. Toute erreur est affichée telle quelle.
+   */
   const call = async (kind: 'scene' | 'voice' | 'render', url: string, body: object) => {
     setBusy(kind);
-    setNotice(null);
+    setNotice(kind === 'render' ? null : { tone: 'info', text: kind === 'scene' ? S.sceneRunning : S.voiceRunning });
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      if (res.ok) {
-        if (kind === 'render') router.push(`/app/projets/${p.projectId}/rendu`);
-        else router.refresh();
+      const json = (await res.json().catch(() => ({}))) as { message?: string; taskId?: string };
+      if (!res.ok) {
+        setNotice({ tone: 'error', text: res.status === 402 ? S.insufficient : json.message ?? fr.app.errorText });
         return;
       }
-      const err = (await res.json().catch(() => ({}))) as { message?: string };
-      setNotice({ tone: 'error', text: res.status === 501 ? S.notReady : res.status === 402 ? S.insufficient : err.message ?? fr.app.errorText });
+      if (kind === 'render') return router.push(`/app/projets/${p.projectId}/rendu`);
+      const task = json.taskId ? await waitForTask(p.projectId, json.taskId) : null;
+      if (task?.status === 'done') {
+        if (kind === 'voice') setVoiceStale(false);
+        setNotice({ tone: 'ok', text: kind === 'scene' ? S.sceneDone : S.voiceDone });
+        router.refresh();
+      } else {
+        setNotice({ tone: 'error', text: task?.error ? t(S.taskFailed, { reason: task.error }) : fr.app.errorText });
+      }
     } finally {
       setBusy(null);
     }
@@ -434,7 +457,7 @@ export function StoryboardEditor(p: EditorProps) {
                   </Button>
                 </DialogClose>
                 <DialogClose asChild>
-                  <Button size="md" disabled={after < 0} onClick={() => call('render', `/api/projects/${p.projectId}/render`, { quality: p.quality })}>
+                  <Button size="md" disabled={after < 0} onClick={() => call('render', `/api/projects/${p.projectId}/render`, {})}>
                     {S.confirm}
                   </Button>
                 </DialogClose>

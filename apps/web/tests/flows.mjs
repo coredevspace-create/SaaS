@@ -93,8 +93,8 @@ async function page() {
   await p.click('button:has-text("Générer la vidéo")');
   check(await p.isVisible('role=dialog'), 'éditeur : la génération demande confirmation');
   await p.click('role=dialog >> button:has-text("Lancer le rendu")');
-  await p.waitForSelector('text=pas encore branchée', { timeout: 5000 }).catch(() => {});
-  check(await p.isVisible('text=pas encore branchée'), 'éditeur : le 501 du rendu est affiché, pas de faux succès');
+  await p.waitForSelector('text=pipeline n’est pas branché', { timeout: 5000 }).catch(() => {});
+  check(await p.isVisible('text=pipeline n’est pas branché'), 'éditeur : sans backend, le rendu le dit, pas de faux succès');
 }
 // Nouvelle vidéo : solde insuffisant → bouton bloqué avec explication.
 {
@@ -109,8 +109,8 @@ async function page() {
   await p.fill('#idea', "Un élève dit qu'il a un cheval et toute la classe le croit.");
   await Promise.all([p.waitForURL((u) => u.pathname.endsWith('/generation'), { timeout: 8000 }).catch(() => {}), p.click('button:has-text("Écrire le storyboard")')]);
   check(new URL(p.url()).pathname.endsWith('/generation'), 'nouvelle vidéo : création puis écran de génération');
-  await p.waitForSelector('text=pas encore branchée', { timeout: 8000 }).catch(() => {});
-  check(await p.isVisible('text=pas encore branchée'), 'génération : le 501 est affiché');
+  await p.waitForSelector('text=la génération n’est pas branchée', { timeout: 8000 }).catch(() => {});
+  check(await p.isVisible('text=la génération n’est pas branchée'), 'génération : sans backend, l’erreur est affichée');
 }
 // Pilules : navigation au clavier.
 {
@@ -151,13 +151,13 @@ async function page() {
 {
   const p = await page();
   await p.goto(base + '/app');
-  const bad = await p.evaluate(async () => (await fetch('/api/projects/p-cheval/render', { method: 'POST', body: '{"quality":"oui"}', headers: { 'content-type': 'application/json' } })).status);
+  const bad = await p.evaluate(async () => (await fetch('/api/projects/p-cheval/storyboard', { method: 'POST', body: '{"quality":"oui","characterIds":[]}', headers: { 'content-type': 'application/json' } })).status);
   check(bad === 400, 'API : entrée invalide → 400');
-  const stub = await p.evaluate(async () => {
-    const r = await fetch('/api/projects/p-cheval/render', { method: 'POST', body: '{"quality":false}', headers: { 'content-type': 'application/json' } });
+  const preview = await p.evaluate(async () => {
+    const r = await fetch('/api/projects/p-cheval/render', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });
     return [r.status, (await r.json()).error];
   });
-  check(stub[0] === 501 && stub[1] === 'not_implemented', 'API : rendu → 501 not_implemented');
+  check(preview[0] === 503 && preview[1] === 'not_configured', 'API : rendu sans Supabase → 503 not_configured');
   const missing = await p.evaluate(async () => (await fetch('/api/projects/inconnu/status')).status);
   check(missing === 404, 'API : projet inconnu → 404');
 }

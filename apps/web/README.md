@@ -73,14 +73,24 @@ cd apps/web && node tests/flows.mjs
 | `lib/demo-data.ts` | données d'exemple de la landing |
 | `messages/fr.ts` | tous les textes de l'interface |
 
-## Routes encore en 501
+## Routes du pipeline
 
-| Route | Ce qu'il faut côté backend |
-| --- | --- |
-| `POST /api/projects/[id]/storyboard` | file pgmq + consommateur worker (`writeScript`, `stageScript`) qui écrit `scripts`/`shots` et passe le projet en `storyboard` |
-| `POST /api/projects/[id]/scenes/[sceneId]/regenerate` | `stageScript` sur une ligne + colonne de compteur (`projects.regenerations`) |
-| `POST /api/projects/[id]/voice` | `apps/worker/src/voice.ts` + bucket `audio` + colonne pour l'URL de la narration |
-| `POST /api/projects/[id]/render` | rôle service : insert `render_jobs`, `reserve_credits`, message vers le worker de rendu |
-| `POST /api/stripe/checkout`, `/portal` | clés Stripe, appel Checkout/Portal, webhook `/api/stripe/webhook` |
+Le web ne parle jamais au worker directement : il appelle une fonction SQL
+`security definer` AU NOM de l'utilisateur (migration 4), qui vérifie que le
+projet lui appartient et met une tâche dans `pipeline_tasks`. Le worker
+(`apps/worker`, `pnpm --filter @storybloc/worker start`) la prend, la traite et
+écrit le résultat ; l'écran suit `/status` jusqu'à la fin de la tâche.
 
-`GET /api/projects/[id]/status` et `/downloads` (URLs signées) sont réels.
+| Route | Fonction SQL | Tâche du worker |
+| --- | --- | --- |
+| `POST /api/projects/[id]/storyboard` | `request_storyboard` | modération, script, mise en scène, voix, timeline |
+| `POST /api/projects/[id]/scenes/[sceneId]/regenerate` | `request_scene_regeneration` (compteur 5 max, atomique) | nouvelle mise en scène de la seule ligne |
+| `POST /api/projects/[id]/voice` | `request_voice` | narration du dernier script, plans recalés |
+| `POST /api/projects/[id]/render` | `request_render` (job + réservation + file, tout ou rien) | MP4, SRT, vignette ; remboursement si échec |
+
+Codes renvoyés : 402 solde insuffisant, 403 qualité max hors Pro, 404 projet
+introuvable ou pas à toi, 409 état incompatible, 429 plafond de régénérations,
+503 en mode aperçu.
+
+Encore en 501 : `POST /api/stripe/checkout` et `/portal` (clés Stripe, appels
+et webhook à écrire — ce n'est pas un travail de worker).

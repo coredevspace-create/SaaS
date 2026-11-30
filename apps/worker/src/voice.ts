@@ -57,7 +57,8 @@ export async function synthesize(text: string, opts: { fetch?: typeof fetch } = 
   const { model, voiceId, baseUrl } = voiceConfig;
   const res = await f(`${baseUrl}/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // En production la clé vient de l'environnement ; en session cloud, un proxy l'injecte.
+    headers: { 'Content-Type': 'application/json', ...(process.env.ELEVENLABS_API_KEY ? { 'xi-api-key': process.env.ELEVENLABS_API_KEY } : {}) },
     body: JSON.stringify({
       text,
       model_id: model,

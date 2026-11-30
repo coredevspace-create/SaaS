@@ -67,6 +67,30 @@ Personnages récurrents de l'utilisateur, à réutiliser tels quels (même ref, 
 ${recurring}`;
 }
 
+export const USER_SCRIPT_SYSTEM = `Tu prépares un script de vidéo verticale « storytelling animé » écrit par l'utilisateur lui-même.
+
+Ton rôle est de le DÉCOUPER et de l'ÉTIQUETER, pas de le réécrire :
+- reprends le texte mot pour mot, dans l'ordre ; tu peux seulement couper une phrase trop longue en deux lignes ou corriger une faute de frappe évidente ;
+- une ligne = une phrase courte, ${MAX_WORDS_PER_LINE} mots au maximum ;
+- étiquette chaque ligne avec son temps narratif (beat), dans l'ordre accroche → contexte → tension → chute → boucle ; la première ligne est l'accroche ;
+- liste les personnages qui apparaissent, narrateur compris (ref "moi" s'il parle à la première personne) ;
+- propose un titre, une description d'une ou deux phrases et 3 à 8 hashtags sans #.`;
+
+export function userScriptMessage(text: string, input: Pick<ProjectInput, 'tone' | 'recurring'>): string {
+  const recurring = input.recurring.length
+    ? input.recurring.map((r) => `- ref "${r.ref}", name "${r.style.name}"`).join('\n')
+    : '(aucun)';
+  return `Ton : ${TONE_LABEL[input.tone]}
+
+Personnages récurrents de l'utilisateur (même ref, même name s'ils apparaissent) :
+${recurring}
+
+Script :
+\"\"\"
+${text}
+\"\"\"`;
+}
+
 // ---------------------------------------------------------------------------
 
 const POSE_HINT: Record<(typeof POSES)[number], string> = {

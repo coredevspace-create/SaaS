@@ -1,32 +1,22 @@
+import { NextResponse } from 'next/server';
 import { renderIn } from '@/lib/api/contracts';
-import { requireProject } from '@/lib/api/guard';
-import { fail, notImplemented, parseBody } from '@/lib/api/respond';
-import { getProject } from '@/lib/data/projects';
-import { getViewer } from '@/lib/data/viewer';
-import { creditsFor } from '@/lib/pricing';
+import { parseBody } from '@/lib/api/respond';
+import { pipelineClient, rpcFailure } from '@/lib/api/rpc';
 
 /**
- * Lance le rendu final : réserve les crédits puis crée le render_job.
- *
- * Le solde est vérifié ici pour donner une erreur claire, mais la VRAIE
- * garde est `reserve_credits` (transactionnelle, verrou sur profiles), qui
- * n'est exécutable que par le rôle service. STUB pour le reste.
+ * Lance le rendu final. `request_render` fait tout dans une transaction :
+ * création du render_job, réservation des crédits (reserve_credits, verrou
+ * sur le profil), mise en file. Solde insuffisant → 402, et rien n'est créé.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
-  const guard = await requireProject(id);
-  if (!guard.ok) return guard.res;
   const body = await parseBody(req, renderIn);
   if (!body.ok) return body.res;
-
-  const [viewer, detail] = await Promise.all([getViewer(), getProject(id)]);
-  if (!viewer || !detail) return fail(404, { error: 'not_found', message: 'projet introuvable' });
-  const cost = creditsFor(detail.project.duration_s, body.data.quality);
-  if (viewer.balance < cost) {
-    return fail(402, { error: 'insufficient_credits', message: `${cost} crédits requis, ${viewer.balance} disponibles` });
-  }
-  return notImplemented(
-    'Le lancement du rendu n’est pas encore branché.',
-    'rôle service : insert render_jobs, reserve_credits(project, job), message de file vers le worker de rendu',
-  );
+  const client = await pipelineClient();
+  if (!client.ok) return client.res;
+  const { data, error } = await client.supabase.rpc('request_render', { p_project: id });
+  if (error) return rpcFailure(error);
+  const row = data?.[0];
+  if (!row) return NextResponse.json({ error: 'server_error', message: 'réponse vide' }, { status: 500 });
+  return NextResponse.json({ jobId: row.job_id, creditsReserved: row.credits, taskId: row.task_id });
 }

@@ -3,11 +3,10 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Clapperboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { fixtureCast, getProject } from '@/lib/data/projects';
+import { getProject } from '@/lib/data/projects';
 import { getViewer } from '@/lib/data/viewer';
 import { IN_PROGRESS } from '@/lib/status';
 import { creditsFor } from '@/lib/pricing';
-import { isFixtureMode } from '@/lib/supabase/env';
 import { fr } from '@/messages/fr';
 import { StoryboardEditor } from './editor';
 
@@ -38,22 +37,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  // Le casting n'a pas de table dédiée par projet dans le schéma : il est
-  // reconstitué depuis les personnages de l'utilisateur. En aperçu, celui de
-  // la vraie timeline.
-  const cast = isFixtureMode() ? fixtureCast() : {};
-
   return (
     <StoryboardEditor
       projectId={id}
       title={detail.title}
       scenes={detail.scenes}
-      cast={cast}
-      audioUrl={isFixtureMode() ? '/examples/narration-cheval.mp3' : null}
+      cast={detail.cast}
+      audioUrl={detail.audioUrl}
       regenerations={detail.regenerations}
-      cost={creditsFor(detail.project.duration_s)}
+      cost={creditsFor(detail.project.duration_s, detail.project.quality)}
       balance={viewer?.balance ?? 0}
-      quality={false}
     />
   );
 }

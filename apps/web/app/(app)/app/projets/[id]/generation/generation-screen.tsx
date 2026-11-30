@@ -12,9 +12,8 @@ import { cn } from '@/lib/utils';
 type Phase = { kind: 'running' } | { kind: 'error'; message: string };
 
 /**
- * Attente du storyboard (20 à 40 s). Appelle le pipeline puis suit le statut
- * du projet jusqu'à 'storyboard'. Aujourd'hui la route répond 501 : l'écran
- * l'affiche tel quel, sans faire semblant d'avoir réussi.
+ * Attente du storyboard (20 à 40 s). Met la tâche en file puis la suit jusqu'au
+ * bout ; un échec (refus de modération compris) est affiché avec sa raison.
  */
 export function GenerationScreen({ projectId }: { projectId: string }) {
   const g = fr.generation;
@@ -47,21 +46,26 @@ export function GenerationScreen({ projectId }: { projectId: string }) {
         body: JSON.stringify(launch),
       }).catch(() => null);
       if (!res) return setPhase({ kind: 'error', message: fr.app.errorText });
+      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string; taskId?: string };
       if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-        return setPhase({ kind: 'error', message: res.status === 501 ? g.notReady : body.message ?? fr.app.errorText });
+        return setPhase({ kind: 'error', message: res.status === 503 ? g.notReady : body.message ?? fr.app.errorText });
       }
-      // Suivi du statut jusqu'au storyboard prêt.
+      // Suivi de LA tâche mise en file, jusqu'au storyboard prêt ou à l'échec
+      // (dont le refus de modération, avec sa raison).
       timer = setInterval(async () => {
-        const s = (await fetch(`/api/projects/${projectId}/status`).then((r) => r.json()).catch(() => null)) as { status?: string } | null;
-        if (s?.status === 'storyboard') {
+        const s = (await fetch(`/api/projects/${projectId}/status`).then((r) => r.json()).catch(() => null)) as {
+          status?: string;
+          tasks?: { id: string; status: string; error: string | null }[];
+        } | null;
+        const task = s?.tasks?.find((x) => x.id === body.taskId);
+        if (task?.status === 'done' || (!task && s?.status === 'storyboard')) {
           clearInterval(timer);
           router.replace(`/app/projets/${projectId}`);
-        } else if (s?.status === 'failed') {
+        } else if (task?.status === 'failed') {
           clearInterval(timer);
-          setPhase({ kind: 'error', message: fr.app.errorText });
+          setPhase({ kind: 'error', message: task.error ?? fr.app.errorText });
         }
-      }, 3000);
+      }, 2500);
     })();
     return () => clearInterval(timer);
   }, [projectId, router, g.notReady]);

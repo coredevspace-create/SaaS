@@ -11,8 +11,9 @@ export type CreateResult = { ok: true; id: string } | { ok: false; message: stri
  * pas besoin du rôle service. Le lancement du pipeline est un appel séparé
  * (POST /api/projects/[id]/storyboard).
  *
- * Écart avec le schéma : ni le mode qualité max ni un script fourni n'ont de
- * colonne. Ils sont transmis au lancement du pipeline, pas stockés ici.
+ * La qualité max est enregistrée sur le projet : c'est elle que
+ * `credits_for_project` facture au rendu. Un script fourni et les personnages
+ * récurrents sont transmis au lancement du pipeline (payload de la tâche).
  */
 export async function createProject(input: unknown): Promise<CreateResult> {
   const parsed = newProjectSchema.safeParse(input);
@@ -38,6 +39,7 @@ export async function createProject(input: unknown): Promise<CreateResult> {
       voice: v.voice,
       set_default: v.set,
       caption_style: v.captionStyle,
+      quality: v.quality,
       status: 'draft',
     })
     .select('id')

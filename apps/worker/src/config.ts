@@ -12,6 +12,9 @@ export const config = {
   scriptModel: env('STORYBLOC_SCRIPT_MODEL', 'claude-sonnet-5-5'),
   stagingModel: env('STORYBLOC_STAGING_MODEL', 'claude-sonnet-5-5'),
   qualityModel: env('STORYBLOC_QUALITY_MODEL', 'claude-opus-5-5'),
+  /** Filtre d'entrée (§10) : rapide et peu cher. */
+  moderationModel: env('STORYBLOC_MODERATION_MODEL', 'claude-haiku-5-5'),
+  moderationEffort: env('STORYBLOC_MODERATION_EFFORT', 'low') as Effort,
   scriptEffort: env('STORYBLOC_SCRIPT_EFFORT', 'high') as Effort,
   stagingEffort: env('STORYBLOC_STAGING_EFFORT', 'medium') as Effort,
   /** Relances après une sortie invalide : « 2 essais max » (§6, étape 2). */
@@ -39,3 +42,8 @@ export function estimateCostUsd(
   const write = u.cache_creation_input_tokens ?? 0;
   return (u.input_tokens * p.in + write * p.in * 1.25 + read * p.cacheRead + u.output_tokens * p.out) / 1e6;
 }
+
+/** Conversion pour `api_usage.cost_eur`. Estimation : la facture fait foi. */
+export const EUR_PER_USD = Number(env('STORYBLOC_EUR_PER_USD', '0.92'));
+/** ElevenLabs, palier Scale : 0,000165 $ par caractère (docs/spike-voix.md). */
+export const VOICE_USD_PER_CHAR = Number(env('STORYBLOC_VOICE_USD_PER_CHAR', '0.000165'));

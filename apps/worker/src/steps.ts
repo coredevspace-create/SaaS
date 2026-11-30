@@ -10,7 +10,7 @@ import {
 } from '@storybloc/shared';
 import { structuredCall, type CallUsage, type Send } from './claude.ts';
 import { config } from './config.ts';
-import { SCRIPT_SYSTEM, STAGING_SYSTEM, scriptUserMessage, stagingUserMessage } from './prompts.ts';
+import { SCRIPT_SYSTEM, STAGING_SYSTEM, USER_SCRIPT_SYSTEM, scriptUserMessage, stagingUserMessage, userScriptMessage } from './prompts.ts';
 
 export interface StepOptions {
   send: Send;
@@ -34,11 +34,42 @@ export async function writeScript(input: ProjectInput, o: StepOptions): Promise<
   return { script: r.value, attempts: r.attempts, usage: r.usage };
 }
 
+/**
+ * Étape 1 bis : script fourni par l'utilisateur (« j'ai déjà mon script »).
+ * Claude le découpe et l'étiquette SANS le réécrire ; seules les règles de
+ * forme s'appliquent (pas la fourchette de mots : c'est son texte).
+ */
+export async function structureUserScript(
+  text: string,
+  input: ProjectInput,
+  o: StepOptions,
+): Promise<{ script: Script; attempts: number; usage: CallUsage[] }> {
+  const r = await structuredCall({
+    send: o.send,
+    label: 'script',
+    model: o.quality ? config.qualityModel : config.scriptModel,
+    effort: config.scriptEffort,
+    system: USER_SCRIPT_SYSTEM,
+    user: userScriptMessage(text, input),
+    wire: scriptSchema,
+    check: (script) => ({
+      value: script,
+      // La fourchette de durée ne s'impose pas au texte de l'utilisateur.
+      problems: checkScript(script, { ...input, durationS: input.durationS }).filter((p) => !p.startsWith('le script fait')),
+    }),
+    maxRetries: config.maxRetries,
+  });
+  return { script: r.value, attempts: r.attempts, usage: r.usage };
+}
+
 /** Étape 2 : script → plan de tournage validé contre le catalogue. */
 export async function stageScript(
   script: Script,
   input: Pick<ProjectInput, 'recurring'>,
-  o: StepOptions,
+  o: StepOptions & {
+    /** Consigne ajoutée au message (régénération d'une scène). */
+    extra?: string;
+  },
 ): Promise<{ cast: Record<string, CharacterStyle>; specs: ShotSpec[]; attempts: number; usage: CallUsage[] }> {
   const r = await structuredCall({
     send: o.send,
@@ -46,7 +77,7 @@ export async function stageScript(
     model: o.quality ? config.qualityModel : config.stagingModel,
     effort: config.stagingEffort,
     system: STAGING_SYSTEM,
-    user: stagingUserMessage(script, input),
+    user: stagingUserMessage(script, input) + (o.extra ? `\n\n${o.extra}` : ''),
     wire: stagingWireSchema,
     check: (wire) => {
       const s = assembleStaging(wire, script, input);

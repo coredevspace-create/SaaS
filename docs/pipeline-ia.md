@@ -100,11 +100,36 @@ cd apps/worker && node --experimental-strip-types src/dump-fixtures.ts out/fixtu
 cd apps/worker && NODE_USE_ENV_PROXY=1 node --experimental-strip-types src/cli.ts --script out/fixture-src/script.json --staging out/fixture-src/staging.json --recurring out/fixture-src/recurring.json --duration 30 --out out/fixture-run
 ```
 
+## Le worker en service (1er décembre 2026)
+
+Le web met des tâches dans `pipeline_tasks` par des fonctions SQL appelées au
+nom de l'utilisateur ; le worker les prend avec `FOR UPDATE SKIP LOCKED`
+(`claim_task`), les traite (`src/tasks.ts`) et écrit l'issue (`complete_task`,
+`fail_task`). Une erreur passagère (réseau, 429, 5xx) remet la tâche en file
+une fois ; un échec définitif d'un rendu rembourse les crédits dans la même
+transaction. Les messages d'erreur stockés sont ceux que lit l'utilisateur.
+
+```bash
+DATABASE_URL=… SUPABASE_URL=… SUPABASE_SECRET_KEY=… ANTHROPIC_API_KEY=… pnpm --filter @storybloc/worker start
+```
+
+Vérifié sur Postgres 16 avec les migrations du dépôt :
+
+- `supabase/tests/04_pipeline.sql` : 21 assertions (appartenance, double clic,
+  plafond, rendu tout ou rien, deux workers, remboursement) ;
+- `src/pipeline.db.test.ts` : 7 tests du worker sur la vraie base ;
+- `scripts/e2e-local.ts` : bout en bout avec la VRAIE voix ElevenLabs et le
+  VRAI rendu Remotion (Claude remplacé par le jeu de test) : storyboard en 3 s,
+  rendu de 30,5 s en 317 s sur 4 vCPU, MP4 1080×1920 avec audio, SRT, vignette.
+
+Le rendu tourne dans le worker (plan B du §7). Remotion Lambda reste à
+brancher : il faut un compte AWS.
+
 ## Reste à faire
 
 - Premier appel réel à Claude, puis jugement des scripts sur une dizaine
   d'idées types (le §13 en demande 50).
-- Modération en entrée par `claude-haiku-5-5` (§10) : pas encore écrite.
 - Illustrations SVG de l'écran-rêve (étape 4) : le moteur dessine encore un
   placeholder.
-- Brancher le CLI sur la file Supabase (`render_jobs`) et écrire `api_usage`.
+- Aperçus image par plan (`shots.preview_url`) : pas encore générés.
+- Filigrane de l'offre Essai : le moteur ne le dessine pas (le 720p est fait).

@@ -1,20 +1,24 @@
+import { NextResponse } from 'next/server';
 import { regenerateSceneIn } from '@/lib/api/contracts';
-import { requireProject } from '@/lib/api/guard';
-import { notImplemented, parseBody } from '@/lib/api/respond';
+import { parseBody } from '@/lib/api/respond';
+import { pipelineClient, rpcFailure } from '@/lib/api/rpc';
 
 /**
- * Régénère une scène (gratuit, 5 fois par projet, §9). STUB.
- *
- * À brancher : un appel worker qui relance stageScript sur la seule ligne
- * concernée, et un compteur de régénérations — le schéma n'en a pas : à
- * ajouter sur `projects` (ex. regenerations integer) et à incrémenter côté
- * service pour que le plafond ne soit pas contournable depuis le client.
+ * Régénère une scène (gratuit, 5 fois par projet, §9). Le compteur est
+ * incrémenté en base par `request_scene_regeneration`, de façon atomique :
+ * le plafond ne se contourne pas depuis le client.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string; sceneId: string }> }) {
-  const { id } = await ctx.params;
-  const guard = await requireProject(id);
-  if (!guard.ok) return guard.res;
+  const { id, sceneId } = await ctx.params;
   const body = await parseBody(req, regenerateSceneIn);
   if (!body.ok) return body.res;
-  return notImplemented('La régénération de scène n’est pas encore branchée.', 'worker : stageScript sur une ligne + colonne projects.regenerations');
+  const client = await pipelineClient();
+  if (!client.ok) return client.res;
+  const { data, error } = await client.supabase.rpc('request_scene_regeneration', {
+    p_project: id,
+    p_shot: sceneId,
+    p_instruction: body.data.instruction ?? null,
+  });
+  if (error) return rpcFailure(error);
+  return NextResponse.json({ taskId: data }, { status: 202 });
 }

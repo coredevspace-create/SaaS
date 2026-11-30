@@ -23,8 +23,9 @@ export type SaveResult = { ok: true; fixture?: boolean } | { ok: false; message:
  * - une nouvelle version de `scripts` reprend les répliques dans l'ordre,
  *   avec `model = 'user-edit'` pour ne pas compter comme une régénération.
  *
- * Les timings (start_ms, end_ms) ne sont PAS recalculés : ils dépendent de la
- * voix, qu'il faut régénérer après une modification du texte.
+ * Les timings (start_ms, end_ms) ne sont PAS recalculés ici : ils dépendent de
+ * la voix. Après une modification du texte, la nouvelle version n'a plus de
+ * narration et le rendu est refusé tant que la voix n'est pas régénérée.
  */
 export async function saveStoryboard(input: unknown): Promise<SaveResult> {
   const parsed = saveInput.safeParse(input);
@@ -48,7 +49,7 @@ export async function saveStoryboard(input: unknown): Promise<SaveResult> {
   // 2. Nouvelle version du script.
   const { data: last } = await supabase
     .from('scripts')
-    .select('version, lines, hook, description, hashtags, voice_model')
+    .select('version, lines, hook, description, hashtags, voice_model, audio_path, words')
     .eq('project_id', projectId)
     .order('version', { ascending: false })
     .limit(1)
@@ -62,6 +63,11 @@ export async function saveStoryboard(input: unknown): Promise<SaveResult> {
       lines.push({ text: s.spec.line, beat: oldBeats.get(s.spec.line) ?? lines.at(-1)?.beat ?? BEATS[0] });
     }
   }
+  // Texte inchangé (ordre, cadrage, décor seulement) : la narration reste valide
+  // et suit la nouvelle version. Texte modifié : plus de voix, il faut la régénérer.
+  const sameText = JSON.stringify(lines.map((l) => l.text)) === JSON.stringify(
+    (Array.isArray(last?.lines) ? (last.lines as { text: string }[]) : []).map((l) => l.text),
+  );
   const { error } = await supabase.from('scripts').insert({
     project_id: projectId,
     version: (last?.version ?? 0) + 1,
@@ -71,6 +77,8 @@ export async function saveStoryboard(input: unknown): Promise<SaveResult> {
     hashtags: last?.hashtags ?? null,
     model: USER_EDIT_MODEL,
     voice_model: last?.voice_model ?? null,
+    audio_path: sameText ? (last?.audio_path ?? null) : null,
+    words: sameText ? (last?.words ?? null) : null,
   });
   if (error) return { ok: false, message: error.message };
 

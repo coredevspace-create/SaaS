@@ -72,6 +72,12 @@ export type ProjectRow = {
   caption_style: string;
   status: ProjectStatus;
   catalog_version: number;
+  /** Mode qualité max (Opus) — migration 4. */
+  quality: boolean;
+  /** Régénérations de scène consommées, 5 max (§9) — migration 4. */
+  regenerations: number;
+  /** Apparence des personnages de cette vidéo, par ref — migration 4. */
+  cast_styles: Json;
   created_at: string;
 };
 export type ScriptRow = {
@@ -86,6 +92,9 @@ export type ScriptRow = {
   voice_model: string | null;
   tokens_in: number | null;
   tokens_out: number | null;
+  /** Narration « bucket/chemin » et timings mot à mot — migration 4. */
+  audio_path: string | null;
+  words: Json | null;
   created_at: string;
 };
 export type ShotRow = {
@@ -123,6 +132,24 @@ export type ApiUsageRow = {
   cost_eur: number;
   created_at: string;
 };
+export type TaskKind = 'storyboard' | 'regenerate_scene' | 'voice' | 'render';
+export type TaskStatus = 'queued' | 'running' | 'done' | 'failed';
+export type PipelineTaskRow = {
+  id: string;
+  project_id: string;
+  kind: TaskKind;
+  payload: Json;
+  status: TaskStatus;
+  attempts: number;
+  max_attempts: number;
+  /** Message destiné à l'utilisateur en cas d'échec. */
+  error: string | null;
+  render_job_id: string | null;
+  locked_by: string | null;
+  locked_at: string | null;
+  created_at: string;
+  finished_at: string | null;
+};
 export type ModerationLogRow = {
   id: number;
   user_id: string | null;
@@ -148,11 +175,16 @@ export type Database = {
       render_jobs: Table<RenderJobRow, 'project_id'>;
       api_usage: Table<ApiUsageRow, 'provider' | 'model' | 'units' | 'cost_eur'>;
       moderation_logs: Table<ModerationLogRow, 'surface' | 'verdict'>;
+      pipeline_tasks: Table<PipelineTaskRow, 'project_id' | 'kind'>;
     };
     Views: Record<string, never>;
     Functions: {
       credit_balance: { Args: { p_user: string }; Returns: number };
       credits_for_project: { Args: { p_project: string }; Returns: number };
+      request_storyboard: { Args: { p_project: string; p_payload?: Json }; Returns: string };
+      request_scene_regeneration: { Args: { p_project: string; p_shot: string; p_instruction?: string | null }; Returns: string };
+      request_voice: { Args: { p_project: string }; Returns: string };
+      request_render: { Args: { p_project: string }; Returns: { job_id: string; credits: number; task_id: string }[] };
     };
     Enums: {
       plan_tier: PlanTier;
@@ -160,6 +192,8 @@ export type Database = {
       render_stage: RenderStage;
       credit_reason: CreditReason;
       moderation_verdict: ModerationVerdict;
+      task_kind: TaskKind;
+      task_status: TaskStatus;
     };
     CompositeTypes: Record<string, never>;
   };

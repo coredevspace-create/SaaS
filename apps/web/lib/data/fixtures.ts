@@ -37,12 +37,12 @@ export const FIXTURE_VIEWER: Viewer = {
   fixture: true,
 };
 
-const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day' };
+const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day', quality: false, regenerations: 0, cast_styles: {} };
 
 export const FIXTURE_PROJECTS: ProjectRow[] = [
-  { ...base, id: 'p-cheval', title: 'Le cheval imaginaire', idea: "Un élève ment en disant qu'il a un cheval, et toute la classe finit par le croire.", duration_s: 30, tone: 'drole', status: 'ready', created_at: day(0) },
+  { ...base, regenerations: 1, cast_styles: timeline.cast, id: 'p-cheval', title: 'Le cheval imaginaire', idea: "Un élève ment en disant qu'il a un cheval, et toute la classe finit par le croire.", duration_s: 30, tone: 'drole', status: 'ready', created_at: day(0) },
   { ...base, id: 'p-cantine', title: 'Le secret de la cantine', idea: 'La dame de la cantine connaît le prénom de chaque élève, sauf le mien.', duration_s: 60, tone: 'emouvant', status: 'rendering', created_at: day(0) },
-  { ...base, id: 'p-photo', title: 'La photo de classe', idea: 'Le jour de la photo de classe, je me suis endormi juste avant le flash.', duration_s: 60, tone: 'drole', status: 'storyboard', created_at: day(1) },
+  { ...base, cast_styles: timeline.cast, id: 'p-photo', title: 'La photo de classe', idea: 'Le jour de la photo de classe, je me suis endormi juste avant le flash.', duration_s: 60, tone: 'drole', status: 'storyboard', created_at: day(1) },
   { ...base, id: 'p-devoir', title: 'Le devoir oublié', idea: "J'ai inventé une excuse incroyable pour un devoir oublié, et la prof l'a vérifiée.", duration_s: 90, tone: 'revelation', status: 'failed', created_at: day(2) },
   { ...base, id: 'p-voisin', title: null, idea: 'Mon voisin de table parle à son stylo pendant les contrôles.', duration_s: 30, tone: 'mystere', status: 'draft', created_at: day(4) },
   { ...base, id: 'p-meteo', title: 'Le jour de neige', idea: 'Le seul jour de neige de l’année, j’étais malade.', duration_s: 60, tone: 'lecon_de_vie', status: 'ready', created_at: day(6) },
@@ -89,6 +89,9 @@ export const FIXTURE_SCRIPT: ScriptRow = {
   voice_model: 'eleven_multilingual_v2',
   tokens_in: null,
   tokens_out: null,
+  // Chemin public en aperçu ; « bucket/chemin » dans Storage en vrai.
+  audio_path: '/examples/narration-cheval.mp3',
+  words: null,
   created_at: day(0),
 };
 

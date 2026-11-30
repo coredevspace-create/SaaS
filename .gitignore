@@ -16,3 +16,4 @@ supabase/.temp/
 # captures Playwright de vérification
 apps/web/tests/screens/
 .next/
+*.tsbuildinfo

@@ -1,5 +1,6 @@
 import 'server-only';
-import { scriptSchema, shotSpecSchema, type ShotSpec } from '@storybloc/shared';
+import { characterStyleSchema, scriptSchema, shotSpecSchema, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
+import { signedUrl } from '@/lib/storage';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureEmpty, isFixtureMode } from '@/lib/supabase/env';
 import type { CharacterRow, ProjectRow, RenderJobRow, ScriptRow, ShotRow } from '@/lib/supabase/types';
@@ -83,8 +84,23 @@ export interface ProjectDetail {
   scenes: Scene[];
   job: RenderJobRow | null;
   status: DisplayStatus;
-  /** Nombre de régénérations déjà faites (versions de script au-delà de la première). */
+  /** Régénérations de scène consommées (projects.regenerations, 5 max). */
   regenerations: number;
+  /** Apparence des personnages de cette vidéo (projects.cast_styles). */
+  cast: Record<string, CharacterStyle>;
+  /** Narration du dernier script, en URL signée. */
+  audioUrl: string | null;
+}
+
+/** Valide le casting stocké : un style illisible est ignoré plutôt que de casser l'éditeur. */
+function castOf(raw: unknown): Record<string, CharacterStyle> {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).flatMap(([ref, v]) => {
+      const s = characterStyleSchema.safeParse(v);
+      return s.success ? [[ref, s.data]] : [];
+    }),
+  );
 }
 
 /** Les plans en base sont validés par Zod à l'insertion ; on revalide à la lecture. */
@@ -118,16 +134,17 @@ export async function getProject(id: string): Promise<ProjectDetail | null> {
       scenes: isCheval ? toScenes(F.FIXTURE_SHOTS.map((s) => ({ ...s, project_id: id }))) : [],
       job,
       status: displayStatus(project.status, job?.stage),
-      regenerations: isCheval ? 1 : 0,
+      regenerations: project.regenerations,
+      cast: castOf(project.cast_styles),
+      audioUrl: script?.audio_path ?? null,
     };
   }
 
   const supabase = await createClient();
   const { data: project } = await supabase.from('projects').select('*').eq('id', id).maybeSingle();
   if (!project) return null; // inexistant OU appartenant à un autre (RLS)
-  const [{ data: scripts }, { data: versions }, { data: shots }, { data: jobs }] = await Promise.all([
+  const [{ data: scripts }, { data: shots }, { data: jobs }] = await Promise.all([
     supabase.from('scripts').select('*').eq('project_id', id).order('version', { ascending: false }).limit(1),
-    supabase.from('scripts').select('model').eq('project_id', id),
     supabase.from('shots').select('*').eq('project_id', id),
     supabase.from('render_jobs').select('*').eq('project_id', id).order('created_at', { ascending: false }).limit(1),
   ]);
@@ -141,15 +158,11 @@ export async function getProject(id: string): Promise<ProjectDetail | null> {
     scenes: toScenes(shots ?? []),
     job,
     status: displayStatus(project.status, job?.stage),
-    // Les versions enregistrées depuis l'éditeur (model 'user-edit') ne sont
-    // pas des régénérations : seules comptent celles écrites par le pipeline.
-    regenerations: Math.max(0, (versions ?? []).filter((v) => v.model !== USER_EDIT_MODEL).length - 1),
+    regenerations: project.regenerations,
+    cast: castOf(project.cast_styles),
+    // Signée APRÈS la lecture RLS du projet : on ne signe que ce qu'il peut lire.
+    audioUrl: await signedUrl(script?.audio_path ?? null),
   };
-}
-
-/** Casting du projet pour l'éditeur (apparences). En aperçu : celui de la vraie timeline. */
-export function fixtureCast() {
-  return F.FIXTURE_CAST;
 }
 
 export async function listCharacters(): Promise<CharacterRow[]> {
