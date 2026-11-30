@@ -72,3 +72,97 @@ export type CameraMove = (typeof CAMERA_MOVES)[number];
 export type CameraTarget = (typeof CAMERA_TARGETS)[number];
 export type Annotation = (typeof ANNOTATIONS)[number];
 export type Hairstyle = (typeof HAIRSTYLES)[number];
+
+// ---------------------------------------------------------------------------
+// Description des décors, pour le prompt de mise en scène.
+// ---------------------------------------------------------------------------
+
+export interface SetInfo {
+  /** Ce que Claude lit pour choisir le décor. */
+  description: string;
+  /**
+   * Le moteur de rendu sait-il dessiner ce décor aujourd'hui ? Un décor non
+   * rendu n'est JAMAIS proposé à Claude : sinon le critère « aucun plan ne
+   * référence un asset inexistant » serait respecté par le schéma mais pas
+   * par l'image (le moteur retomberait silencieusement sur la classe).
+   */
+  rendered: boolean;
+  /** Surface d'écran-rêve (tableau, écran) : autorise `board` et la cible caméra `board`. */
+  hasBoard: boolean;
+  /** Emplacements nommés, indexés par `anchor`. Doit suivre ANCHORS du moteur. */
+  anchors: readonly string[];
+  /** Anchors où il y a un siège : seuls endroits où une pose assise a du sens. */
+  seatAnchors: readonly number[];
+  /** Cibles de caméra qui existent physiquement dans ce décor. */
+  targets: readonly CameraTarget[];
+}
+
+export const SET_INFO: Record<Set, SetInfo> = {
+  classroom_day: {
+    description:
+      'Salle de classe de jour : pupitres colorés en rangées, grand tableau au mur, ' +
+      'fenêtres à gauche, porte à droite. Décor par défaut des histoires d\'école.',
+    rendered: true,
+    hasBoard: true,
+    anchors: [
+      'héros, au pupitre du 1er rang, au centre',
+      'voisin de gauche du héros',
+      'voisin de droite du héros',
+      'debout devant le tableau, face à la classe (place du professeur)',
+      'au fond à gauche de la classe',
+      'au fond à droite de la classe',
+    ],
+    seatAnchors: [0, 1, 2, 4, 5],
+    targets: ['hero', 'board', 'room', 'window', 'door'],
+  },
+  bedroom_night: {
+    description: 'Chambre de nuit, lumière bleue, lit, bureau avec console.',
+    rendered: false,
+    hasBoard: false,
+    anchors: [],
+    seatAnchors: [],
+    targets: ['hero', 'room', 'window', 'door'],
+  },
+  corridor: {
+    description: 'Couloir du collège avec casiers.',
+    rendered: false,
+    hasBoard: false,
+    anchors: [],
+    seatAnchors: [],
+    targets: ['hero', 'room', 'door'],
+  },
+  street_day: {
+    description: 'Rue de ville en journée.',
+    rendered: false,
+    hasBoard: false,
+    anchors: [],
+    seatAnchors: [],
+    targets: ['hero', 'room'],
+  },
+};
+
+/** Les seuls décors que Claude a le droit d'utiliser aujourd'hui. */
+export const RENDERED_SETS = SETS.filter((s) => SET_INFO[s].rendered);
+
+/**
+ * Débit de narration retenu pour dimensionner un script.
+ *
+ * Le §6 table sur 2,5 mots/s. Mesuré avec la voix retenue (ElevenLabs
+ * multilingual_v2, « Guillaume ») : 2,8 mots/s au spike, 3,2 sur un script de
+ * 77 mots. À 2,5, chaque vidéo sortait environ 20 % trop courte. Deux mesures
+ * seulement : à recalibrer sur les 50 premiers rendus réels (words.json donne
+ * la durée exacte de chaque narration).
+ */
+export const WORDS_PER_SECOND = 3.0;
+
+export const TONES = ['emouvant', 'drole', 'mystere', 'revelation', 'lecon_de_vie'] as const;
+export type Tone = (typeof TONES)[number];
+
+/** Structure narrative imposée par le §6. */
+export const BEATS = ['accroche', 'contexte', 'tension', 'chute', 'boucle'] as const;
+export type Beat = (typeof BEATS)[number];
+
+/** Poses qui supposent un siège sous le personnage. */
+export const SEATED_POSES: readonly Pose[] = ['seated', 'seated_slumped', 'seated_hand_up'];
+
+export const FX_KINDS = ['value', 'sleep', 'shout'] as const;

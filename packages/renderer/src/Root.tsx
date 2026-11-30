@@ -41,6 +41,11 @@ export const RemotionRoot: React.FC = () => {
           extrasMode: 'instanced' as const,
           antialias: false,
         }}
+        // Une timeline passée en props (vidéo générée par le pipeline) fixe
+        // elle-même la durée ; la démo garde la sienne.
+        calculateMetadata={({ props }) => ({
+          durationInFrames: Math.max(1, Math.ceil((props.timeline.shots.at(-1)!.endMs / 1000) * FPS)),
+        })}
       />
       <Composition
         id="control"

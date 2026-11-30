@@ -1,0 +1,20 @@
+{
+  "name": "@storybloc/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "generate": "node --experimental-strip-types src/cli.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
+    "@storybloc/shared": "workspace:*",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

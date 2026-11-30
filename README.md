@@ -1,12 +1,10 @@
-# Storybloc — spike de rendu
+# Storybloc
 
-Monorepo pnpm. Ce dépôt ne contient pour l'instant **que le spike de la semaine 0** :
-la seule question dont la réponse change l'architecture du produit, à savoir
-*est-ce qu'on sait rendre cette vidéo, en combien de temps et pour combien ?*
+Monorepo pnpm. Ce dépôt contient le spike de la semaine 0 (moteur de rendu,
+voix) et le **pipeline IA** qui va d'une idée à une timeline prête à rendre
+(`apps/worker`, voir `docs/pipeline-ia.md`).
 
-Rien de l'application SaaS (Next.js, Supabase, Stripe) n'est encore écrit, et
-c'est volontaire : le cahier des charges engage 12 semaines sur un moteur de
-rendu non testé.
+Rien de l'application SaaS (Next.js, Supabase, Stripe) n'est encore écrit.
 
 ## Ce que le spike prouve
 
@@ -21,14 +19,32 @@ rendu non testé.
 ## Structure
 
 ```
+apps/
+  worker/      pipeline IA : script et mise en scène (Claude), voix (ElevenLabs),
+               timeline ; CLI `generate`
 packages/
-  shared/      catalogue d'assets fermé, schémas Zod, calcul de timeline, PRNG semé
+  shared/      catalogue d'assets fermé, schémas Zod du script et du plan de
+               tournage, calcul de timeline, PRNG semé
   renderer/    compositions Remotion + scène React Three Fiber
     scripts/
-      voice.mjs   étape 3 du pipeline : voix + timings mot à mot (ElevenLabs)
+      render.mjs  rend un run du pipeline en MP4 (voix muxée)
+      voice.mjs   spike voix (remplacé par apps/worker/src/voice.ts)
       bench.mjs   banc de mesure du rendu, configuration identique à Lambda
-  assets/      audio généré (les GLB viendront ici)
+  assets/      import des packs 3D sous licence → GLB Draco + catalogue JSON
+    scripts/import.mjs
 ```
+
+## Importer un pack d'assets
+
+```bash
+node packages/assets/scripts/import.mjs <dossier-de-glb> --pack polygon_school --atlas <texture-atlas.png>
+```
+
+Le script compresse chaque modèle en Draco, l'écrit dans
+`packages/renderer/public/models/<pack>/` et produit
+`packages/assets/catalog/<pack>.json` (dimensions réelles, triangles, poids,
+alertes d'unité). Il prend des `.glb`/`.gltf` : la conversion FBX → glTF des
+packs Synty n'est pas encore outillée.
 
 ## Lancer
 
@@ -78,7 +94,6 @@ node packages/renderer/scripts/bench.mjs baseline
   d'images noires, et le spike ne les a donc pas encore rencontrés.
 - Aucune annotation animée (cercle, croix, cœurs) n'est implémentée : le champ
   existe dans le schéma, le calque pas encore.
-- L'audio n'est pas encore muxé dans le MP4 par le bench.
 - Rien n'a été testé sur Remotion Lambda lui-même : les chiffres sont une
   extrapolation depuis une mesure locale faite dans la même configuration
   (`gl: 'swangle'`, sans GPU).

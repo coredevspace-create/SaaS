@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import type { Timeline } from '@storybloc/shared';
 import { Shot } from './scene/Shot.tsx';
@@ -97,6 +97,12 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
       {shot.spec.fx && <Fx fx={shot.spec.fx} progress={progress} />}
 
       <Captions words={timeline.words} style={captionStyle} />
+
+      {/* La voix est muxée par Remotion au rendu. Html5Audio gère seul son
+          delayRender : l'image n'est pas capturée avant que l'audio soit prêt. */}
+      {timeline.audio && (
+        <Html5Audio src={/^https?:/.test(timeline.audio) ? timeline.audio : staticFile(timeline.audio)} />
+      )}
     </AbsoluteFill>
   );
 };
