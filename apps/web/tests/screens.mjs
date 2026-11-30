@@ -39,11 +39,25 @@ for (const path of paths) {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      const res = await page.goto(base + path, { waitUntil: 'networkidle' });
-      await page.waitForTimeout(300);
+      page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
+      page.on('response', (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url().replace(base, '')}`));
+      const res = await page.goto(base + path, { waitUntil: 'load' });
+      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(400);
       const name = `${path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}-${width}-${theme}.png`;
       await page.screenshot({ path: join(OUT, name), fullPage: full });
+      // Tranches lisibles d'une page longue : SEG=1
+      if (process.env.SEG) {
+        const h = await page.evaluate(() => document.documentElement.scrollHeight);
+        const step = width < 600 ? 1300 : 1100;
+        for (let y = 0, k = 0; y < h; y += step, k++) {
+          await page.screenshot({
+            path: join(OUT, name.replace('.png', `.s${k}.png`)),
+            fullPage: true,
+            clip: { x: 0, y, width, height: Math.min(step, h - y) },
+          });
+        }
+      }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       console.log(`${res?.status()} ${name}${overflow > 0 ? `  ⚠ débordement horizontal ${overflow}px` : ''}${errors.length ? `  ⚠ ${errors.length} erreur(s): ${errors[0].slice(0, 140)}` : ''}`);
       await ctx.close();
