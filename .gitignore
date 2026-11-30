@@ -12,3 +12,7 @@ packages/renderer/public/run/
 .env.*.local
 *.pem
 supabase/.temp/
+
+# captures Playwright de vérification
+apps/web/tests/screens/
+.next/
