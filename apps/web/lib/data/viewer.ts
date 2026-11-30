@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureMode, isSupabaseConfigured } from '@/lib/supabase/env';
 import type { PlanTier } from '@/lib/supabase/types';
@@ -22,6 +23,10 @@ export interface Viewer {
  * le layout et la page qui l'appellent tous les deux ne font qu'un aller-retour.
  */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
+  // Toujours à la requête : sans cet appel, une page dont l'accès dépend de
+  // l'utilisateur pourrait être pré-rendue au build avec « pas d'utilisateur »
+  // (c'est arrivé à /admin quand Supabase n'était pas configuré au build).
+  await connection();
   if (isFixtureMode()) return FIXTURE_VIEWER;
   if (!isSupabaseConfigured()) return null;
 

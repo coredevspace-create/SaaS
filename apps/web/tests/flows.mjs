@@ -123,6 +123,45 @@ async function page() {
   check(await p.isVisible('text=3 crédits'), 'nouvelle vidéo : coût recalculé en direct (90 s = 3 crédits)');
 }
 
+// Personnages : formulaire, aperçu en direct, validation du schéma partagé.
+{
+  const p = await page();
+  await p.goto(base + '/app/personnages');
+  await p.click('button:has-text("Nouveau personnage")');
+  check(await p.isVisible('role=dialog'), 'personnages : le formulaire s’ouvre');
+  await p.click('role=dialog >> button:has-text("Enregistrer")');
+  await p.waitForTimeout(300);
+  check(await p.locator('role=dialog >> [role=alert]').count() > 0, 'personnages : nom vide refusé');
+  await p.fill('#ch-name', 'Lina');
+  await p.click('role=dialog >> role=radio[name="Queue de cheval"]');
+  await p.click('role=dialog >> button:has-text("Enregistrer")');
+  await p.waitForSelector('text=rien n’a été écrit', { timeout: 5000 }).catch(() => {});
+  check(await p.isVisible('text=rien n’a été écrit'), 'personnages : enregistrement en aperçu signalé honnêtement');
+}
+// Abonnement : Stripe non configuré → message explicite, pas de redirection.
+{
+  const p = await page();
+  await p.goto(base + '/app/abonnement');
+  await p.click('button:has-text("Choisir Pro")');
+  await p.waitForSelector('text=Stripe n’est pas configuré', { timeout: 5000 }).catch(() => {});
+  check(await p.isVisible('text=Stripe n’est pas configuré'), 'abonnement : checkout sans clés Stripe → erreur explicite');
+  check(new URL(p.url()).pathname === '/app/abonnement', 'abonnement : aucune redirection simulée');
+}
+// Routes API : contrat respecté (400 sur entrée invalide, 501 sur stub).
+{
+  const p = await page();
+  await p.goto(base + '/app');
+  const bad = await p.evaluate(async () => (await fetch('/api/projects/p-cheval/render', { method: 'POST', body: '{"quality":"oui"}', headers: { 'content-type': 'application/json' } })).status);
+  check(bad === 400, 'API : entrée invalide → 400');
+  const stub = await p.evaluate(async () => {
+    const r = await fetch('/api/projects/p-cheval/render', { method: 'POST', body: '{"quality":false}', headers: { 'content-type': 'application/json' } });
+    return [r.status, (await r.json()).error];
+  });
+  check(stub[0] === 501 && stub[1] === 'not_implemented', 'API : rendu → 501 not_implemented');
+  const missing = await p.evaluate(async () => (await fetch('/api/projects/inconnu/status')).status);
+  check(missing === 404, 'API : projet inconnu → 404');
+}
+
 await b.close();
 console.log(failed ? `${failed} échec(s)` : 'tout passe');
 process.exit(failed ? 1 : 0);

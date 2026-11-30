@@ -109,3 +109,10 @@ export const formatEuros = (n: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
 
 export const planById = (id: string | null | undefined) => PLANS.find((p) => p.id === id) ?? PLANS[0]!;
+
+/**
+ * Personnages récurrents par offre (§9 : 3 pour Starter, illimités à partir
+ * de Créateur). L'essai n'est pas précisé au §9 : 1 retenu (« Moi »), à
+ * valider. Contrôlé côté serveur à l'écriture ; la base ne l'impose pas.
+ */
+export const CHARACTER_LIMIT: Record<PlanId, number> = { free: 1, starter: 3, createur: Infinity, pro: Infinity };
