@@ -50,7 +50,7 @@ export function Hero() {
 
         <div className="relative">
           <PhoneMockup className="max-w-[17rem] sm:max-w-[19rem]">
-            <HeroVideo src={EXAMPLE_VIDEO.src} poster={EXAMPLE_VIDEO.poster} label={h.videoLabel} />
+            <HeroVideo src={EXAMPLE_VIDEO.src} poster={EXAMPLE_VIDEO.poster} label={h.videoLabel} autoplay={EXAMPLE_VIDEO.autoplay} />
           </PhoneMockup>
           <p className="mt-4 text-center text-xs text-subtle">{h.videoNote}</p>
         </div>

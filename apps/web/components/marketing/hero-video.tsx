@@ -11,14 +11,14 @@ import { Pause, Play } from 'lucide-react';
  * affichage (Lighthouse). Si l'utilisateur a demandé moins d'animations, elle
  * ne démarre pas seule : un bouton lecture est proposé.
  */
-export function HeroVideo({ src, poster, label }: { src: string; poster: string; label: string }) {
+export function HeroVideo({ src, poster, label, autoplay }: { src: string; poster: string; label: string; autoplay: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!autoplay || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) {
@@ -34,7 +34,7 @@ export function HeroVideo({ src, poster, label }: { src: string; poster: string;
     );
     io.observe(v);
     return () => io.disconnect();
-  }, []);
+  }, [autoplay]);
 
   const toggle = () => {
     const v = ref.current;
@@ -53,8 +53,9 @@ export function HeroVideo({ src, poster, label }: { src: string; poster: string;
         className="size-full object-cover"
         src={src}
         poster={poster}
-        muted
-        loop
+        muted={autoplay}
+        loop={autoplay}
+        onEnded={() => setPlaying(false)}
         playsInline
         preload="none"
         aria-label={label}
@@ -63,9 +64,15 @@ export function HeroVideo({ src, poster, label }: { src: string; poster: string;
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
-        className="absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-opacity hover:bg-black/70"
+        className={
+          autoplay
+            ? 'absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-opacity hover:bg-black/70'
+            : playing
+              ? 'absolute right-3 bottom-3 inline-flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur'
+              : 'absolute top-1/2 left-1/2 inline-flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition-transform hover:scale-105'
+        }
       >
-        {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+        {playing ? <Pause className="size-4" aria-hidden /> : <Play className={autoplay ? 'size-4' : 'size-6 translate-x-0.5'} fill="currentColor" aria-hidden />}
       </button>
     </>
   );

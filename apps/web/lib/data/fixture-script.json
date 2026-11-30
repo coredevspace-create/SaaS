@@ -1,0 +1,60 @@
+{
+  "title": "Le cheval imaginaire",
+  "lines": [
+    {
+      "text": "Lundi, j'ai dit à toute la classe que j'avais un cheval.",
+      "beat": "accroche"
+    },
+    {
+      "text": "C'était faux, évidemment, j'habite au troisième étage.",
+      "beat": "contexte"
+    },
+    {
+      "text": "Mardi, Mathis voulait voir une photo de lui.",
+      "beat": "contexte"
+    },
+    {
+      "text": "J'ai dessiné un cheval blanc pendant tout le cours d'anglais.",
+      "beat": "tension"
+    },
+    {
+      "text": "Mercredi, la prof a demandé son nom devant tout le monde.",
+      "beat": "tension"
+    },
+    {
+      "text": "J'ai répondu Tonnerre, sans réfléchir une seule seconde.",
+      "beat": "tension"
+    },
+    {
+      "text": "Jeudi, Mathis est venu me voir avec une selle.",
+      "beat": "chute"
+    },
+    {
+      "text": "Son père vend la sienne, et maintenant il faut que j'achète un cheval.",
+      "beat": "chute"
+    }
+  ],
+  "characters": [
+    {
+      "ref": "moi",
+      "name": "Moi",
+      "role": "le narrateur, menteur maladroit"
+    },
+    {
+      "ref": "mathis",
+      "name": "Mathis",
+      "role": "camarade curieux et insistant"
+    },
+    {
+      "ref": "la_prof",
+      "name": "Mme Roux",
+      "role": "prof d'anglais sévère"
+    }
+  ],
+  "description": "J'ai menti sur un cheval. Je n'aurais pas dû.",
+  "hashtags": [
+    "histoire",
+    "college",
+    "mensonge"
+  ]
+}

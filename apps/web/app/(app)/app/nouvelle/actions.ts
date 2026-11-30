@@ -1,0 +1,47 @@
+'use server';
+
+import { newProjectSchema } from '@storybloc/shared';
+import { createClient } from '@/lib/supabase/server';
+import { isFixtureMode } from '@/lib/supabase/env';
+
+export type CreateResult = { ok: true; id: string } | { ok: false; message: string };
+
+/**
+ * Crée le projet en brouillon. Écriture autorisée par la RLS (projects_own) :
+ * pas besoin du rôle service. Le lancement du pipeline est un appel séparé
+ * (POST /api/projects/[id]/storyboard).
+ *
+ * Écart avec le schéma : ni le mode qualité max ni un script fourni n'ont de
+ * colonne. Ils sont transmis au lancement du pipeline, pas stockés ici.
+ */
+export async function createProject(input: unknown): Promise<CreateResult> {
+  const parsed = newProjectSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'formulaire invalide' };
+  const v = parsed.data;
+
+  // Aperçu : aucune écriture, on enchaîne sur un brouillon d'exemple.
+  if (isFixtureMode()) return { ok: true, id: 'p-voisin' };
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const uid = claims?.claims?.sub;
+  if (!uid) return { ok: false, message: 'Ta session a expiré, reconnecte-toi.' };
+
+  const idea = v.mode === 'idea' ? v.idea : (v.script ?? '').split(/(?<=[.!?…])\s+/)[0]!.slice(0, 600);
+  const { data, error } = await supabase
+    .from('projects')
+    .insert({
+      user_id: uid,
+      idea,
+      duration_s: v.durationS,
+      tone: v.tone,
+      voice: v.voice,
+      set_default: v.set,
+      caption_style: v.captionStyle,
+      status: 'draft',
+    })
+    .select('id')
+    .single();
+  if (error || !data) return { ok: false, message: 'La vidéo n’a pas pu être créée. Réessaie.' };
+  return { ok: true, id: data.id };
+}

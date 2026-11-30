@@ -1,0 +1,34 @@
+import { z } from 'zod';
+import { CAPTION_STYLES, RENDERED_SETS, VOICES } from './catalog.ts';
+import { projectInputSchema } from './script.ts';
+
+/**
+ * Formulaire « Nouvelle vidéo » (§4) et contrat de création de projet.
+ * Réutilise les champs de `projectInputSchema` (idée, durée, ton) : un seul
+ * endroit fixe les bornes, que l'idée vienne du web ou du worker.
+ */
+export const newProjectSchema = projectInputSchema
+  .pick({ durationS: true, tone: true })
+  .extend({
+    mode: z.enum(['idea', 'script']),
+    idea: z.string().trim().max(600, 'idée trop longue (3 phrases max)'),
+    /** Script fourni par l'utilisateur, en mode « j'ai déjà mon script ». */
+    script: z.string().trim().max(4000, 'script trop long').optional(),
+    voice: z.enum(VOICES.map((v) => v.id) as [string, ...string[]]),
+    /** null = laisser l'IA choisir. */
+    set: z.enum(RENDERED_SETS as unknown as [string, ...string[]]).nullable(),
+    captionStyle: z.enum(CAPTION_STYLES),
+    /** Mode qualité max (Opus) : 1,5 crédit par tranche de 30 s, offre Pro. */
+    quality: z.boolean(),
+    characterIds: z.array(z.uuid()).max(6),
+  })
+  .superRefine((v, ctx) => {
+    if (v.mode === 'idea') {
+      const r = projectInputSchema.shape.idea.safeParse(v.idea);
+      if (!r.success) ctx.addIssue({ code: 'custom', path: ['idea'], message: r.error.issues[0]?.message ?? 'idée invalide' });
+    } else if (!v.script || v.script.split(/\s+/).length < 20) {
+      ctx.addIssue({ code: 'custom', path: ['script'], message: 'script trop court (20 mots minimum)' });
+    }
+  });
+
+export type NewProject = z.infer<typeof newProjectSchema>;

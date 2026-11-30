@@ -22,7 +22,7 @@ function GalleryCard({ item }: { item: Item }) {
   const play = () => {
     const v = ref.current;
     if (!v) return;
-    if (v.readyState === 0 || Math.abs(v.currentTime - item.start) > 6) v.currentTime = item.start;
+    if (v.currentTime < item.start || v.currentTime >= item.end) v.currentTime = item.start;
     v.play().then(() => setActive(true)).catch(() => {});
   };
   const stop = () => {
@@ -47,8 +47,11 @@ function GalleryCard({ item }: { item: Item }) {
             ref={ref}
             src={EXAMPLE_VIDEO.src}
             muted
-            loop
             playsInline
+            // Boucle sur la seule fenêtre propre du rendu, pas sur toute la vidéo.
+            onTimeUpdate={(e) => {
+              if (e.currentTarget.currentTime >= item.end) e.currentTarget.currentTime = item.start;
+            }}
             preload="none"
             aria-hidden
             className={cn('absolute inset-0 size-full object-cover transition-opacity duration-300', active ? 'opacity-100' : 'opacity-0')}

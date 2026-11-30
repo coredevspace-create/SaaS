@@ -166,3 +166,37 @@ export type Beat = (typeof BEATS)[number];
 export const SEATED_POSES: readonly Pose[] = ['seated', 'seated_slumped', 'seated_hand_up'];
 
 export const FX_KINDS = ['value', 'sleep', 'shout'] as const;
+
+/** Libellés affichés des tons (l'énumération reste sans accent : elle est stockée). */
+export const TONE_LABELS: Record<Tone, string> = {
+  emouvant: 'Émouvant',
+  drole: 'Drôle',
+  mystere: 'Mystère',
+  revelation: 'Révélation',
+  lecon_de_vie: 'Leçon de vie',
+};
+
+/**
+ * Styles de sous-titres que le moteur sait rendre (Captions.tsx). Le §4 en
+ * annonce 3 ; le moteur en a 2 aujourd'hui.
+ */
+export const CAPTION_STYLES = ['reference', 'karaoke'] as const;
+export type CaptionStyleId = (typeof CAPTION_STYLES)[number];
+export const CAPTION_STYLE_INFO: Record<CaptionStyleId, { label: string; description: string }> = {
+  reference: { label: 'Un mot', description: 'Un seul mot à la fois, blanc, contour fin' },
+  karaoke: { label: 'Karaoké', description: '2 à 3 mots, le mot prononcé en jaune' },
+};
+
+/**
+ * Voix disponibles. Une seule est configurée dans le pipeline aujourd'hui
+ * (le §4 en demande 6) : n'ajouter ici qu'une voix réellement branchée.
+ */
+export const VOICES = [
+  {
+    id: 'N6vE6dp4ouYqQlMCBL5j',
+    name: 'Guillaume',
+    description: 'Narration posée, ton intime',
+    provider: 'elevenlabs',
+  },
+] as const;
+export type VoiceId = (typeof VOICES)[number]['id'];
