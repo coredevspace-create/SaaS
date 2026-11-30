@@ -31,12 +31,11 @@ function GalleryCard({ item }: { item: Item }) {
   };
 
   return (
-    <li className="w-[62vw] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]">
+    <li className="relative w-[62vw] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]">
       <button
         type="button"
         className="group block w-full text-left"
         aria-pressed={active}
-        aria-label={`${item.label} : ${item.detail}. ${active ? 'Mettre en pause' : 'Lire'}`}
         onMouseEnter={() => canHover() && play()}
         onMouseLeave={() => canHover() && stop()}
         onClick={() => (active ? stop() : play())}
@@ -65,7 +64,10 @@ function GalleryCard({ item }: { item: Item }) {
             <Play className="size-4" fill="currentColor" aria-hidden />
           </span>
         </div>
-        <p className="mt-3 text-[15px] font-semibold">{item.label}</p>
+        <p className="mt-3 text-[15px] font-semibold">
+          {item.label}
+          <span className="sr-only"> ({active ? 'en lecture' : 'lire l’extrait'})</span>
+        </p>
         <p className="text-[13px] text-muted">{item.detail}</p>
       </button>
     </li>

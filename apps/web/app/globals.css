@@ -43,7 +43,7 @@
   --line-strong: rgb(255 255 255 / 0.14);
   --accent: 227 23 77;
   --accent-ink: 254 44 85;
-  --accent-soft: 64 10 26;
+  --accent-soft: 50 8 20;
   --teal: 37 244 238;
   --teal-soft: 6 44 44;
   --gain: 74 222 128;
@@ -78,6 +78,7 @@
   --animate-gradient-pan: gradient-pan 8s linear infinite;
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-word-in: word-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @keyframes gradient-pan {
@@ -86,6 +87,12 @@
 }
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* Opacité de départ non nulle : Chrome ignore un élément à opacité 0 comme
+   candidat LCP, ce qui repousserait la mesure à la fin de l'animation. */
+@keyframes word-in {
+  from { opacity: 0.01; transform: translateY(0.35em); }
   to { opacity: 1; transform: none; }
 }
 @keyframes shimmer {
@@ -173,6 +180,12 @@
 }
 
 /* Séparateur de section : 1 px en dégradé transparent → fg/6 % → transparent. */
+/* Mot du titre animé ET en dégradé : les deux animations dans la même déclaration,
+   sinon l'une écrase l'autre. */
+@utility word-in-gradient {
+  animation: word-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both, gradient-pan 8s linear infinite;
+}
+
 @utility fade-rule {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgb(var(--fg) / 0.06), transparent);

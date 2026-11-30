@@ -124,7 +124,7 @@ function PreviewPane({ scene, index }: { scene: Scene; index: number }) {
     <figure className="mx-auto w-full max-w-[19rem]">
       <div className="relative aspect-[9/16] overflow-hidden rounded-2xl border border-line bg-surface">
         {scene.previewUrl ? (
-          <Image src={scene.previewUrl} alt={`Aperçu de la scène ${index + 1}`} fill sizes="304px" className="object-cover" priority={index === 0} />
+          <Image src={scene.previewUrl} alt={`Aperçu de la scène ${index + 1}`} fill sizes="304px" className="object-cover" fetchPriority={index === 0 ? "high" : undefined} />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
             <Skeleton className="absolute inset-0 rounded-none" />

@@ -1,7 +1,6 @@
 'use client';
 
-import { useId, useRef } from 'react';
-import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface PillOption<T extends string> {
@@ -18,8 +17,10 @@ export interface PillOption<T extends string> {
  * Clavier : Tab entre dans le groupe sur l'option active, ← → (et ↑ ↓) changent
  * l'option, Début/Fin vont aux extrémités — le comportement attendu d'un
  * radiogroup, que les lecteurs d'écran annoncent comme tel.
- * L'indicateur actif glisse entre les options (framer-motion `layoutId`), sauf
- * si l'utilisateur a demandé moins d'animations.
+ * L'indicateur actif glisse entre les options : une pastille positionnée sur
+ * l'option active, déplacée par une transition CSS (coupée par
+ * prefers-reduced-motion dans globals.css). D'abord écrit avec framer-motion,
+ * remplacé pour retirer ~140 Ko de JS de la landing (mesuré au Lighthouse).
  */
 export function Pills<T extends string>({
   options,
@@ -40,9 +41,22 @@ export function Pills<T extends string>({
   /** Autorise le retour à la ligne (beaucoup d'options sur mobile). */
   wrap?: boolean;
 }) {
-  const id = useId();
-  const reduce = useReducedMotion();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const activeIndex = options.findIndex((o) => o.value === value);
+
+  // Position de l'option active, relevée après le rendu et au redimensionnement.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[activeIndex];
+      if (el) setBox({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    const el = refs.current[activeIndex];
+    if (el?.parentElement) ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, [activeIndex, options.length]);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
 
   const move = (from: number, dir: 1 | -1 | 'first' | 'last') => {
@@ -59,16 +73,22 @@ export function Pills<T extends string>({
   };
 
   return (
-    <LayoutGroup id={id}>
-      <div
+    <div
         role="radiogroup"
         aria-label={label}
         className={cn(
-          'inline-flex max-w-full gap-1 rounded-full border border-line-strong bg-raised p-1',
+          'relative isolate inline-flex max-w-full gap-1 rounded-full border border-line-strong bg-raised p-1',
           wrap ? 'flex-wrap rounded-2xl' : 'overflow-x-auto',
           className,
         )}
       >
+        {box && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-0 left-0 -z-10 rounded-full bg-accent shadow-accent transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.3,1.2,0.4,1)]"
+            style={{ width: box.w, height: box.h, transform: `translate(${box.x}px, ${box.y}px)` }}
+          />
+        )}
         {options.map((o, i) => {
           const active = o.value === value;
           return (
@@ -93,19 +113,13 @@ export function Pills<T extends string>({
                 e.preventDefault();
               }}
               className={cn(
-                'relative isolate inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-40',
+                'relative inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-40',
                 size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-sm',
                 active ? 'text-white' : 'text-fg/75 hover:text-fg',
               )}
             >
-              {active && (
-                <motion.span
-                  layoutId="pill-active"
-                  aria-hidden
-                  className="absolute inset-0 -z-10 rounded-full bg-accent shadow-accent"
-                  transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 40 }}
-                />
-              )}
+              {/* Avant la mesure (premier rendu serveur), fond plein sur l'option active. */}
+              {active && !box && <span aria-hidden className="absolute inset-0 -z-10 rounded-full bg-accent" />}
               {o.label}
               {o.hint && (
                 <span className={cn('text-[11px] font-semibold', active ? 'text-white/85' : 'text-teal')}>{o.hint}</span>
@@ -114,6 +128,5 @@ export function Pills<T extends string>({
           );
         })}
       </div>
-    </LayoutGroup>
   );
 }

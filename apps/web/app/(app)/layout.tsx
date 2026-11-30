@@ -1,3 +1,5 @@
+import '@/lib/zod-fr';
+import { ZodLocale } from '@/components/zod-locale';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { LogoMark } from '@/components/logo';
@@ -18,6 +20,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-dvh bg-bg">
+      {/* Locale française de Zod côté client : seulement là où il y a des formulaires. */}
+      <ZodLocale />
       {viewer.fixture && <PreviewBanner />}
       <div className="flex">
         <aside className="sticky top-0 hidden h-dvh w-20 shrink-0 flex-col items-center gap-8 border-r border-line py-4 md:flex">

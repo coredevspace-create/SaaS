@@ -1,10 +1,9 @@
 # Storybloc
 
-Monorepo pnpm. Ce dépôt contient le spike de la semaine 0 (moteur de rendu,
-voix) et le **pipeline IA** qui va d'une idée à une timeline prête à rendre
-(`apps/worker`, voir `docs/pipeline-ia.md`).
-
-Rien de l'application SaaS (Next.js, Supabase, Stripe) n'est encore écrit.
+Monorepo pnpm : moteur de rendu (spike semaine 0), **pipeline IA**
+(`apps/worker`, voir `docs/pipeline-ia.md`), **schéma Supabase** testé
+(`supabase/`) et **front-end** complet (`apps/web`, voir `apps/web/README.md`).
+Stripe et le branchement worker ↔ file de jobs restent à écrire.
 
 ## Ce que le spike prouve
 
@@ -20,6 +19,7 @@ Rien de l'application SaaS (Next.js, Supabase, Stripe) n'est encore écrit.
 
 ```
 apps/
+  web/         Next.js : landing, auth, application, admin
   worker/      pipeline IA : script et mise en scène (Claude), voix (ElevenLabs),
                timeline ; CLI `generate`
 packages/

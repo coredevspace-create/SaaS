@@ -46,7 +46,7 @@ export function TopBar({ name, email, balance }: { name: string; email: string |
           <ThemeToggle />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
-              aria-label={fr.app.account}
+              aria-label={`${initials(name)}, ${fr.app.account.toLowerCase()}`}
               className="inline-flex size-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(var(--teal)),rgb(var(--accent)))] text-xs font-bold text-white"
             >
               {initials(name)}

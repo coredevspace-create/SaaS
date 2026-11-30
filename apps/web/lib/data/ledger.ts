@@ -1,10 +1,11 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
-import { isFixtureMode } from '@/lib/supabase/env';
+import { isFixtureEmpty, isFixtureMode } from '@/lib/supabase/env';
 import type { CreditLedgerRow, SubscriptionRow } from '@/lib/supabase/types';
 import { FIXTURE_LEDGER, FIXTURE_SUBSCRIPTION } from './fixtures';
 
 export async function listLedger(limit = 50): Promise<CreditLedgerRow[]> {
+  if (isFixtureEmpty()) return [];
   if (isFixtureMode()) return FIXTURE_LEDGER.slice(0, limit);
   const supabase = await createClient();
   const { data, error } = await supabase.from('credit_ledger').select('*').order('id', { ascending: false }).limit(limit);

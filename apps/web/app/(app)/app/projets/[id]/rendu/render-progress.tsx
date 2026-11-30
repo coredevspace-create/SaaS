@@ -112,8 +112,8 @@ export function RenderProgress({ projectId, initial, realtime }: { projectId: st
           const done = !failed && rank(job.stage) > rank(s.stage);
           const current = !failed && rank(job.stage) === rank(s.stage);
           return (
-            <li key={s.stage} className={cn('flex items-center gap-3 text-sm', !done && !current && 'opacity-45')}>
-              <span className={cn('inline-flex size-6 items-center justify-center rounded-full', done ? 'bg-gain-soft text-gain' : current ? 'bg-accent-soft text-accent-ink' : 'bg-fg/6 text-muted')}>
+            <li key={s.stage} className={cn('flex items-center gap-3 text-sm', !done && !current && 'text-muted')}>
+              <span className={cn('inline-flex size-6 items-center justify-center rounded-full', done ? 'bg-gain-soft text-gain' : current ? 'bg-accent-soft text-accent-ink' : 'bg-fg/6 text-muted opacity-60')}>
                 {done ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : current ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : <span className="size-1.5 rounded-full bg-current" />}
               </span>
               <span className={current ? 'font-semibold' : undefined}>{s.label}</span>

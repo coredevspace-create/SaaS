@@ -96,7 +96,7 @@ export function GenerationScreen({ projectId }: { projectId: string }) {
       <p className="mt-1 text-sm text-muted">{g.wait}</p>
       <ol className="mx-auto mt-8 max-w-xs space-y-3 text-left" aria-live="polite">
         {g.steps.map((label, i) => (
-          <li key={label} className={cn('flex items-center gap-3 text-sm transition-opacity', i > step && 'opacity-35')}>
+          <li key={label} className={cn('flex items-center gap-3 text-sm transition-colors', i > step && 'text-muted')}>
             <span
               className={cn(
                 'inline-flex size-6 shrink-0 items-center justify-center rounded-full',

@@ -11,3 +11,6 @@ export const isSupabaseConfigured = () => Boolean(SUPABASE_URL && SUPABASE_PUBLI
  * Variable serveur uniquement : le navigateur ne peut pas l'allumer.
  */
 export const isFixtureMode = () => process.env.STORYBLOC_FIXTURES === '1' && !isSupabaseConfigured();
+
+/** Aperçu sans aucune donnée (STORYBLOC_FIXTURES_EMPTY=1) : sert à vérifier les états vides. */
+export const isFixtureEmpty = () => isFixtureMode() && process.env.STORYBLOC_FIXTURES_EMPTY === '1';

@@ -1,7 +1,7 @@
 import 'server-only';
 import { scriptSchema, shotSpecSchema, type ShotSpec } from '@storybloc/shared';
 import { createClient } from '@/lib/supabase/server';
-import { isFixtureMode } from '@/lib/supabase/env';
+import { isFixtureEmpty, isFixtureMode } from '@/lib/supabase/env';
 import type { CharacterRow, ProjectRow, RenderJobRow, ScriptRow, ShotRow } from '@/lib/supabase/types';
 import { displayStatus, type DisplayStatus } from '@/lib/status';
 import * as F from './fixtures';
@@ -44,6 +44,7 @@ function toCard(p: ProjectRow, j: RenderJobRow | undefined, thumb?: string | nul
 }
 
 export async function listProjects(): Promise<ProjectCard[]> {
+  if (isFixtureEmpty()) return [];
   if (isFixtureMode()) {
     const jobs = latestJobs(F.FIXTURE_JOBS);
     return F.FIXTURE_PROJECTS.map((p) => toCard(p, jobs.get(p.id), F.FIXTURE_THUMBS[p.id]));
@@ -152,6 +153,7 @@ export function fixtureCast() {
 }
 
 export async function listCharacters(): Promise<CharacterRow[]> {
+  if (isFixtureEmpty()) return [];
   if (isFixtureMode()) return F.FIXTURE_CHARACTERS;
   const supabase = await createClient();
   const { data, error } = await supabase.from('characters').select('*').order('created_at');

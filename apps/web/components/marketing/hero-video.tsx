@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 
@@ -48,11 +49,14 @@ export function HeroVideo({ src, poster, label, autoplay }: { src: string; poste
 
   return (
     <>
+      {/* L'affiche est une vraie image prioritaire (préchargée, optimisée) :
+          c'est l'élément LCP du hero sur mobile. La vidéo la recouvre seulement
+          une fois lancée. */}
+      <Image src={poster} alt="" fill loading="eager" fetchPriority="high" sizes="(max-width: 640px) 272px, 304px" className="object-cover" />
       <video
         ref={ref}
-        className="size-full object-cover"
+        className={playing || autoplay ? 'absolute inset-0 size-full object-cover' : 'absolute inset-0 size-full object-cover opacity-0'}
         src={src}
-        poster={poster}
         muted={autoplay}
         loop={autoplay}
         onEnded={() => setPlaying(false)}
