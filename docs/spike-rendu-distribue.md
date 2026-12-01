@@ -35,8 +35,23 @@ que les deux pistes doivent corriger.
 | `packages/renderer/scripts/compare-frames.py` | Fidélité SSIM + écart de pixels |
 
 ```bash
+git clone https://github.com/coredevspace-create/SaaS && cd SaaS
+git checkout claude/optimistic-feynman-o87g28
 ./scripts/bench-gpu.sh
 ```
+
+Deux chemins, choisis automatiquement :
+
+- **Machine virtuelle avec GPU** (Scaleway, OVH, EC2…) : le script construit
+  l'image Docker et la lance avec `--gpus all`.
+- **Hôte déjà conteneurisé** (Pod RunPod, Vast.ai, Kubernetes…) : Docker n'y est
+  généralement pas disponible, et l'imbriquer n'apporterait rien puisque le
+  conteneur voit déjà le GPU. Le script le détecte et bascule seul en exécution
+  directe, en installant Node, pnpm et le navigateur de rendu si besoin.
+
+Dans les deux cas, il **s'arrête avant toute construction** si `nvidia-smi` est
+absent : inutile de bâtir une image de 3 Go pour découvrir ensuite que le banc
+refusera de mesurer.
 
 ### Le garde-fou, et pourquoi il ne pouvait pas être naïf — **vérifié**
 
@@ -218,4 +233,6 @@ licence en vigueur à la date du lancement.
    et à partir de quel chiffre d'affaires devient-elle plus coûteuse que
    réécrire le rendu sans Remotion ?
 
-À poser directement à Remotion par écrit, et à conserver avec la réponse.
+Email prêt à envoyer : **`docs/licence-remotion-email.md`**. À envoyer dès
+maintenant, en parallèle du banc — si la réponse change le coût, elle peut
+renverser le choix entre les deux pistes.
