@@ -18,6 +18,7 @@ import {
   VOICES,
   newProjectSchema,
   type NewProject,
+  type RenderConfig,
 } from '@storybloc/shared';
 import { ChoiceCard } from '@/components/app/choice-card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ import { Card } from '@/components/ui/card';
 import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { creditsFor } from '@/lib/pricing';
-import { estimateRender, type RenderSample } from '@/lib/estimate';
+import { estimateRender, type RatioStats } from '@/lib/estimate';
 import type { CharacterRow } from '@/lib/supabase/types';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -96,13 +97,15 @@ function VoiceCard({ voice, inputProps }: { voice: (typeof VOICES)[number]; inpu
 
 export function NewVideoForm({
   balance,
-  renderSamples = [],
+  ratios = null,
+  renderConfig,
   plan,
   characters,
   defaultIdea = '',
 }: {
   balance: number;
-  renderSamples?: RenderSample[];
+  ratios?: RatioStats | null;
+  renderConfig?: RenderConfig;
   plan: string;
   characters: CharacterRow[];
   /** « Faire une variante » : l'idée d'une vidéo existante. */
@@ -143,7 +146,7 @@ export function NewVideoForm({
   const cost = creditsFor(durationS, quality);
   // Jamais une durée en dur : elle vient de l'historique réel dès qu'il existe,
   // et d'un modèle volontairement pessimiste en attendant.
-  const eta = estimateRender(durationS, renderSamples);
+  const eta = estimateRender(durationS, ratios, renderConfig);
   const missing = Math.max(0, cost - balance);
 
   // Le mode qualité max est réservé au Pro : on le décoche si l'offre ne le permet pas.

@@ -1,89 +1,115 @@
+import { DEFAULT_RENDER_CONFIG, type RenderConfig } from '@storybloc/shared';
+
 /**
  * Estimation de la durée d'un rendu.
  *
- * RÈGLE : aucune durée de rendu ne doit être écrite en dur dans un écran.
- * Le chiffre a déjà menti une fois — « environ une minute », hérité d'un
- * prototype à 0,48 CPU-s par image, alors que la scène complète (ombres,
- * biseaux, décor meublé, props glTF) est à 1,18. Pour 60 s de vidéo cela fait
- * 2 124 CPU-s : environ 2 min à 20 Lambdas, et près de 13 min sans découpage.
- * Promettre une minute et en livrer douze est pire que d'annoncer huit minutes
- * et d'en livrer cinq.
+ * RÈGLE : aucune durée de rendu n'est écrite en dur dans un écran, et le
+ * modèle décrit l'architecture RÉELLE, pas celle qu'on vise.
  *
- * La vérité vit dans `render_jobs` : `started_at` et `finished_at` des rendus
- * réussis. Tant que l'historique est trop court, on affiche une FOURCHETTE
- * issue du banc de mesure, volontairement pessimiste — jamais un point.
+ * Ce chiffre a menti deux fois :
+ *  — « environ une minute », hérité d'un prototype à 0,48 CPU-s par image,
+ *    alors que la scène complète est à 1,18 ;
+ *  — puis « 2 min à 5 min », calculé sur 20 Lambdas alors que
+ *    `apps/worker/src/render.ts` appelle `renderMedia` en LOCAL et que
+ *    Remotion Lambda n'est branché nulle part.
  *
- * Pendant le rendu, c'est l'avancement réel qui commande (voir
- * render-progress.tsx) : cette estimation ne sert qu'AVANT le lancement et
- * pendant les premiers pourcents, quand l'extrapolation ne veut encore rien
- * dire.
+ * Le mode vient donc de la même configuration que celle du worker
+ * (RENDER_MODE, RENDER_CONCURRENCY), et il passera tout seul à la bonne
+ * valeur le jour où la porte 1 bascule le rendu sur Lambda.
  */
+
+const FPS = 30;
 
 /** Mesuré au banc sur la scène complète, sans GPU, en gl:'swangle'. */
 const CPU_S_PER_FRAME = 1.18;
-const FPS = 30;
-/** Découpage retenu : 20 à 25 Lambdas est l'optimum coût/latence mesuré. */
-const LAMBDAS = 20;
-const LAMBDA_BOOT_S = 5;
-/** Marge pour la file d'attente, les démarrages à froid et les scènes lourdes. */
-const PESSIMISM = 2.5;
-/** En dessous, la médiane n'est pas représentative : on garde le modèle. */
-const MIN_SAMPLES = 5;
 
-export type RenderSample = {
-  /** Durée de la vidéo produite, en secondes. */
-  durationS: number;
-  /** Temps mur du rendu, en millisecondes. */
-  elapsedMs: number;
+/**
+ * Temps MUR par image en local, mesuré : 235 images en ~100 s sur 4 vCPU.
+ *
+ * On ne modélise aucun gain par `RENDER_CONCURRENCY` : au banc, la concurrence 4
+ * s'est révélée PLUS LENTE que la concurrence 1 (0,512 contre 0,407 CPU-s par
+ * image). SwiftShader répartit déjà la rastérisation sur tous les cœurs, et
+ * ouvrir plusieurs onglets ne fait qu'ajouter de la contention. Inventer une
+ * division par la concurrence rendrait l'estimation optimiste pour de mauvaises
+ * raisons.
+ */
+const LOCAL_WALL_S_PER_FRAME = 0.43;
+/** Une seule machine très peu concurrente perd quand même un peu. */
+const LOCAL_LOW_CONCURRENCY_PENALTY = 1.25;
+
+/** Démarrage de Chrome et chargement du bundle, par Lambda. */
+const LAMBDA_BOOT_S = 5;
+
+/** Mesure directe du temps mur : moins d'incertitude qu'un modèle Lambda. */
+const PESSIMISM_LOCAL = 1.6;
+/** File d'attente, démarrages à froid, scènes lourdes. */
+const PESSIMISM_LAMBDA = 2.5;
+
+/** En dessous, la médiane n'est pas représentative : on garde le modèle. */
+export const MIN_SAMPLES = 5;
+
+/** Agrégat renvoyé par la fonction SQL `render_time_ratios()`. */
+export type RatioStats = {
+  /** Secondes de rendu par seconde de vidéo. */
+  p50: number;
+  p90: number;
+  /** Nombre de rendus réussis agrégés. */
+  n: number;
 };
 
 export type Estimate = {
   lowS: number;
   highS: number;
-  /** `measured` : calculé depuis render_jobs. `modelled` : depuis le banc. */
+  /** `measured` : calculé depuis les rendus réels. `modelled` : depuis le banc. */
   source: 'measured' | 'modelled';
+  /** Mode sur lequel le modèle s'appuie (toujours renseigné, même en `measured`). */
+  mode: RenderConfig['mode'];
   /** Prêt à afficher, déjà arrondi. */
   label: string;
 };
 
 function fmt(seconds: number): string {
   if (seconds < 90) return `${Math.max(5, Math.round(seconds / 5) * 5)} s`;
-  return `${Math.round(seconds / 60)} min`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  return m ? `${h} h ${m}` : `${h} h`;
 }
 
-/** Quantile linéaire sur une liste déjà triée. */
-function quantile(sorted: number[], q: number): number {
-  if (sorted.length === 1) return sorted[0]!;
-  const pos = (sorted.length - 1) * q;
-  const lo = Math.floor(pos);
-  const hi = Math.ceil(pos);
-  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo);
+/** Modèle issu du banc, utilisé tant que l'historique est trop court. */
+function modelled(durationS: number, cfg: RenderConfig): { lowS: number; highS: number } {
+  const frames = durationS * FPS;
+  if (cfg.mode === 'lambda') {
+    const low = (frames * CPU_S_PER_FRAME) / Math.max(1, cfg.concurrency) + LAMBDA_BOOT_S;
+    return { lowS: low, highS: low * PESSIMISM_LAMBDA };
+  }
+  // Local : une seule machine, throughput mesuré, aucun gain de concurrence.
+  const penalty = cfg.concurrency < 2 ? LOCAL_LOW_CONCURRENCY_PENALTY : 1;
+  const low = frames * LOCAL_WALL_S_PER_FRAME * penalty;
+  return { lowS: low, highS: low * PESSIMISM_LOCAL };
 }
 
-export function estimateRender(durationS: number, samples: RenderSample[] = []): Estimate {
-  const ratios = samples
-    .filter((s) => s.durationS > 0 && s.elapsedMs > 0 && Number.isFinite(s.elapsedMs))
-    .map((s) => s.elapsedMs / 1000 / s.durationS)
-    .sort((a, b) => a - b);
-
+export function estimateRender(
+  durationS: number,
+  stats: RatioStats | null = null,
+  cfg: RenderConfig = DEFAULT_RENDER_CONFIG,
+): Estimate {
   let lowS: number;
   let highS: number;
   let source: Estimate['source'];
 
-  if (ratios.length >= MIN_SAMPLES) {
-    lowS = quantile(ratios, 0.5) * durationS;
-    highS = quantile(ratios, 0.9) * durationS;
+  if (stats && stats.n >= MIN_SAMPLES && stats.p50 > 0 && stats.p90 > 0) {
+    lowS = stats.p50 * durationS;
+    highS = Math.max(stats.p90 * durationS, lowS);
     source = 'measured';
   } else {
-    const cpuS = durationS * FPS * CPU_S_PER_FRAME;
-    lowS = cpuS / LAMBDAS + LAMBDA_BOOT_S;
-    highS = lowS * PESSIMISM;
+    ({ lowS, highS } = modelled(durationS, cfg));
     source = 'modelled';
   }
 
   // Deux bornes qui s'arrondissent pareil ne s'affichent qu'une fois :
-  // « 2 min à 2 min » ne veut rien dire.
+  // « 13 min à 13 min » ne veut rien dire.
   const a = fmt(lowS);
   const b = fmt(highS);
-  return { lowS, highS, source, label: a === b ? a : `${a} à ${b}` };
+  return { lowS, highS, source, mode: cfg.mode, label: a === b ? a : `${a} à ${b}` };
 }

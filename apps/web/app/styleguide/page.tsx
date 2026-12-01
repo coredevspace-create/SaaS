@@ -39,7 +39,7 @@ export default function Styleguide() {
       </div>
 
       <Section title="Typographie">
-        <AnimatedTitle className="h1" parts={[{ text: "Ton idée d'histoire," }, { text: 'une vidéo animée en 10 minutes.', gradient: true }]} />
+        <AnimatedTitle className="h1" parts={[{ text: "Ton idée d'histoire," }, { text: 'une vidéo animée.', gradient: true }]} />
         <h2 className="h2">
           Trois étapes, <GradientText>zéro logiciel 3D.</GradientText>
         </h2>

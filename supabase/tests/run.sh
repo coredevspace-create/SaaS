@@ -35,7 +35,9 @@ for f in $(ls "$HERE"/[0-9]*.sql "$HERE"/[0-9]*.sh 2>/dev/null | sort); do
     *.sh) raw=$(PGDIR="$PGDIR" PGPORT="$PORT" PGDATABASE="$DB" bash "$f" 2>&1) ;;
     *)    raw=$(psql -h "$PGDIR" -p "$PORT" -U postgres -d "$DB" -f "$f" 2>&1) ;;
   esac
-  asserts=$(echo "$raw" | grep -E '^(PASS|FAIL)' || true)
+  # Deux formats cohabitent : les assertions maison (PASS/FAIL) et la sortie
+  # TAP de pgTAP (« ok 1 - … » / « not ok 1 - … »).
+  asserts=$(echo "$raw" | grep -E '^(PASS|FAIL|ok [0-9]+|not ok [0-9]+)' || true)
   n=$(echo "$asserts" | grep -c . || true)
 
   if [ "$n" -eq 0 ]; then
@@ -45,7 +47,7 @@ for f in $(ls "$HERE"/[0-9]*.sql "$HERE"/[0-9]*.sh 2>/dev/null | sort); do
   fi
   echo "$asserts" | sed 's/^/   /'
   total=$((total + n))
-  echo "$asserts" | grep -q '^FAIL' && failed=1
+  echo "$asserts" | grep -qE '^(FAIL|not ok)' && failed=1
   # Une erreur SQL inattendue ne doit pas passer sous le radar même si les
   # assertions restantes sont vertes.
   if echo "$raw" | grep -qE 'ERROR:' && ! echo "$raw" | grep -qE 'ERROR:  (crédits insuffisants|credit_ledger est en ajout|new row violates|permission denied)'; then

@@ -17,7 +17,12 @@ export const fr = {
   },
   hero: {
     titleStart: "Ton idée d'histoire,",
-    titleEnd: 'une vidéo animée en 10 minutes.',
+    // TODO(porte 1) — la promesse « en 10 minutes » est retirée tant que le
+    // rendu n'est pas distribué. Le worker rend en local : environ 13 min pour
+    // 60 s de vidéo. La remettre seulement quand RENDER_MODE=lambda sera
+    // effectif et que render_time_ratios() le confirmera sur de vrais rendus.
+    // Voir docs/spike-rendu.md, « Verdict de la Porte 1 ».
+    titleEnd: 'une vidéo animée.',
     lead:
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
@@ -30,7 +35,9 @@ export const fr = {
     { value: '1080 × 1920', label: 'MP4 vertical, 30 images/s' },
     { value: '30 à 120 s', label: 'par vidéo, au choix' },
     { value: '1 crédit', label: '= 30 secondes de vidéo' },
-    { value: '< 10 min', label: "de l'idée au MP4, c'est l'objectif" },
+    // TODO(porte 1) — ancienne statistique « < 10 min de l'idée au MP4 ».
+    // Remise quand le rendu distribué la rendra vraie.
+    { value: 'MP4 + SRT', label: 'sous-titres et hashtags fournis' },
   ],
   how: {
     eyebrow: 'Comment ça marche',

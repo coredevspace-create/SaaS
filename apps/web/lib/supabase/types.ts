@@ -180,6 +180,8 @@ export type Database = {
     Views: Record<string, never>;
     Functions: {
       credit_balance: { Args: { p_user: string }; Returns: number };
+      /** Agrégat seul : aucune ligne de render_jobs ne sort (security definer). */
+      render_time_ratios: { Args: Record<string, never>; Returns: { p50: number | null; p90: number | null; n: number }[] };
       credits_for_project: { Args: { p_project: string }; Returns: number };
       request_storyboard: { Args: { p_project: string; p_payload?: Json }; Returns: string };
       request_scene_regeneration: { Args: { p_project: string; p_shot: string; p_instruction?: string | null }; Returns: string };

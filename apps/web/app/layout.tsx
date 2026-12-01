@@ -12,8 +12,10 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: { default: 'Storybloc — ton idée devient une vidéo animée', template: '%s · Storybloc' },
+  // TODO(porte 1) — la mention « en 10 minutes » est retirée tant que le rendu
+  // n'est pas distribué (worker local : ~13 min pour 60 s de vidéo).
   description:
-    "Écris une idée d'histoire, Storybloc en fait une vidéo verticale animée en 3D, narrée et sous-titrée, prête à poster en 10 minutes.",
+    "Écris une idée d'histoire, Storybloc en fait une vidéo verticale animée en 3D, narrée et sous-titrée, prête à poster.",
 };
 
 export const viewport: Viewport = {
