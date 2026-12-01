@@ -4,6 +4,7 @@ import { AppShell } from '@/components/AppShell';
 import { Button, Card, Pill } from '@/components/ui';
 import { VIDEOS, CREDITS, type VideoRow } from '@/lib/fixtures';
 import { pastelFor, pastelBg } from '@/lib/ui';
+import { remaining } from '@/lib/estimate';
 
 const STATUS: Record<VideoRow['status'], { label: string; tone: 'accent' | 'teal' | 'neutral' | 'warn' }> = {
   ready: { label: 'Prête', tone: 'teal' },
@@ -37,7 +38,8 @@ export default function Dashboard() {
           <h2 className="mt-5 text-[19px] font-bold">Aucune vidéo pour l’instant</h2>
           <p className="mt-2 max-w-[42ch] text-[14.5px] text-[var(--fg-soft)]">
             Écris une idée en une à trois phrases. Le storyboard arrive en moins
-            d’une minute, et tu corriges avant de lancer le rendu.
+            d’une minute — le rendu final, lui, prend plus longtemps, et tu
+            reçois un email quand il est prêt.
           </p>
           <Button href="/app/new" size="lg" className="mt-6"><Plus size={17} /> Créer ma première vidéo</Button>
         </Card>
@@ -58,7 +60,11 @@ export default function Dashboard() {
                       <div className="absolute inset-0 grid place-content-center gap-2 p-4 text-center">
                         <RefreshCw size={20} className="mx-auto animate-spin text-[var(--color-accent)]" />
                         <span className="text-[13px] font-semibold">{v.progress}%</span>
-                        <span className="text-[11.5px] text-[var(--fg-soft)]">environ 40 s restantes</span>
+                        {v.startedAt && remaining(v.progress ?? 0, v.startedAt) && (
+                          <span className="text-[11.5px] text-[var(--fg-soft)]">
+                            encore {remaining(v.progress ?? 0, v.startedAt)}
+                          </span>
+                        )}
                       </div>
                     )}
                     {v.status === 'storyboard' && (

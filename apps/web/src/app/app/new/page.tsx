@@ -20,7 +20,7 @@ export default function NewVideo() {
   const [duration, setDuration] = useState(60);
   const [tone, setTone] = useState('emouvant');
   const [voice, setVoice] = useState('guillaume');
-  const [set, setSet] = useState('auto');
+  const [set, setSet] = useState('classroom_day');
   const [caption, setCaption] = useState<'reference' | 'karaoke'>('reference');
   const [quality, setQuality] = useState(false);
 
@@ -86,7 +86,10 @@ export default function NewVideo() {
           <Field label="Décor">
             <div className="flex flex-wrap gap-2">
               {SETS.map((s) => (
-                <Chip key={s.id} active={set === s.id} onClick={() => setSet(s.id)}>{s.label}</Chip>
+                <Chip key={s.id} active={set === s.id} disabled={s.soon}
+                      onClick={() => !s.soon && setSet(s.id)}>
+                  {s.label}{s.soon && <span className="ml-1.5 opacity-60">bientôt</span>}
+                </Chip>
               ))}
             </div>
           </Field>
@@ -172,12 +175,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Chip({ active, onClick, disabled, children }: {
+  active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode;
+}) {
   return (
-    <button type="button" onClick={onClick}
+    <button type="button" onClick={onClick} disabled={disabled}
       className={cn('rounded-full border px-3.5 py-1.5 text-[13.5px] font-medium transition-colors',
-        active ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
-               : 'border-[var(--line)] text-[var(--fg)] hover:border-[var(--fg-soft)]')}>
+        disabled ? 'cursor-not-allowed border-dashed border-[var(--line)] text-[var(--fg-soft)]/70'
+        : active ? 'border-[var(--color-accent)] bg-[var(--color-accent)] text-white'
+                 : 'border-[var(--line)] text-[var(--fg)] hover:border-[var(--fg-soft)]')}>
       {children}
     </button>
   );

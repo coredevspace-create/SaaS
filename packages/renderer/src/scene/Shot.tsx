@@ -1,5 +1,5 @@
 import React from 'react';
-import type { CharacterStyle, ShotSpec } from '@storybloc/shared';
+import { isImplementedSet, SET_LABELS, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
 import { Character, type MaterialKind } from './Character.tsx';
 import { Classroom } from './Classroom.tsx';
 import { Extras } from './Extras.tsx';
@@ -30,6 +30,16 @@ export const Shot: React.FC<{
   shadows?: boolean;
   extrasMode?: 'instanced' | 'naive';
 }> = ({ spec, cast, progress, kind = 'lambert', shadows = false, extrasMode = 'instanced' }) => {
+  // Un décor non implémenté doit échouer franchement. Avant cette garde,
+  // Shot rendait la salle de classe quel que soit `spec.set` : une scène
+  // « chambre de nuit » produisait une salle de classe sans une alerte.
+  if (!isImplementedSet(spec.set)) {
+    throw new Error(
+      `Décor « ${SET_LABELS[spec.set] ?? spec.set} » non implémenté dans le moteur. ` +
+      `Décors disponibles : salle de classe. Le plan ${spec.shot_id} ne peut pas être rendu.`,
+    );
+  }
+
   const hero = spec.characters[0];
   const heroAnchor = hero ? ANCHORS[hero.anchor] ?? ANCHORS[0]! : ANCHORS[0]!;
   // Un personnage assis a la tête 42 cm plus bas qu'un debout : viser une

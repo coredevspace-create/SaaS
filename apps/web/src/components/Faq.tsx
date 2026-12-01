@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { estimateRender } from '@/lib/estimate';
 
 const QA = [
   ['Faut-il savoir animer en 3D ?', "Non. Tu écris une idée en une à trois phrases, Storybloc écrit le script, découpe les plans, pose la voix et assemble la vidéo. Tu ne touches jamais à de la 3D."],
-  ['Combien de temps pour une vidéo ?', "Le storyboard arrive en 20 à 40 secondes. Le rendu d'une vidéo de 60 secondes prend environ une minute. Tu reçois un email quand c'est prêt."],
+  ['Combien de temps pour une vidéo ?', `Le storyboard arrive en 20 à 40 secondes. Pour le rendu d'une vidéo de 60 secondes, compte ${estimateRender(60).label}. Tu reçois un email quand c'est prêt, tu n'as pas à attendre devant l'écran.`],
   ['Comment marchent les crédits ?', "Un crédit vaut 30 secondes de vidéo rendue. Une vidéo de 60 secondes coûte donc 2 crédits. Régénérer le script ou une scène est gratuit, dans la limite de 5 fois par projet : seul le rendu final consomme des crédits."],
   ['Et si le rendu échoue ?', "Les crédits te sont rendus automatiquement. Tu n'as rien à demander."],
   ['Je suis propriétaire des vidéos ?', "Oui. Les vidéos que tu génères t'appartiennent et tu es libre de les publier où tu veux. Tu restes responsable de ce que tu publies."],

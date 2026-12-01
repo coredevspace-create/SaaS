@@ -2,7 +2,13 @@
 // Tout ce fichier disparaît quand le worker et Supabase alimentent l'app.
 // Les types viennent de @storybloc/shared : les fixtures ne peuvent donc pas
 // diverger du vrai modèle sans casser la compilation.
-import type { CharacterStyle } from '@storybloc/shared';
+import {
+  IMPLEMENTED_SETS,
+  SETS as ALL_SETS,
+  SET_LABELS,
+  isImplementedSet,
+  type CharacterStyle,
+} from '@storybloc/shared';
 
 export type VideoStatus = 'ready' | 'rendering' | 'storyboard' | 'failed';
 
@@ -13,12 +19,14 @@ export type VideoRow = {
   durationS: number;
   createdAt: string;
   progress?: number;
+  /** Requis pour estimer le temps restant depuis l'avancement réel. */
+  startedAt?: string;
 };
 
 // FIXTURE
 export const VIDEOS: VideoRow[] = [
   { id: 'v_8f21', title: "Le mensonge de Mathis", status: 'ready', durationS: 60, createdAt: '2026-11-29T14:02:00Z' },
-  { id: 'v_7b04', title: "La chaise qui grince", status: 'rendering', durationS: 60, createdAt: '2026-11-30T09:18:00Z', progress: 62 },
+  { id: 'v_7b04', title: "La chaise qui grince", status: 'rendering', durationS: 60, createdAt: '2026-11-30T09:18:00Z', progress: 62, startedAt: new Date(Date.now() - 95_000).toISOString() },
   { id: 'v_6a93', title: "Personne ne m'a cru", status: 'storyboard', durationS: 30, createdAt: '2026-11-30T08:41:00Z' },
   { id: 'v_5c17', title: "Le dernier jour de cours", status: 'ready', durationS: 90, createdAt: '2026-11-28T19:30:00Z' },
   { id: 'v_4d55', title: "Mon voisin de table", status: 'ready', durationS: 60, createdAt: '2026-11-27T11:12:00Z' },
@@ -61,10 +69,12 @@ export const TONES = [
   { id: 'lecon',      label: 'Leçon de vie' },
 ];
 
+// Dérivé du moteur, pas d'une liste à part : proposer un décor que le moteur
+// ne sait pas dessiner produit silencieusement une salle de classe.
+// Les décors à venir sont affichés désactivés plutôt que cachés — l'utilisateur
+// voit ce qui arrive sans pouvoir le choisir.
 export const SETS = [
-  { id: 'auto',           label: "Laisser l'IA choisir" },
-  { id: 'classroom_day',  label: 'Salle de classe' },
-  { id: 'bedroom_night',  label: 'Chambre de nuit' },
-  { id: 'corridor',       label: 'Couloir' },
-  { id: 'street_day',     label: 'Rue' },
+  ...IMPLEMENTED_SETS.map((id) => ({ id, label: SET_LABELS[id], soon: false })),
+  ...ALL_SETS.filter((id) => !isImplementedSet(id))
+             .map((id) => ({ id, label: SET_LABELS[id], soon: true })),
 ];
