@@ -2,6 +2,7 @@ import 'server-only';
 import { characterStyleSchema, scriptSchema, shotSpecSchema, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
 import { signedUrl } from '@/lib/storage';
 import { createClient } from '@/lib/supabase/server';
+import type { RenderSample } from '@/lib/estimate';
 import { isFixtureEmpty, isFixtureMode } from '@/lib/supabase/env';
 import type { CharacterRow, ProjectRow, RenderJobRow, ScriptRow, ShotRow } from '@/lib/supabase/types';
 import { displayStatus, type DisplayStatus } from '@/lib/status';
@@ -172,4 +173,50 @@ export async function listCharacters(): Promise<CharacterRow[]> {
   const { data, error } = await supabase.from('characters').select('*').order('created_at');
   if (error) throw new Error('personnages illisibles : ' + error.message);
   return data;
+}
+
+/**
+ * Durées réelles des rendus réussis, pour l'estimation affichée avant lancement.
+ *
+ * On ne lit que les jobs terminés qui portent leurs deux horodatages. La RLS
+ * limite déjà la portée aux projets de l'utilisateur : l'estimation est donc
+ * calibrée sur SES rendus, ce qui est plus juste qu'une moyenne globale
+ * (durées de vidéo et charge de scène varient beaucoup d'un compte à l'autre).
+ */
+export async function listRenderSamples(): Promise<RenderSample[]> {
+  if (isFixtureMode()) {
+    // En aperçu, aucun historique : l'estimation retombe sur le modèle du banc,
+    // ce qui est exactement ce qu'on veut montrer à un nouvel inscrit.
+    return [];
+  }
+  const supabase = await createClient();
+  // Deux requêtes plutôt qu'un select imbriqué : les types générés ne
+  // déclarent pas la relation render_jobs → projects, et un `as` pour la
+  // forcer masquerait une vraie erreur si le schéma changeait.
+  const { data: jobs, error } = await supabase
+    .from('render_jobs')
+    .select('project_id, started_at, finished_at')
+    .eq('stage', 'done')
+    .not('started_at', 'is', null)
+    .not('finished_at', 'is', null)
+    .order('finished_at', { ascending: false })
+    .limit(40);
+  // Une estimation indisponible n'est pas une erreur d'écran : on retombe
+  // silencieusement sur le modèle plutôt que de casser la page.
+  if (error || !jobs?.length) return [];
+
+  const { data: projects } = await supabase
+    .from('projects')
+    .select('id, duration_s')
+    .in('id', [...new Set(jobs.map((j) => j.project_id))]);
+  if (!projects?.length) return [];
+
+  const durationOf = new Map(projects.map((p) => [p.id, p.duration_s]));
+  return jobs.flatMap((j) => {
+    const durationS = durationOf.get(j.project_id);
+    if (!durationS || !j.started_at || !j.finished_at) return [];
+    const elapsedMs = new Date(j.finished_at).getTime() - new Date(j.started_at).getTime();
+    if (!(elapsedMs > 0)) return [];
+    return [{ durationS, elapsedMs }];
+  });
 }

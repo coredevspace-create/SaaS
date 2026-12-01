@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Coins, Pause, Play, Sparkles, Wand2 } from 'lucide-react';
+import { Clock, Coins, Pause, Play, Sparkles, Wand2 } from 'lucide-react';
 import {
   CAPTION_STYLES,
   CAPTION_STYLE_INFO,
@@ -25,6 +25,7 @@ import { Card } from '@/components/ui/card';
 import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { creditsFor } from '@/lib/pricing';
+import { estimateRender, type RenderSample } from '@/lib/estimate';
 import type { CharacterRow } from '@/lib/supabase/types';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -95,11 +96,13 @@ function VoiceCard({ voice, inputProps }: { voice: (typeof VOICES)[number]; inpu
 
 export function NewVideoForm({
   balance,
+  renderSamples = [],
   plan,
   characters,
   defaultIdea = '',
 }: {
   balance: number;
+  renderSamples?: RenderSample[];
   plan: string;
   characters: CharacterRow[];
   /** « Faire une variante » : l'idée d'une vidéo existante. */
@@ -138,6 +141,9 @@ export function NewVideoForm({
     name: ['mode', 'idea', 'durationS', 'quality', 'set', 'voice', 'captionStyle', 'characterIds'],
   });
   const cost = creditsFor(durationS, quality);
+  // Jamais une durée en dur : elle vient de l'historique réel dès qu'il existe,
+  // et d'un modèle volontairement pessimiste en attendant.
+  const eta = estimateRender(durationS, renderSamples);
   const missing = Math.max(0, cost - balance);
 
   // Le mode qualité max est réservé au Pro : on le décoche si l'offre ne le permet pas.
@@ -324,6 +330,15 @@ export function NewVideoForm({
               {t(cost === 1 ? c.costOne : c.costValue, { n: cost })}
             </p>
             <p className="mt-1 text-[12.5px] text-muted">{t(c.balance, { n: balance })}</p>
+
+            <p className="mt-3 text-[13px] text-muted">{c.renderTime}</p>
+            <p className="mt-0.5 flex items-center gap-2 text-lg font-bold tracking-tight">
+              <Clock aria-hidden className="size-4 text-teal" />
+              {eta.label}
+            </p>
+            <p className="mt-0.5 text-[12px] text-subtle">
+              {eta.source === 'measured' ? c.renderTimeMeasured : c.renderTimeModelled}
+            </p>
           </div>
 
           {missing > 0 && (
@@ -338,7 +353,7 @@ export function NewVideoForm({
           <Button type="submit" className="w-full" disabled={pending || missing > 0} aria-describedby={missing > 0 ? 'cost-warning' : undefined} arrow>
             {pending ? c.submitting : c.submit}
           </Button>
-          <p className="text-[12px] leading-relaxed text-subtle">{c.costNote}</p>
+          <p className="text-[12px] leading-relaxed text-subtle">{c.costNote} {c.renderTimeNote}</p>
           {serverError && <FieldError>{serverError}</FieldError>}
         </Card>
       </aside>

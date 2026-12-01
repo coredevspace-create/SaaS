@@ -44,7 +44,7 @@ export const fr = {
       },
       {
         title: '2. Le storyboard',
-        text: "En 30 secondes, l'histoire est découpée en scènes. Tu réécris une réplique, changes un plan, régénères une scène.",
+        text: "En 20 à 40 secondes, l'histoire est découpée en scènes. Tu réécris une réplique, changes un plan, régénères une scène.",
       },
       {
         title: '3. La vidéo',
@@ -252,6 +252,10 @@ export const fr = {
     costValue: '{n} crédits',
     costOne: '{n} crédit',
     costNote: 'Débités seulement au lancement du rendu final, rendus si le rendu échoue.',
+    renderTime: 'Durée du rendu',
+    renderTimeMeasured: 'Estimé sur tes rendus précédents',
+    renderTimeModelled: 'Estimation prudente, affinée dès tes premiers rendus',
+    renderTimeNote: 'Tu reçois un email quand c’est prêt : pas besoin d’attendre devant l’écran.',
     balance: 'Ton solde : {n}',
     insufficient: 'Il te manque {n} crédit(s) pour cette durée. Raccourcis la vidéo ou recharge ton solde.',
     recharge: 'Recharger',
@@ -360,6 +364,7 @@ export const fr = {
     lead: 'Tu peux fermer cette page, on t’envoie un email quand ta vidéo est prête.',
     progress: 'Avancement : {n} %',
     eta: 'Environ {m} min restantes',
+    etaInitial: 'Compte {range}',
     etaSoon: 'Presque fini',
     live: 'Suivi en direct',
     polling: 'Actualisation toutes les 5 secondes',

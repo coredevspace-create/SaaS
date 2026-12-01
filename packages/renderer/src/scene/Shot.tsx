@@ -1,5 +1,5 @@
 import React from 'react';
-import type { CharacterStyle, ShotSpec } from '@storybloc/shared';
+import { SET_INFO, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
 import { Character, type MaterialKind } from './Character.tsx';
 import { Classroom } from './Classroom.tsx';
 import { Extras } from './Extras.tsx';
@@ -30,6 +30,23 @@ export const Shot: React.FC<{
   shadows?: boolean;
   extrasMode?: 'instanced' | 'naive';
 }> = ({ spec, cast, progress, kind = 'lambert', shadows = false, extrasMode = 'instanced' }) => {
+  // Un décor non dessiné doit échouer franchement.
+  //
+  // Sans cette garde, Shot affichait <Classroom> quel que soit `spec.set` : une
+  // scène « chambre de nuit » se rendait silencieusement en salle de classe.
+  // Une image fausse coûte plus cher qu'un job en erreur — elle est facturée,
+  // livrée, et personne ne sait pourquoi la vidéo ne correspond pas au script.
+  //
+  // `SET_INFO[...].rendered` est la même source que celle qui alimente
+  // RENDERED_SETS, donc le prompt de Claude et le sélecteur de l'interface :
+  // les trois ne peuvent pas diverger.
+  if (!SET_INFO[spec.set]?.rendered) {
+    throw new Error(
+      `Décor « ${spec.set} » non dessiné par le moteur (plan ${spec.shot_id}). ` +
+      `Décors disponibles : ${Object.keys(SET_INFO).filter((k) => SET_INFO[k as keyof typeof SET_INFO].rendered).join(', ')}.`,
+    );
+  }
+
   const hero = spec.characters[0];
   const heroAnchor = hero ? ANCHORS[hero.anchor] ?? ANCHORS[0]! : ANCHORS[0]!;
   // Un personnage assis a la tête 42 cm plus bas qu'un debout : viser une

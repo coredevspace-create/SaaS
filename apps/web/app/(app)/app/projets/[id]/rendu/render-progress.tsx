@@ -23,7 +23,7 @@ const rank = (s: RenderStage) => (s === 'script' ? ORDER.indexOf('queued') : ORD
  * disponible — Supabase non configuré, aperçu, canal refusé — on retombe sur
  * une interrogation de /api/projects/[id]/status toutes les 5 s.
  */
-export function RenderProgress({ projectId, initial, realtime }: { projectId: string; initial: JobState; realtime: boolean }) {
+export function RenderProgress({ projectId, initial, realtime, initialEta }: { projectId: string; initial: JobState; realtime: boolean; initialEta?: string }) {
   const r = fr.render;
   const router = useRouter();
   const [job, setJob] = useState(initial);
@@ -104,7 +104,17 @@ export function RenderProgress({ projectId, initial, realtime }: { projectId: st
       </div>
       <div className="mt-2 flex justify-between text-[13px] text-muted" aria-live="polite">
         <span>{t(r.progress, { n: pct })}</span>
-        {!failed && <span>{etaMin ? t(r.eta, { m: etaMin }) : pct >= 90 ? r.etaSoon : ''}</span>}
+        {!failed && (
+          <span>
+            {etaMin
+              ? t(r.eta, { m: etaMin })
+              : pct >= 90
+                ? r.etaSoon
+                : initialEta
+                  ? t(r.etaInitial, { range: initialEta })
+                  : ''}
+          </span>
+        )}
       </div>
 
       <ol className="mt-7 space-y-3">
