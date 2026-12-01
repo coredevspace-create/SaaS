@@ -40,55 +40,104 @@ puisse les retirer d'un coup.
 
 ## Direction artistique
 
-L'esthétique visée est celle de **tracktout.com**. Ce qui suit a été extrait de
-leur HTML — les couleurs sont exactes, le reste est à ton jugement.
+L'esthétique visée est celle de **tracktout.com**. Les valeurs ci-dessous ont
+été relevées sur la page réelle, pas devinées : couleurs calculées des éléments,
+tailles et graisses effectives.
 
 **Reprends le système, jamais le contenu.** Pas une phrase, pas un nom de plan,
 pas un élément de marque. Les textes sont à écrire pour Storybloc.
 
-### Palette
+Trois captures de référence sont dans `docs/refs/` : `tracktout-hero.png`,
+`tracktout-produit.png`, `tracktout-mobile.png`. **Regarde-les avant de coder.**
 
-Encre dominante, presque noire, sur fond clair. Six pastels, chacun en paire
-base + teinte claire : c'est un **système de cartes, une couleur par carte**.
+### Le principe, en une phrase
+
+Fond blanc, texte encre presque noir, **un seul accent cramoisi qui porte toutes
+les actions**, et des pastels qui ne servent QUE d'ambiance et de pastilles —
+jamais de fond de carte.
+
+### Couleurs
 
 ```
-encre        #161823   texte, fonds de section sombres, boutons pleins
-papier       #ffffff   fond par défaut
-sable        #f2efe6   fond alternatif de section
-
-rose         #ffc9d5   /  teinte #ffe4ea
-magenta      #f6cce0   /  teinte #fbe7f1
-pêche        #ffd5c2   /  teinte #ffede4
-menthe       #cbe6da   /  teinte #e7f3ee
-cyan         #bff3f1   /  teinte #e3fbfa
-lin          #e3dcc8   /  teinte #f2efe6
+encre      #161823   texte, titres (c'est aussi le noir de TikTok)
+papier     #ffffff   fond
+accent     #e0144a   cramoisi : TOUS les boutons primaires, le logo,
+                     les coches, les badges d'emphase, les courbes
+bordure    #e5e7eb   filet 1px des cartes (gris 200 de Tailwind)
 ```
 
-Règles : **le texte reste `encre` sur tous les pastels** — ne cherche pas de
-contraste par la couleur du texte, il vient du fond. Jamais deux pastels
-adjacents de la même famille. Les pastels servent les cartes et les
-illustrations, pas les grandes aplats de fond.
+Pastels — **ambiance et pastilles uniquement** :
 
-Déclare-les en variables CSS sur `:root`, et redéfinis-les pour le mode sombre
-sous `@media (prefers-color-scheme: dark)` **et** `:root[data-theme="dark"]`.
+```
+rose    #ffc9d5 / #ffe4ea      pêche  #ffd5c2 / #ffede4
+magenta #f6cce0 / #fbe7f1      menthe #cbe6da / #e7f3ee
+cyan    #bff3f1 / #e3fbfa      lin    #e3dcc8 / #f2efe6
+```
 
-### Typographie et mise en page
+Trois emplois, et trois seulement :
 
-- Sans-serif géométrique très grasse pour les titres (800-900), serrée
-  (`letter-spacing: -0.02em`), en très grandes tailles sur desktop.
-- Corps de texte en poids normal, hauteur de ligne généreuse.
-- Coins très arrondis (`border-radius` 16 à 28px sur les cartes, pleinement
-  arrondi sur les boutons et les badges).
-- Ombres douces et diffuses, jamais dures.
-- Beaucoup de blanc. Sections hautes, respiration verticale large.
-- **Tutoiement partout**, ton direct et concret. « Ton idée devient une vidéo »,
-  pas « Vos idées deviennent des vidéos ».
+1. **Dégradé d'ambiance** derrière le héros — une aurore très diffuse rose,
+   cyan et lavande, à peine perceptible, sur fond blanc.
+2. **Vignettes carrées à l'intérieur des cartes** : chaque vignette a son
+   pastel, les cartes restent blanches.
+3. **Fonds de pastilles de statut**, avec un texte plus soutenu par-dessus.
+
+Un vert-sarcelle sert de second signal, pour le positif et le progrès.
+
+### Composants
+
+- **Cartes** : fond **blanc**, filet 1px `#e5e7eb`, ombre très douce, rayon
+  12-16px. Jamais de carte à fond pastel.
+- **Boutons primaires** : fond `#e0144a`, texte blanc, **rayon 8px** — pas
+  complètement arrondis —, graisse 600, 14px.
+- **Bascule segmentée** : là, c'est pleinement arrondi, segment actif en
+  cramoisi plein sur texte blanc, inactif en gris sur fond clair.
+- **Pastilles de statut** : pleinement arrondies, fond pastel, petite icône,
+  texte court et dense.
+- **Tuiles d'icônes** : carré à coins arrondis, fond pastel, icône en encre.
+
+### Typographie
+
+- Grotesque géométrique. Le site charge une police maison ; **Plus Jakarta Sans**
+  ou **Figtree** en sont de bons équivalents libres.
+- **h1 : 96px sur desktop, graisse 700, interlettrage −0,025em.** C'est très
+  grand et très serré, n'adoucis pas.
+- **Le geste signature** : la seconde moitié du titre passe en **italique** avec
+  un **dégradé de couleur** sur le texte. À reprendre tel quel, c'est ce qui
+  donne son identité à la page.
+- Corps en 400, gris moyen pour les paragraphes secondaires.
+
+### Structure du héros
+
+Bascule segmentée en haut, puis le titre géant sur trois lignes, puis un
+paragraphe centré, puis **une rangée de trois petites cartes blanches à coche
+cramoisie**, puis les boutons, puis une micro-mention sous les boutons du type
+« Dès X €/mois · Sans engagement ». Fond semé d'étincelles et de losanges très
+pâles.
+
+Pour Storybloc, la bascule n'a pas d'équivalent au MVP (un seul persona) :
+laisse-la de côté et garde l'enchaînement. Si tu veux l'utiliser, qu'elle serve
+à basculer la démonstration entre deux styles de vidéo, pas entre deux personas.
+
+### Mise en page
+
+- Barre de navigation : logo à gauche, liens **centrés**, et à droite un
+  sélecteur de langue en pastille, « Se connecter » en lien texte, puis le
+  bouton cramoisi.
+- Sections hautes, beaucoup de blanc, respiration verticale large.
+- Les démonstrations de produit sont présentées **dans un cadre type fenêtre**,
+  avec un rail d'icônes à gauche — pas en pleine largeur nue.
+- Mobile : navigation en menu hamburger, titre centré, cartes empilées.
 
 ### Mouvement
 
 Discret et rapide. Apparitions à la montée au scroll, ressort léger sur les
 boutons, transitions sous 200 ms. **Rien qui bouge en permanence** à part les
-aperçus vidéo. Respecte `prefers-reduced-motion`.
+aperçus vidéo et un éventuel défilement lent de la galerie. Respecte
+`prefers-reduced-motion`.
+
+Déclare les couleurs en variables CSS sur `:root`, et redéfinis-les pour le mode
+sombre sous `@media (prefers-color-scheme: dark)` **et** `:root[data-theme="dark"]`.
 
 ## Écrans à livrer
 
