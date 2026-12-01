@@ -11,3 +11,5 @@ packages/assets/audio/*.mp3
 .env.*.local
 *.pem
 supabase/.temp/
+.next/
+next-env.d.ts
