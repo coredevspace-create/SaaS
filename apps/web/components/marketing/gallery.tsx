@@ -3,11 +3,11 @@
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { Play } from 'lucide-react';
-import { EXAMPLE_VIDEO, GALLERY } from '@/lib/demo-data';
+import { EXAMPLES, EXAMPLES_SOURCE, formatViews, type Example } from '@/lib/marketing';
 import { fr } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
-type Item = (typeof GALLERY)[number];
+type Item = Example;
 
 const canHover = () => window.matchMedia('(hover: hover)').matches;
 
@@ -31,7 +31,7 @@ function GalleryCard({ item }: { item: Item }) {
   };
 
   return (
-    <li className="relative w-[62vw] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]">
+    <li className="rail-card relative w-[62vw] max-w-[15rem] shrink-0 snap-start sm:w-[15rem]">
       <button
         type="button"
         className="group block w-full text-left"
@@ -44,7 +44,7 @@ function GalleryCard({ item }: { item: Item }) {
           <Image src={item.poster} alt="" fill sizes="(max-width: 640px) 62vw, 240px" className="object-cover" />
           <video
             ref={ref}
-            src={EXAMPLE_VIDEO.src}
+            src={EXAMPLES_SOURCE}
             muted
             playsInline
             // Boucle sur la seule fenêtre propre du rendu, pas sur toute la vidéo.
@@ -65,10 +65,18 @@ function GalleryCard({ item }: { item: Item }) {
           </span>
         </div>
         <p className="mt-3 text-[15px] font-semibold">
-          {item.label}
+          {item.title}
           <span className="sr-only"> ({active ? 'en lecture' : 'lire l’extrait'})</span>
         </p>
         <p className="text-[13px] text-muted">{item.detail}</p>
+        {/* Le nombre de vues ne s'affiche QUE s'il existe réellement. Aucune
+            de ces vidéos n'ayant été publiée, rien ne s'affiche aujourd'hui. */}
+        {typeof item.views === 'number' && item.views > 0 && (
+          <p className="mt-0.5 text-[12.5px] text-subtle">
+            {formatViews(item.views)}
+            {item.platform === 'tiktok' ? ' · TikTok' : item.platform === 'reels' ? ' · Reels' : item.platform === 'shorts' ? ' · Shorts' : ''}
+          </p>
+        )}
       </button>
     </li>
   );
@@ -81,7 +89,7 @@ export function GalleryRail() {
         aria-label="Exemples"
         className="mx-auto flex max-w-7xl snap-x snap-mandatory scroll-pl-4 gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:thin] sm:scroll-pl-6 sm:px-6"
       >
-        {GALLERY.map((g) => (
+        {EXAMPLES.map((g) => (
           <GalleryCard key={g.id} item={g} />
         ))}
       </ul>

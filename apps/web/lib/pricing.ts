@@ -37,7 +37,7 @@ export const PLANS: Plan[] = [
   {
     id: 'starter',
     name: 'Starter',
-    monthly: 19,
+    monthly: 17.99,
     credits: 20,
     videos60: 10,
     tagline: 'Pour poster régulièrement',
@@ -46,7 +46,7 @@ export const PLANS: Plan[] = [
   {
     id: 'createur',
     name: 'Créateur',
-    monthly: 39,
+    monthly: 34.99,
     credits: 60,
     videos60: 30,
     recommended: true,
@@ -61,9 +61,21 @@ export const PLANS: Plan[] = [
   {
     id: 'pro',
     name: 'Pro',
-    monthly: 79,
-    credits: 160,
-    videos60: 80,
+    monthly: 54.99,
+    /**
+     * 100 crédits, et non 160.
+     *
+     * À 54,99 € avec 160 crédits, un client qui consomme tout rend 80 vidéos
+     * de 60 s. Au coût haut du §11 (0,70 € la vidéo) cela ferait 56 € de coût
+     * pour 54,99 € encaissés : marge négative sur le meilleur client, avant
+     * même les frais Stripe et les coûts fixes. À 100 crédits, soit 50 vidéos,
+     * le pire cas tombe à 35 € et la marge reste positive.
+     *
+     * À revoir dès que le banc de rendu distribué aura donné le vrai coût :
+     * si le rendu tombe sous 0,10 €, les 160 crédits redeviennent tenables.
+     */
+    credits: 100,
+    videos60: 50,
     tagline: 'Plusieurs vidéos par jour',
     features: [
       { label: 'Tout Créateur' },
@@ -84,7 +96,33 @@ export const PACK = {
 
 /** Abonnement annuel : 2 mois offerts. */
 export const ANNUAL_MONTHS_PAID = 10;
-export const annualPrice = (p: Plan) => p.monthly * ANNUAL_MONTHS_PAID;
+export const annualPrice = (p: Plan) => round2(p.monthly * ANNUAL_MONTHS_PAID);
+
+/** Prix annuel ramené au mois, arrondi au centime — c'est ce qu'on affiche. */
+export const annualPerMonth = (p: Plan) => round2((p.monthly * ANNUAL_MONTHS_PAID) / 12);
+
+function round2(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * Prix ramené au jour, pour le paywall. Sur 30 jours : un repère, pas une
+ * facturation quotidienne — c'est précisé à l'affichage.
+ */
+export const perDay = (monthly: number) => round2(monthly / 30);
+
+/**
+ * TODO(stripe) — les identifiants de prix Stripe sont à RECRÉER avec ces
+ * montants : 17,99 € / 34,99 € / 54,99 €, et leurs équivalents annuels
+ * (179,90 € / 349,90 € / 549,90 €). Les anciens prix 19 / 39 / 79 € ne
+ * correspondent plus à rien. Les identifiants restent des variables
+ * d'environnement, vides tant que les produits n'existent pas.
+ */
+export const STRIPE_PRICE_IDS = {
+  starter: { monthly: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ?? '', yearly: process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER_YEAR ?? '' },
+  createur: { monthly: process.env.NEXT_PUBLIC_STRIPE_PRICE_CREATEUR ?? '', yearly: process.env.NEXT_PUBLIC_STRIPE_PRICE_CREATEUR_YEAR ?? '' },
+  pro: { monthly: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO ?? '', yearly: process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_YEAR ?? '' },
+} as const;
 
 /** Les crédits mensuels non utilisés sont reportés un seul mois. */
 export const CARRY_OVER_MONTHS = 1;
@@ -105,8 +143,17 @@ export function creditsFor(durationS: number, quality = false): number {
 /** Seuil sous lequel le solde passe en alerte. */
 export const LOW_CREDITS = 4;
 
+/**
+ * Format français : « 17,99 € », « 0 € ». Jamais de prix écrit en dur dans un
+ * composant — un montant ne doit exister qu'ici.
+ */
 export const formatEuros = (n: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
+  new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: n % 1 ? 2 : 0,
+    maximumFractionDigits: n % 1 ? 2 : 0,
+  }).format(n);
 
 export const planById = (id: string | null | undefined) => PLANS.find((p) => p.id === id) ?? PLANS[0]!;
 

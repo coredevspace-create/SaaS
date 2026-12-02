@@ -30,9 +30,12 @@ export const HOW_IT_WORKS_IMAGES = [
 export type Example = {
   id: string;
   title: string;
-  src: string;
-  poster?: string;
-  durationS: number;
+  /** Détail de mise en scène montré par l'extrait. */
+  detail: string;
+  poster: string;
+  /** Fenêtre de lecture dans la vidéo source, en secondes. */
+  start: number;
+  end: number;
   /**
    * Nombre de vues RÉEL, s'il existe.
    *
@@ -45,15 +48,20 @@ export type Example = {
   platform?: 'tiktok' | 'reels' | 'shorts';
 };
 
+/** Vidéo source des extraits ci-dessous. */
+export const EXAMPLES_SOURCE = '/examples/cheval-imaginaire.mp4';
+
 /**
- * TODO(contenu) — remplacer par de vraies vidéos publiées, avec leurs vues.
- * Aujourd'hui : des rendus du prototype, sans aucune statistique.
+ * TODO(contenu) — remplacer par de VRAIES vidéos publiées, avec leurs vues et
+ * leur plateforme. Aujourd'hui ce sont des extraits d'un rendu du prototype :
+ * aucun `views`, aucune `platform`, et donc aucun chiffre affiché.
  */
 export const EXAMPLES: Example[] = [
-  { id: 'cheval', title: 'Le cheval imaginaire', src: '/examples/cheval-imaginaire.mp4', poster: '/examples/large.jpg', durationS: 25 },
-  { id: 'gros-plan', title: 'Personne ne m’a cru', src: '/examples/cheval-imaginaire.mp4', poster: '/examples/gros-plan.jpg', durationS: 25 },
-  { id: 'plan-large', title: 'Le secret de la cantine', src: '/examples/cheval-imaginaire.mp4', poster: '/examples/plan-large.jpg', durationS: 25 },
-  { id: 'texte', title: 'La chaise qui grince', src: '/examples/cheval-imaginaire.mp4', poster: '/examples/texte-flottant.jpg', durationS: 25 },
+  { id: 'accroche', title: "L'accroche", detail: 'Contre-plongée et cartouche de temps', poster: '/examples/large.jpg', start: 0.55, end: 1.15 },
+  { id: 'plan-large', title: 'Le plan large', detail: 'La classe entière, pour situer', poster: '/examples/plan-large.jpg', start: 1.6, end: 3.1 },
+  { id: 'gros-plan', title: 'Le gros plan', detail: "L'émotion sur le visage", poster: '/examples/gros-plan.jpg', start: 6.2, end: 7.3 },
+  { id: 'ecran-reve', title: "L'écran-rêve", detail: 'Ce que le narrateur imagine, au tableau', poster: '/examples/ecran-reve.jpg', start: 9.2, end: 11.1 },
+  { id: 'texte-flottant', title: 'Le texte flottant', detail: 'Le « −1500 € » façon jeu vidéo', poster: '/examples/texte-flottant.jpg', start: 22.2, end: 23.1 },
 ];
 
 /** Vrai dès qu'au moins un exemple porte des vues réelles. */

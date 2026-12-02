@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Pills } from '@/components/ui/pills';
-import { PACK, PLANS, annualPrice, formatEuros, type Plan } from '@/lib/pricing';
+import { PACK, PLANS, annualPerMonth, annualPrice, formatEuros, type Plan } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +36,7 @@ export function PlanCard({ plan, period, cta }: { plan: Plan; period: Period; ct
         {plan.monthly > 0 && <span className="text-sm text-muted">{annual ? p.period.year : p.period.month}</span>}
       </p>
       <p className="mt-1 h-5 text-[13px] text-teal">
-        {annual ? t(p.perMonth, { x: formatEuros(Math.round((price / 12) * 100) / 100) }) : ''}
+        {annual ? t(p.perMonth, { x: formatEuros(annualPerMonth(plan)) }) : ''}
       </p>
       <p className="mt-4 text-sm font-semibold">
         {plan.oneTime ? t(p.creditsOnce, { n: plan.credits }) : t(p.credits, { n: plan.credits })}
