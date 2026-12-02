@@ -29,42 +29,60 @@ export const HOW_IT_WORKS_IMAGES = [
 
 export type Example = {
   id: string;
+  /** Titre affiché sous la carte. */
   title: string;
-  /** Détail de mise en scène montré par l'extrait. */
-  detail: string;
-  poster: string;
-  /** Fenêtre de lecture dans la vidéo source, en secondes. */
-  start: number;
-  end: number;
+  /** Compte TikTok qui a publié la vidéo, sans l'arobase. */
+  handle: string;
+  /** Lien public, vérifiable par n'importe qui. */
+  url: string;
   /**
-   * Nombre de vues RÉEL, s'il existe.
+   * Miniature verticale 9:16.
    *
-   * Laissé vide tant qu'aucune de ces vidéos n'a été publiée : afficher un
-   * chiffre de vues inventé sur une page de vente est une pratique commerciale
-   * trompeuse, et ce serait la première chose qu'un client vérifierait.
+   * TODO(contenu) — TikTok bloque la récupération automatique, oEmbed compris :
+   * la miniature doit être déposée à la main dans public/examples/tiktok/.
+   * Sans elle, la carte affiche un dégradé sombre plutôt qu'une image cassée.
+   */
+  poster?: string;
+  /**
+   * Nombre de vues RÉEL au moment du relevé, et la date de ce relevé.
+   *
+   * Reste vide tant que le chiffre n'a pas été relevé à la main : TikTok ne le
+   * livre par aucune voie automatique. Afficher un nombre de vues approximatif
+   * sur une page de vente serait une pratique commerciale trompeuse, et c'est
+   * la première chose qu'un visiteur peut vérifier en ouvrant le lien.
    */
   views?: number;
-  /** Plateforme où la vidéo a réellement été publiée. */
-  platform?: 'tiktok' | 'reels' | 'shorts';
+  viewsCheckedOn?: string;
 };
 
-/** Vidéo source des extraits ci-dessous. */
-export const EXAMPLES_SOURCE = '/examples/cheval-imaginaire.mp4';
-
 /**
- * TODO(contenu) — remplacer par de VRAIES vidéos publiées, avec leurs vues et
- * leur plateforme. Aujourd'hui ce sont des extraits d'un rendu du prototype :
- * aucun `views`, aucune `platform`, et donc aucun chiffre affiché.
+ * Les vidéos montrées dans la section « exemples ».
+ *
+ * TODO(contenu) — renseigner `views` et `poster` pour chacune. Les handles
+ * viennent des URL, les vues doivent être relevées à la main.
  */
 export const EXAMPLES: Example[] = [
-  { id: 'accroche', title: "L'accroche", detail: 'Contre-plongée et cartouche de temps', poster: '/examples/large.jpg', start: 0.55, end: 1.15 },
-  { id: 'plan-large', title: 'Le plan large', detail: 'La classe entière, pour situer', poster: '/examples/plan-large.jpg', start: 1.6, end: 3.1 },
-  { id: 'gros-plan', title: 'Le gros plan', detail: "L'émotion sur le visage", poster: '/examples/gros-plan.jpg', start: 6.2, end: 7.3 },
-  { id: 'ecran-reve', title: "L'écran-rêve", detail: 'Ce que le narrateur imagine, au tableau', poster: '/examples/ecran-reve.jpg', start: 9.2, end: 11.1 },
-  { id: 'texte-flottant', title: 'Le texte flottant', detail: 'Le « −1500 € » façon jeu vidéo', poster: '/examples/texte-flottant.jpg', start: 22.2, end: 23.1 },
+  {
+    id: 'silowblox-7707801321889402144',
+    title: 'Le mensonge de trop',
+    handle: 'silowblox',
+    url: 'https://www.tiktok.com/@silowblox/video/7707801321889402144',
+  },
+  {
+    id: 'tikcast-7709833716222151969',
+    title: 'Personne ne m’a cru',
+    handle: 'tikcast_fr',
+    url: 'https://www.tiktok.com/@tikcast_fr/video/7709833716222151969',
+  },
+  {
+    id: 'tikcast-7707977458124901664',
+    title: 'La nuit où tout a basculé',
+    handle: 'tikcast_fr',
+    url: 'https://www.tiktok.com/@tikcast_fr/video/7707977458124901664',
+  },
 ];
 
-/** Vrai dès qu'au moins un exemple porte des vues réelles. */
+/** Vrai dès qu'au moins un exemple porte des vues réellement relevées. */
 export const hasRealViews = EXAMPLES.some((e) => typeof e.views === 'number' && e.views > 0);
 
 export const formatViews = (n: number) =>

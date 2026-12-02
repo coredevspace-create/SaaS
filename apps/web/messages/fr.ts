@@ -59,10 +59,9 @@ export const fr = {
   gallery: {
     eyebrow: 'Exemples',
     titleStart: 'Des vidéos virales',
-    titleEnd: 'faites avec Storybloc.',
+    titleEnd: 'grâce à Storybloc.',
     lead: "Accroche, gros plans, écran-rêve, texte flottant : chaque vidéo reprend ce qui fait rester les gens jusqu'à la fin.",
-    hint: 'Survole ou touche une carte pour la lancer.',
-    note: "Images d'un rendu du prototype à partir d'un script de test. Les exemples clients arriveront avec la bêta.",
+    hint: 'Touche une vidéo pour l’ouvrir sur TikTok.',
   },
   editor: {
     eyebrow: "L'éditeur",
