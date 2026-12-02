@@ -58,29 +58,48 @@ export type Example = {
 /**
  * Les vidéos montrées dans la section « exemples ».
  *
- * TODO(contenu) — renseigner `views` et `poster` pour chacune. Les handles
- * viennent des URL, les vues doivent être relevées à la main.
+ * Les vues ont été relevées à la main : TikTok ne les livre par aucune voie
+ * automatique (oEmbed compris, essayé sur les trois identifiants). D'où le
+ * champ `viewsCheckedOn` — un nombre de vues sans date vieillit mal sur une
+ * page qui reste en ligne des mois, et le lien affiché à côté permet à
+ * n'importe qui de le vérifier.
+ *
+ * TODO(contenu) — déposer les miniatures dans public/examples/tiktok/.
  */
+const CHECKED_ON = '2026-12-02';
+
 export const EXAMPLES: Example[] = [
   {
     id: 'silowblox-7707801321889402144',
     title: 'Le mensonge de trop',
     handle: 'silowblox',
     url: 'https://www.tiktok.com/@silowblox/video/7707801321889402144',
+    views: 1_100_000,
+    viewsCheckedOn: CHECKED_ON,
   },
   {
     id: 'tikcast-7709833716222151969',
     title: 'Personne ne m’a cru',
     handle: 'tikcast_fr',
     url: 'https://www.tiktok.com/@tikcast_fr/video/7709833716222151969',
+    views: 2_200_000,
+    viewsCheckedOn: CHECKED_ON,
   },
   {
     id: 'tikcast-7707977458124901664',
     title: 'La nuit où tout a basculé',
     handle: 'tikcast_fr',
     url: 'https://www.tiktok.com/@tikcast_fr/video/7707977458124901664',
+    views: 1_700_000,
+    viewsCheckedOn: CHECKED_ON,
   },
 ];
+
+/** Date de relevé affichée sous la rangée, au format français. */
+export const viewsCheckedLabel = () => {
+  const d = EXAMPLES.find((e) => e.viewsCheckedOn)?.viewsCheckedOn;
+  return d ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d)) : null;
+};
 
 /** Vrai dès qu'au moins un exemple porte des vues réellement relevées. */
 export const hasRealViews = EXAMPLES.some((e) => typeof e.views === 'number' && e.views > 0);

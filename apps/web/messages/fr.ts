@@ -61,7 +61,7 @@ export const fr = {
     titleStart: 'Des vidéos virales',
     titleEnd: 'grâce à Storybloc.',
     lead: "Accroche, gros plans, écran-rêve, texte flottant : chaque vidéo reprend ce qui fait rester les gens jusqu'à la fin.",
-    hint: 'Touche une vidéo pour l’ouvrir sur TikTok.',
+    hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
   },
   editor: {
     eyebrow: "L'éditeur",
