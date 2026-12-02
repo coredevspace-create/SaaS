@@ -16,13 +16,13 @@ export const fr = {
     close: 'Fermer le menu',
   },
   hero: {
-    titleStart: "Ton idée d'histoire,",
+    titleStart: 'Des vidéos virales',
     // TODO(porte 1) — la promesse « en 10 minutes » est retirée tant que le
     // rendu n'est pas distribué. Le worker rend en local : environ 13 min pour
     // 60 s de vidéo. La remettre seulement quand RENDER_MODE=lambda sera
     // effectif et que render_time_ratios() le confirmera sur de vrais rendus.
     // Voir docs/spike-rendu.md, « Verdict de la Porte 1 ».
-    titleEnd: 'une vidéo animée.',
+    titleEnd: 'grâce à Storybloc.',
     lead:
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
@@ -58,8 +58,8 @@ export const fr = {
   },
   gallery: {
     eyebrow: 'Exemples',
-    titleStart: 'Des vidéos virales',
-    titleEnd: 'grâce à Storybloc.',
+    titleStart: 'Le résultat,',
+    titleEnd: 'en vrai.',
     lead: "Accroche, gros plans, écran-rêve, texte flottant : chaque vidéo reprend ce qui fait rester les gens jusqu'à la fin.",
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
   },
