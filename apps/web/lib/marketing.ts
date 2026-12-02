@@ -29,7 +29,14 @@ export const HOW_IT_WORKS_IMAGES = [
 
 export type Example = {
   id: string;
-  /** Titre affiché sous la carte. */
+  /**
+   * Titre affiché sous la carte.
+   *
+   * TODO(contenu) — à remplacer par la VRAIE légende TikTok de chaque vidéo.
+   * Les valeurs actuelles décrivent simplement ce qu'on voit à l'image : elles
+   * ont été écrites faute de pouvoir lire les légendes, TikTok bloquant toute
+   * récupération automatique.
+   */
   title: string;
   /** Compte TikTok qui a publié la vidéo, sans l'arobase. */
   handle: string;
@@ -68,10 +75,23 @@ export type Example = {
  */
 const CHECKED_ON = '2026-12-02';
 
+/**
+ * ⚠ CORRESPONDANCE À CONFIRMER.
+ *
+ * Les trois fichiers vidéo ont été fournis sans indication de leur URL. Je les
+ * ai associés dans l'ordre de réception, ce qui n'est PAS vérifiable : rien ne
+ * garantit que l'aperçu affiché corresponde au lien et au nombre de vues de la
+ * même ligne. À confirmer avant toute mise en ligne — un aperçu associé au
+ * mauvais compteur de vues est une erreur de fait sur une page de vente.
+ *
+ * Repères visuels : « SOLDE 140 € » en vitrine / terrain de basket /
+ * maison verte de quartier.
+ */
+
 export const EXAMPLES: Example[] = [
   {
     id: 'silowblox-7707801321889402144',
-    title: 'Le mensonge de trop',
+    title: 'La veste à 140 €',
     handle: 'silowblox',
     url: 'https://www.tiktok.com/@silowblox/video/7707801321889402144',
     views: 1_100_000,
@@ -79,7 +99,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: 'tikcast-7709833716222151969',
-    title: 'Personne ne m’a cru',
+    title: 'Le match de basket',
     handle: 'tikcast_fr',
     url: 'https://www.tiktok.com/@tikcast_fr/video/7709833716222151969',
     views: 2_200_000,
@@ -87,7 +107,7 @@ export const EXAMPLES: Example[] = [
   },
   {
     id: 'tikcast-7707977458124901664',
-    title: 'La nuit où tout a basculé',
+    title: 'La maison du quartier',
     handle: 'tikcast_fr',
     url: 'https://www.tiktok.com/@tikcast_fr/video/7707977458124901664',
     views: 1_700_000,

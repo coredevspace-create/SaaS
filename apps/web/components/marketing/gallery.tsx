@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import Image from 'next/image';
 import { ExternalLink, Play } from 'lucide-react';
+import { ExampleMedia } from './example-media';
 import { EXAMPLES, formatViews, viewsCheckedLabel, type Example } from '@/lib/marketing';
 import { fr } from '@/messages/fr';
 
@@ -13,11 +13,11 @@ import { fr } from '@/messages/fr';
  * sont des relevés datés et non des estimations — un chiffre faux serait
  * démenti par le bouton situé juste en dessous.
  */
-const poster = (e: Example) => {
-  if (e.poster) return e.poster;
-  const guess = `/examples/tiktok/${e.id}.jpg`;
-  return existsSync(join(process.cwd(), 'public', guess)) ? guess : null;
-};
+/** Un fichier n'est référencé que s'il existe vraiment : sinon la carte
+ *  dégrade proprement au lieu d'afficher une image ou une vidéo cassée. */
+const asset = (path: string) => (existsSync(join(process.cwd(), 'public', path)) ? path : null);
+const poster = (e: Example) => e.poster ?? asset(`/examples/tiktok/${e.id}.jpg`);
+const preview = (e: Example) => asset(`/examples/tiktok/${e.id}.mp4`);
 
 /** Glyphe TikTok, redessiné. Usage nominatif : il indique où la vidéo est
  *  publiée, à côté d'un lien vers cette même vidéo. */
@@ -46,25 +46,20 @@ function Phone({ children }: { children: React.ReactNode }) {
 }
 
 function ExampleCard({ item }: { item: Example }) {
-  const src = poster(item);
   return (
     <li className="w-[76vw] max-w-[17rem] shrink-0 snap-start sm:w-[17rem]">
       <div className="rail-card">
         <Phone>
-          {src ? (
-            <Image src={src} alt="" fill sizes="(max-width: 640px) 76vw, 272px" className="object-cover" />
-          ) : (
-            <span aria-hidden className="absolute inset-0 bg-[radial-gradient(130%_90%_at_50%_0%,rgb(var(--raised)),rgb(var(--bg)))]" />
-          )}
-          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/45" />
+          <ExampleMedia poster={poster(item)} preview={preview(item)} title={item.title} />
+          <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
 
           {/* Haut : la plateforme où la vidéo est publiée. */}
-          <span className="absolute top-[34px] left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
+          <span className="pointer-events-none absolute top-[34px] left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
             <TikTokGlyph className="size-3" /> TikTok
           </span>
 
           {/* Bas : titre, compte, et le nombre de vues relevé. */}
-          <span className="absolute inset-x-0 bottom-0 p-3.5">
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5">
             <span className="block text-[14px] leading-tight font-semibold text-white">{item.title}</span>
             <span className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-white/75">
               <span>@{item.handle}</span>
