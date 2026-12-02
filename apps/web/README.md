@@ -94,3 +94,30 @@ introuvable ou pas à toi, 409 état incompatible, 429 plafond de régénératio
 
 Encore en 501 : `POST /api/stripe/checkout` et `/portal` (clés Stripe, appels
 et webhook à écrire — ce n'est pas un travail de worker).
+
+## Donner l'accès admin
+
+Le rôle vit dans `app_metadata`, que seul le rôle service peut écrire :
+un utilisateur ne peut pas se promouvoir lui-même en modifiant son profil.
+`/admin` renvoie un 404 — et non un 403 — à qui n'est pas admin : la page ne
+doit même pas révéler son existence.
+
+```bash
+pnpm grant-admin <email>
+```
+
+Depuis la racine du dépôt. Prérequis :
+
+- `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SECRET_KEY` dans l'environnement —
+  la clé **secrète**, jamais la publiable ;
+- le compte doit déjà exister : il est créé à la première connexion sur le
+  site, pas par ce script, qui le dit clairement sinon ;
+- l'adresse doit être confirmée.
+
+L'adresse se passe en argument et n'est écrite **dans aucun fichier du
+dépôt** : celui-ci est public, et une adresse versionnée y reste dans
+l'historique git même après suppression.
+
+Le script est idempotent : relancé sur un compte déjà admin, il ne change rien
+et le dit. Le rôle étant lu dans le JWT, il faut **se déconnecter et se
+reconnecter** pour qu'il prenne effet.

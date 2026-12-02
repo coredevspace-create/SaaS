@@ -6,11 +6,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "spike": "pnpm --filter @storybloc/renderer spike"
+    "spike": "pnpm --filter @storybloc/renderer spike",
+    "grant-admin": "node --experimental-strip-types scripts/grant-admin.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild"
     ]
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.119.0"
   }
 }
