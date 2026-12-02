@@ -53,6 +53,102 @@
   --accent-shadow: 0 6px 22px -8px rgb(227 23 77 / 0.8);
 }
 
+/* ---------------------------------------------------------------------------
+   Thème « cinéma » — landing, parcours /start et paywall.
+   Thème SCOPÉ, pas une préférence : ces pages sont sombres en permanence et
+   n'offrent aucune bascule. L'app connectée garde la sienne. On applique
+   `.theme-cinema` sur un conteneur plutôt que data-theme sur <html>, pour que
+   les deux thèmes puissent coexister sans se marcher dessus.
+
+   CONTRASTES VÉRIFIÉS AU CALCUL (WCAG 2.1, seuil AA 4.5 pour le texte normal).
+   Trois valeurs de la spécification ne passaient pas et ont été ajustées —
+   chaque écart est noté sur la ligne concernée.
+   ------------------------------------------------------------------------- */
+.theme-cinema .text-gradient-live {
+  /* Sur noir, le sarcelle du thème clair part en vibration. Blanc → #ff2a62,
+     les deux extrémités passant AA (19,8:1 et 5,4:1). */
+  background-image: linear-gradient(90deg, #ffffff, #ff2a62, #ffffff);
+}
+
+.theme-cinema {
+  color-scheme: dark;
+  --bg: 10 10 10;             /* #0a0a0a */
+  --surface: 20 20 20;        /* #141414 */
+  --raised: 31 31 31;         /* #1f1f1f */
+  --fg: 255 255 255;          /* 19,8:1 sur le fond */
+  --muted: 179 179 179;       /* #b3b3b3 — 9,4:1 */
+
+  /* ÉCART 1 : #808080 demandé donne 4,17:1 sur la surface relevée (#1f1f1f),
+     sous le seuil AA de 4,5. Éclairci d'un cran à #8f8f8f (5,10:1), ce qui
+     passe sur les trois fonds et reste visuellement « discret ». */
+  --subtle: 143 143 143;
+
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.16);
+
+  /* Remplissage des boutons : blanc dessus = 4,81:1, conforme. */
+  --accent: 224 20 74;        /* #e0144a */
+
+  /* ÉCART 2 : #e0144a en TEXTE sur le fond ne donne que 4,12:1. La teinte de
+     survol #ff2a62 atteint 5,43:1 : c'est elle qui sert au texte d'accent. */
+  --accent-ink: 255 42 98;    /* #ff2a62 */
+
+  --accent-soft: 46 8 20;
+  --teal: 37 244 238;
+  --teal-soft: 6 44 44;
+  --gain: 74 222 128;
+  --gain-soft: 9 42 24;
+  --warn: 251 191 36;
+  --warn-soft: 51 36 6;
+
+  /* ÉCART 3 : au survol, la spécification demande un remplissage #ff2a62 —
+     mais le libellé blanc y tombe à 3,65:1. Le bouton s'allume donc par sa
+     LUEUR (#ff2a62) et non par son remplissage, qui reste à #e0144a. L'effet
+     visuel est le même, le texte reste lisible. */
+  --accent-glow: 0 0 0 1px rgb(255 42 98 / 0.55), 0 8px 30px -6px rgb(255 42 98 / 0.55);
+  --accent-shadow: 0 6px 22px -10px rgb(224 20 74 / 0.75);
+
+  background-color: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+
+/* Fondu vers le noir en haut et en bas d'une section : l'affiche se dissout
+   dans la page au lieu de s'arrêter net. */
+.fade-edges::before,
+.fade-edges::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 7rem;
+  pointer-events: none;
+  z-index: 1;
+}
+.fade-edges::before { top: 0; background: linear-gradient(to bottom, rgb(var(--bg)), transparent); }
+.fade-edges::after { bottom: 0; background: linear-gradient(to top, rgb(var(--bg)), transparent); }
+
+/* Rangée horizontale façon streaming : on glisse, les cartes s'arrêtent net. */
+.rail {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-block: 0.5rem;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+/* Le grossissement au survol n'a de sens qu'au pointeur fin : sur mobile il
+   se déclencherait au toucher et resterait collé. */
+@media (hover: hover) and (pointer: fine) {
+  .rail-card { transition: transform 200ms ease, box-shadow 200ms ease; }
+  .rail-card:hover { transform: scale(1.05); box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.8); z-index: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-card:hover { transform: none; }
+}
+
 @theme inline {
   --color-bg: rgb(var(--bg));
   --color-surface: rgb(var(--surface));

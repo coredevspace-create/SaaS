@@ -26,10 +26,7 @@ export const fr = {
     lead:
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
-    secondary: 'Voir un exemple',
-    reassurance: ['1 vidéo d’essai offerte', 'Sans carte bancaire', 'Aucune 3D à apprendre'],
-    videoLabel: "Exemple de vidéo générée : une salle de classe en 3D, sous-titres mot à mot",
-    videoNote: 'Rendu du prototype à partir d’un script de test, encore imparfait.',
+    secondary: 'Voir des exemples',
   },
   stats: [
     { value: '1080 × 1920', label: 'MP4 vertical, 30 images/s' },

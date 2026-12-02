@@ -17,6 +17,10 @@ export const buttonVariants = cva(
       },
       size: {
         lg: 'h-12 rounded-xl px-8 text-[15px]',
+        /* Boutons de la landing sombre : 52 px, coins modérés, lueur au survol.
+           Le remplissage ne change PAS au survol — le libellé blanc tomberait
+           à 3,65:1 sur #ff2a62. C'est la lueur qui marque l'état. */
+        cinema: 'h-[52px] rounded-md px-8 text-base hover:shadow-[var(--accent-glow)]',
         md: 'h-10 rounded-xl px-5 text-sm',
         sm: 'h-9 rounded-lg px-3.5 text-sm',
         icon: 'size-9 rounded-lg',
