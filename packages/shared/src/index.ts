@@ -6,3 +6,4 @@ export * from './render-config.ts';
 export * from './script.ts';
 export * from './staging.ts';
 export * from './project.ts';
+export * from './start.ts';

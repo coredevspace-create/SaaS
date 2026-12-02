@@ -78,6 +78,8 @@ export type Hairstyle = (typeof HAIRSTYLES)[number];
 // ---------------------------------------------------------------------------
 
 export interface SetInfo {
+  /** Libellé affichable, pour l'interface et les messages d'erreur. */
+  label: string;
   /** Ce que Claude lit pour choisir le décor. */
   description: string;
   /**
@@ -99,6 +101,7 @@ export interface SetInfo {
 
 export const SET_INFO: Record<Set, SetInfo> = {
   classroom_day: {
+    label: 'Salle de classe',
     description:
       'Salle de classe de jour : pupitres colorés en rangées, grand tableau au mur, ' +
       'fenêtres à gauche, porte à droite. Décor par défaut des histoires d\'école.',
@@ -116,6 +119,7 @@ export const SET_INFO: Record<Set, SetInfo> = {
     targets: ['hero', 'board', 'room', 'window', 'door'],
   },
   bedroom_night: {
+    label: 'Chambre de nuit',
     description: 'Chambre de nuit, lumière bleue, lit, bureau avec console.',
     rendered: false,
     hasBoard: false,
@@ -124,6 +128,7 @@ export const SET_INFO: Record<Set, SetInfo> = {
     targets: ['hero', 'room', 'window', 'door'],
   },
   corridor: {
+    label: 'Couloir',
     description: 'Couloir du collège avec casiers.',
     rendered: false,
     hasBoard: false,
@@ -132,6 +137,7 @@ export const SET_INFO: Record<Set, SetInfo> = {
     targets: ['hero', 'room', 'door'],
   },
   street_day: {
+    label: 'Rue',
     description: 'Rue de ville en journée.',
     rendered: false,
     hasBoard: false,
@@ -143,6 +149,11 @@ export const SET_INFO: Record<Set, SetInfo> = {
 
 /** Les seuls décors que Claude a le droit d'utiliser aujourd'hui. */
 export const RENDERED_SETS = SETS.filter((s) => SET_INFO[s].rendered);
+
+/** Libellés seuls, pour les écrans qui n'ont pas besoin du reste. */
+export const SET_LABELS = Object.fromEntries(
+  SETS.map((s) => [s, SET_INFO[s].label]),
+) as Record<Set, string>;
 
 /**
  * Débit de narration retenu pour dimensionner un script.
