@@ -49,14 +49,16 @@ export function VslScreen({
         </>
       ) : (
         /* Emplacement : l'interface floutée en fond, pour qu'on devine le
-           produit sans promettre une vidéo qui n'existe pas encore. */
+           produit sans promettre une vidéo qui n'existe pas encore. Opacité
+           remontée depuis que la capture de l'éditeur est en thème sombre :
+           à 30 %, du sombre sur du noir donnait un écran éteint. */
         <div className="absolute inset-0">
           <div
             aria-hidden
-            className="absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-[14px]"
+            className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-[14px]"
             style={{ backgroundImage: 'url(/examples/editeur.png)' }}
           />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/55 to-black/80" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/40 to-black/70" />
           <div className="absolute inset-0 grid place-items-center gap-4 text-center">
             <div>
               <PlayBadge />

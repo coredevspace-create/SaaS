@@ -16,13 +16,13 @@ export const fr = {
     close: 'Fermer le menu',
   },
   hero: {
-    titleStart: 'Des vidéos virales',
+    titleStart: 'Crée des vidéos dans le format',
     // TODO(porte 1) — la promesse « en 10 minutes » est retirée tant que le
     // rendu n'est pas distribué. Le worker rend en local : environ 13 min pour
     // 60 s de vidéo. La remettre seulement quand RENDER_MODE=lambda sera
     // effectif et que render_time_ratios() le confirmera sur de vrais rendus.
     // Voir docs/spike-rendu.md, « Verdict de la Porte 1 ».
-    titleEnd: 'grâce à Storybloc.',
+    titleEnd: 'qui cartonne.',
     lead:
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
@@ -58,9 +58,12 @@ export const fr = {
   },
   gallery: {
     eyebrow: 'Exemples',
-    titleStart: 'Le résultat,',
-    titleEnd: 'en vrai.',
-    lead: "Accroche, gros plans, écran-rêve, texte flottant : chaque vidéo reprend ce qui fait rester les gens jusqu'à la fin.",
+    titleStart: 'Le format qui fait',
+    titleEnd: 'des millions de vues.',
+    // Ces trois vidéos sont l'œuvre de leurs créateurs, pas de Storybloc. Le
+    // texte dit ce que le produit fait — reproduire le FORMAT — et jamais
+    // qu'il a produit ces vidéos-là. Ne pas réécrire sans vérifier ce point.
+    lead: 'Ces vidéos animées sont publiées par des créateurs. Storybloc te permet de produire ce format à partir d\'une simple idée.',
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
   },
   editor: {
