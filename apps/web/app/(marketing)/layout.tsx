@@ -6,7 +6,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     /* Thème sombre forcé : la landing n'offre aucune bascule. Scopé ici pour
        que l'app connectée garde la sienne. */
     <div className="theme-cinema min-h-dvh bg-bg text-fg">
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-white">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-on-accent">
         Aller au contenu
       </a>
       <MarketingHeader />

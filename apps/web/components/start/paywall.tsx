@@ -91,7 +91,7 @@ export function Paywall({ signedIn }: { signedIn: boolean }) {
             aria-checked={period === p}
             onClick={() => setPeriod(p)}
             className={cn('rounded-full px-4 py-1.5 text-[13.5px] font-semibold transition-colors',
-              period === p ? 'bg-accent text-white' : 'text-muted hover:text-fg')}
+              period === p ? 'bg-accent text-on-accent' : 'text-muted hover:text-fg')}
           >
             {p === 'mensuel' ? 'Mensuel' : 'Annuel'}
             {p === 'annuel' && <span className="ml-1.5 text-[12px] opacity-80">2 mois offerts</span>}
@@ -114,7 +114,7 @@ export function Paywall({ signedIn }: { signedIn: boolean }) {
                 selected ? 'border-accent bg-accent/10' : 'border-line bg-surface hover:border-line-strong')}
             >
               {p.recommended && (
-                <span className="absolute -top-2.5 left-4 rounded-full bg-accent px-2.5 py-0.5 text-[10.5px] font-bold tracking-wider text-white uppercase">
+                <span className="absolute -top-2.5 left-4 rounded-full bg-accent px-2.5 py-0.5 text-[10.5px] font-bold tracking-wider text-on-accent uppercase">
                   Recommandé
                 </span>
               )}

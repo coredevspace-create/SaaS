@@ -9,7 +9,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-accent text-white shadow-accent hover:-translate-y-px hover:bg-accent/92 active:translate-y-0',
+          'bg-accent text-on-accent shadow-accent hover:-translate-y-px hover:bg-accent/92 active:translate-y-0',
         secondary: 'border border-line-strong bg-transparent text-fg hover:bg-fg/4',
         ghost: 'text-fg hover:bg-fg/5',
         link: 'h-auto px-0 text-fg underline-offset-4 hover:underline',
@@ -18,8 +18,9 @@ export const buttonVariants = cva(
       size: {
         lg: 'h-12 rounded-xl px-8 text-[15px]',
         /* Boutons de la landing sombre : 52 px, coins modérés, lueur au survol.
-           Le remplissage ne change PAS au survol — le libellé blanc tomberait
-           à 3,65:1 sur #ff2a62. C'est la lueur qui marque l'état. */
+           Le remplissage ne change PAS au survol : il porte le contraste du
+           libellé (#1a0a00 sur #ff6b1a, 6,78:1) et l'éclaircir le dégraderait.
+           C'est donc la lueur qui marque l'état. */
         cinema: 'h-[52px] rounded-md px-8 text-base hover:shadow-[var(--accent-glow)]',
         md: 'h-10 rounded-xl px-5 text-sm',
         sm: 'h-9 rounded-lg px-3.5 text-sm',

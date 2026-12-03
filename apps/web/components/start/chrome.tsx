@@ -109,7 +109,7 @@ export function OptionCard({
       )}
     >
       {icon && (
-        <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg', selected ? 'bg-accent text-white' : 'bg-white/5 text-muted')}>
+        <span className={cn('grid size-10 shrink-0 place-items-center rounded-lg', selected ? 'bg-accent text-on-accent' : 'bg-white/5 text-muted')}>
           {icon}
         </span>
       )}
@@ -157,7 +157,7 @@ export function VisualCard({
         {soon && <span className="ml-1.5 text-[12px] font-medium text-subtle">Bientôt</span>}
       </span>
       {selected && (
-        <span aria-hidden className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-accent text-[13px] font-bold text-white">✓</span>
+        <span aria-hidden className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">✓</span>
       )}
     </button>
   );

@@ -229,7 +229,7 @@ function VoiceOption({ id, name, description, selected, onSelect }: {
         }}
         className={cn(
           'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
-          available ? 'bg-accent text-white' : 'cursor-not-allowed bg-white/5 text-subtle',
+          available ? 'bg-accent text-on-accent' : 'cursor-not-allowed bg-white/5 text-subtle',
         )}
       >
         {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden fill="currentColor" />}

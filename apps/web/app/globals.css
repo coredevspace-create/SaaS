@@ -22,6 +22,10 @@
   --accent: 224 20 74;
   --accent-ink: 200 16 63;
   --accent-soft: 255 235 239;
+  /* Couleur du texte POSÉ sur le remplissage d'accent. Blanc partout sauf
+     dans le thème cinéma, où l'accent est orange et le blanc n'y tient pas
+     le contraste. */
+  --on-accent: 255 255 255;
   --teal: 0 119 122;
   --teal-soft: 222 251 250;
   --gain: 14 122 67;
@@ -44,6 +48,7 @@
   --accent: 227 23 77;
   --accent-ink: 254 44 85;
   --accent-soft: 50 8 20;
+  --on-accent: 255 255 255;
   --teal: 37 244 238;
   --teal-soft: 6 44 44;
   --gain: 74 222 128;
@@ -61,13 +66,16 @@
    les deux thèmes puissent coexister sans se marcher dessus.
 
    CONTRASTES VÉRIFIÉS AU CALCUL (WCAG 2.1, seuil AA 4.5 pour le texte normal).
-   Trois valeurs de la spécification ne passaient pas et ont été ajustées —
-   chaque écart est noté sur la ligne concernée.
+   Un seul écart subsiste depuis le passage à l'orange (--subtle, noté plus
+   bas) ; les deux autres portaient sur le cramoisi et n'ont plus lieu d'être.
    ------------------------------------------------------------------------- */
 .theme-cinema .text-gradient-live {
-  /* Sur noir, le sarcelle du thème clair part en vibration. Blanc → #ff2a62,
-     les deux extrémités passant AA (19,8:1 et 5,4:1). */
-  background-image: linear-gradient(90deg, #ffffff, #ff2a62, #ffffff);
+  /* Orange → ambre. Les deux teintes passent AA sur les trois fonds du thème :
+     #ff6b1a = 6,95:1 / 6,47:1 / 5,78:1 et #ffb020 = 10,83:1 / 10,07:1 / 9,01:1
+     (sur #0a0a0a, #141414, #1f1f1f). Trois arrêts et non deux : le fond fait
+     200 % de large et défile en boucle ; à deux arrêts, le raccord saute. */
+  background-image: linear-gradient(90deg, #ff6b1a, #ffb020, #ff6b1a);
+  /* Voir le bloc .text-gradient-live plus bas pour le rattrapage des jambages. */
 }
 
 .theme-cinema {
@@ -86,27 +94,41 @@
   --line: rgb(255 255 255 / 0.08);
   --line-strong: rgb(255 255 255 / 0.16);
 
-  /* Remplissage des boutons : blanc dessus = 4,81:1, conforme. */
-  --accent: 224 20 74;        /* #e0144a */
+  /* ACCENT ORANGE. Contrastes calculés (WCAG 2.1) ; contrairement au cramoisi
+     qu'il remplace, aucune valeur de la spécification n'a eu besoin d'être
+     ajustée : les trois écarts notés ici auparavant ont disparu avec la teinte.
 
-  /* ÉCART 2 : #e0144a en TEXTE sur le fond ne donne que 4,12:1. La teinte de
-     survol #ff2a62 atteint 5,43:1 : c'est elle qui sert au texte d'accent. */
-  --accent-ink: 255 42 98;    /* #ff2a62 */
+     Remplissage des boutons, bouton lecture, barre de progression, sélection. */
+  --accent: 255 107 26;       /* #ff6b1a */
 
-  --accent-soft: 46 8 20;
-  --teal: 37 244 238;
-  --teal-soft: 6 44 44;
-  --gain: 74 222 128;
-  --gain-soft: 9 42 24;
+  /* Texte POSÉ sur l'orange : #1a0a00 donne 6,78:1. Le blanc n'y serait qu'à
+     2,85:1, très en dessous du seuil AA de 4,5 — d'où ce token plutôt qu'un
+     `text-white` en dur dans les composants. */
+  --on-accent: 26 10 0;       /* #1a0a00 */
+
+  /* Texte orange SUR fond noir (liens, eyebrows, chiffres mis en avant) :
+     8,46:1 sur le fond, 7,88:1 sur la surface, 7,05:1 sur le relevé. */
+  --accent-ink: 255 138 71;   /* #ff8a47 */
+
+  --accent-soft: 42 18 6;     /* #2a1206 — #ff8a47 dessus : 7,56:1 */
+
+  /* Plus aucun turquoise sur ces pages : --teal porte l'ambre, qui sert aux
+     eyebrows et au premier arrêt du logo. 10,83:1 sur le fond. */
+  --teal: 255 176 32;         /* #ffb020 */
+  --teal-soft: 48 28 4;       /* #301c04 — ambre dessus : 8,88:1 */
+
+  /* Les coches de la section éditeur étaient vertes : elles passent à l'orange
+     clair, même valeur que le texte d'accent. */
+  --gain: 255 138 71;
+  --gain-soft: 42 18 6;
+
   --warn: 251 191 36;
   --warn-soft: 51 36 6;
 
-  /* ÉCART 3 : au survol, la spécification demande un remplissage #ff2a62 —
-     mais le libellé blanc y tombe à 3,65:1. Le bouton s'allume donc par sa
-     LUEUR (#ff2a62) et non par son remplissage, qui reste à #e0144a. L'effet
-     visuel est le même, le texte reste lisible. */
-  --accent-glow: 0 0 0 1px rgb(255 42 98 / 0.55), 0 8px 30px -6px rgb(255 42 98 / 0.55);
-  --accent-shadow: 0 6px 22px -10px rgb(224 20 74 / 0.75);
+  /* Au survol, le remplissage ne bouge pas : c'est la LUEUR qui s'allume, à
+     45 %. Changer le remplissage ferait varier le contraste du libellé. */
+  --accent-glow: 0 0 0 1px rgb(255 138 71 / 0.45), 0 8px 30px -6px rgb(255 107 26 / 0.45);
+  --accent-shadow: 0 6px 22px -10px rgb(255 107 26 / 0.75);
 
   background-color: rgb(var(--bg));
   color: rgb(var(--fg));
@@ -161,6 +183,7 @@
   --color-accent: rgb(var(--accent));
   --color-accent-ink: rgb(var(--accent-ink));
   --color-accent-soft: rgb(var(--accent-soft));
+  --color-on-accent: rgb(var(--on-accent));
   --color-teal: rgb(var(--teal));
   --color-teal-soft: rgb(var(--teal-soft));
   --color-gain: rgb(var(--gain));

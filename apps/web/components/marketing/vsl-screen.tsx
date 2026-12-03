@@ -81,7 +81,7 @@ export function VslScreen({
 
 function PlayBadge() {
   return (
-    <span className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-white shadow-[0_10px_34px_-8px_rgb(224_20_74/0.8)]">
+    <span className="mx-auto grid size-16 place-items-center rounded-full bg-accent text-on-accent shadow-[0_10px_34px_-8px_rgb(255_107_26/0.8)]">
       <Play aria-hidden className="size-7 translate-x-[2px]" fill="currentColor" />
     </span>
   );
