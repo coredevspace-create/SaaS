@@ -60,8 +60,13 @@ cd apps/web && node tests/flows.mjs
   rien ». Mode aperçu, au pointeur et au tactile.
 - `tests/deconnexion-proxy.mjs` : second volet, avec Supabase configuré —
   effacement du cookie et renvoi de /app vers /connexion.
-- `tests/capture-editor.mjs` : régénère `public/examples/editeur.png`, la
-  capture réelle de l'éditeur montrée sur la landing.
+- `tests/capture-editor.mjs` : régénère les deux captures réelles de
+  l'éditeur montrées sur la landing — `public/examples/editeur.jpg`
+  (bureau, 16:10), `editeur-mobile.jpg` (téléphone, 9:19,5) et
+  `editeur-fond.jpg` (le fond flouté de l'emplacement VSL). Serveur en
+  mode aperçu requis.
+- `tests/editeur-images.mjs` : vérifie qu'un visiteur ne télécharge qu'une
+  de ces deux captures, celle de sa largeur d'écran.
 
 ## Organisation
 

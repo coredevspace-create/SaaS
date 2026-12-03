@@ -56,7 +56,7 @@ export function VslScreen({
           <div
             aria-hidden
             className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 blur-[14px]"
-            style={{ backgroundImage: 'url(/examples/editeur.png)' }}
+            style={{ backgroundImage: 'url(/examples/editeur-fond.jpg)' }}
           />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/40 to-black/70" />
           <div className="absolute inset-0 grid place-items-center gap-4 text-center">
