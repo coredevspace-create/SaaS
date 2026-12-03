@@ -60,5 +60,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Tout sauf les fichiers statiques : la landing reste servie sans détour.
-  matcher: ['/app/:path*', '/admin/:path*', '/bienvenue', '/connexion', '/auth/:path*'],
+  matcher: ['/app/:path*', '/admin/:path*', '/bienvenue', '/connexion', '/reinitialiser-mot-de-passe', '/auth/:path*'],
 };

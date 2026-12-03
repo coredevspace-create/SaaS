@@ -67,6 +67,21 @@ cd apps/web && node tests/flows.mjs
   mode aperçu requis.
 - `tests/editeur-images.mjs` : vérifie qu'un visiteur ne télécharge qu'une
   de ces deux captures, celle de sa largeur d'écran.
+- `tests/connexion.mjs` : les parcours de /connexion à 390 px, tactile —
+  mot de passe, inscription, mot de passe oublié jusqu'au nouveau mot de
+  passe, code à 6 chiffres, et l'état du bouton Google. Il tourne contre
+  `tests/faux-supabase.mjs` (voir l'en-tête de ce fichier : il faudrait un
+  projet Supabase de recette pour aller plus loin) :
+
+  ```bash
+  NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_faux pnpm build
+  NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_faux PORT=3100 pnpm start &
+  node tests/connexion.mjs                  # projet sans Google
+  rm -rf .next/cache/fetch-cache            # /auth/v1/settings est en cache 60 s
+  FAUX_GOOGLE=1 node tests/connexion.mjs    # projet avec Google
+  ```
 
 ## Organisation
 

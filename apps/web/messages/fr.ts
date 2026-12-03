@@ -155,7 +155,7 @@ export const fr = {
   auth: {
     title: 'Connexion',
     heading: 'Content de te voir',
-    lead: 'Connecte-toi ou crée ton compte en un clic. Pas de mot de passe à retenir.',
+    lead: 'Avec Google, ton mot de passe, ou un code reçu par email.',
     google: 'Continuer avec Google',
     or: 'ou',
     email: 'Ton email',
@@ -174,6 +174,79 @@ export const fr = {
     terms: "Conditions d'utilisation",
     notConfigured: 'Connexion indisponible : Supabase n’est pas configuré sur ce serveur (variables NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).',
     fixtureEnter: 'Entrer en mode aperçu',
+
+    // --- Bascule mot de passe / code ---
+    modeLabel: 'Comment te connecter',
+    modePassword: 'Mot de passe',
+    modeCode: 'Code par email',
+
+    // --- Mot de passe ---
+    password: 'Mot de passe',
+    passwordShow: 'Afficher le mot de passe',
+    passwordHide: 'Masquer le mot de passe',
+    signIn: 'Se connecter',
+    signingIn: 'Connexion…',
+    noAccount: 'Pas encore de compte ?',
+    noAccountLink: 'Crée-le',
+    hasAccount: 'Tu as déjà un compte ?',
+    hasAccountLink: 'Connecte-toi',
+    signUp: 'Créer mon compte',
+    signingUp: 'Création…',
+    signUpHeading: 'Crée ton compte',
+    passwordNew: 'Choisis un mot de passe',
+    passwordRule: '8 caractères minimum.',
+    forgot: 'Mot de passe oublié ?',
+
+    // --- Mot de passe oublié ---
+    forgotHeading: 'Mot de passe oublié',
+    forgotLead: 'On t’envoie un lien pour en choisir un nouveau.',
+    forgotSend: 'Envoyer le lien',
+    forgotSentTitle: 'Lien envoyé',
+    forgotSentText:
+      'Si un compte existe pour {email}, un lien de réinitialisation vient d’y être envoyé. Il est valable une heure.',
+    back: 'Retour',
+
+    // --- Nouveau mot de passe ---
+    resetTitle: 'Nouveau mot de passe',
+    resetHeading: 'Choisis un nouveau mot de passe',
+    resetLead: 'Il remplacera l’ancien sur tous tes appareils.',
+    resetSubmit: 'Enregistrer et continuer',
+    resetSaving: 'Enregistrement…',
+    resetDone: 'Mot de passe enregistré. On te connecte…',
+    resetNoSession:
+      'Ce lien a expiré ou a déjà servi. Demande-en un nouveau depuis « Mot de passe oublié ? ».',
+    resetAskAgain: 'Demander un nouveau lien',
+
+    // --- Code à 6 chiffres ---
+    codeSend: 'Recevoir un code',
+    codeSending: 'Envoi…',
+    codeHeading: 'Entre le code',
+    codeLead: 'On vient d’envoyer un code à 6 chiffres à {email}. Il est valable une heure.',
+    codeLabel: 'Code à 6 chiffres',
+    codeDigit: 'Chiffre {n} sur 6',
+    codeVerify: 'Me connecter',
+    codeVerifying: 'Vérification…',
+    codeResend: 'Renvoyer le code',
+    codeResendIn: 'Renvoyer le code dans {n} s',
+    codeResent: 'Nouveau code envoyé.',
+    codeChangeEmail: 'Changer d’email',
+    codeAlsoLink:
+      'L’email contient aussi un lien de connexion : si tu ne vois pas de code, clique simplement sur le lien.',
+
+    // --- Erreurs, en français et sans trahir quel champ est faux ---
+    errBadCredentials: 'Email ou mot de passe incorrect.',
+    errNotConfirmed: 'Ton adresse n’est pas encore confirmée. Ouvre l’email de confirmation, puis réessaie.',
+    errPasswordShort: 'Le mot de passe doit faire au moins 8 caractères.',
+    errPasswordWeak: 'Ce mot de passe est trop simple. Allonge-le ou mélange les caractères.',
+    errSamePassword: 'Choisis un mot de passe différent de l’ancien.',
+    errRateLimited: 'Trop de tentatives. Patiente une minute avant de réessayer.',
+    errCodeInvalid: 'Ce code est incorrect ou a expiré. Demande-en un nouveau.',
+    errUserExists: 'Un compte existe déjà pour cette adresse. Connecte-toi, ou utilise « Mot de passe oublié ? ».',
+    errGoogleSoon: 'La connexion Google arrive bientôt.',
+
+    // --- Inscription ---
+    signUpCheckEmail: 'Vérifie ta boîte mail pour confirmer ton compte',
+    signUpCheckText: 'On vient d’envoyer un email de confirmation à {email}. Clique sur le lien qu’il contient.',
   },
   onboarding: {
     title: 'Bienvenue',
