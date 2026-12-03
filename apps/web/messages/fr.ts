@@ -216,6 +216,8 @@ export const fr = {
   dashboard: {
     title: 'Mes vidéos',
     hello: 'Salut {name}, voici tes vidéos',
+    // Sans vrai nom : pas de pseudo tiré de l'adresse email.
+    helloNoName: 'Salut, voici tes vidéos',
     lead: 'Tout ce que tu as créé, du brouillon à la vidéo prête.',
     create: 'Nouvelle vidéo',
     filters: { all: 'Toutes', progress: 'En cours', ready: 'Prêtes', draft: 'Brouillons', failed: 'Échecs' },

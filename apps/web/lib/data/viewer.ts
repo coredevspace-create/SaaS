@@ -9,7 +9,8 @@ import { FIXTURE_VIEWER } from './fixtures';
 export interface Viewer {
   id: string;
   email: string | null;
-  displayName: string;
+  /** Nom choisi par la personne, ou null : jamais déduit de l’adresse email. */
+  displayName: string | null;
   plan: PlanTier;
   birthDate: string | null;
   balance: number;
@@ -44,7 +45,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return {
     id: claims.sub,
     email: (claims.email as string | undefined) ?? null,
-    displayName: profile?.display_name ?? 'toi',
+    displayName: realName(profile?.display_name, (claims.email as string | undefined) ?? null),
     plan: profile?.plan ?? 'free',
     birthDate: profile?.birth_date ?? null,
     balance: balance ?? 0,
@@ -53,5 +54,21 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   };
 });
 
-/** Prénom pour « Salut {prénom} » : le premier mot du nom affiché. */
-export const firstName = (v: Viewer) => v.displayName.split(/\s+/)[0] || 'toi';
+/**
+ * Nom affichable, ou null.
+ *
+ * Avant la migration 20261203000001, handle_new_user() recopiait la partie
+ * locale de l'adresse dans display_name : le tableau de bord saluait
+ * « core.dev.space ». Le déclencheur ne le fait plus, mais les comptes créés
+ * avant gardent cette valeur — on l'ignore donc ici plutôt que d'écraser des
+ * données en base. Comparaison insensible à la casse et aux espaces.
+ */
+function realName(stored: string | null | undefined, email: string | null): string | null {
+  const nom = stored?.trim();
+  if (!nom) return null;
+  const local = email?.split('@')[0]?.trim().toLowerCase();
+  return local && nom.toLowerCase() === local ? null : nom;
+}
+
+/** Prénom pour « Salut {prénom} », ou null s'il n'y a pas de vrai nom. */
+export const firstName = (v: Viewer) => v.displayName?.split(/\s+/)[0] ?? null;

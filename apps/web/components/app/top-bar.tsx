@@ -35,8 +35,11 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || '?';
 
-export function TopBar({ name, email, balance }: { name: string; email: string | null; balance: number }) {
+export function TopBar({ name, email, balance }: { name: string | null; email: string | null; balance: number }) {
   const logout = useRef<HTMLFormElement>(null);
+  // Sans nom choisi, l'adresse sert d'étiquette — comme dans n'importe quelle
+  // messagerie. Elle n'est pas recopiée en base pour autant.
+  const etiquette = name ?? email ?? fr.app.account;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
       {/* Le formulaire de déconnexion est MONTÉ ICI, hors du Portal du menu :
@@ -54,10 +57,10 @@ export function TopBar({ name, email, balance }: { name: string; email: string |
           <ThemeToggle />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
-              aria-label={`${initials(name)}, ${fr.app.account.toLowerCase()}`}
+              aria-label={`${initials(etiquette)}, ${fr.app.account.toLowerCase()}`}
               className="inline-flex size-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(var(--brand-from)),rgb(var(--brand-to)))] text-xs font-bold text-on-accent"
             >
-              {initials(name)}
+              {initials(etiquette)}
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
               <DropdownMenu.Content
@@ -66,8 +69,8 @@ export function TopBar({ name, email, balance }: { name: string; email: string |
                 className="z-50 min-w-56 rounded-xl border border-line bg-raised p-1.5 text-sm shadow-[0_12px_32px_-12px_rgb(0_0_0/0.25)]"
               >
                 <div className="px-2.5 py-2">
-                  <p className="font-semibold">{name}</p>
-                  {email && <p className="truncate text-xs text-muted">{email}</p>}
+                  <p className="font-semibold">{etiquette}</p>
+                  {email && email !== etiquette && <p className="truncate text-xs text-muted">{email}</p>}
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-line" />
                 <DropdownMenu.Item
