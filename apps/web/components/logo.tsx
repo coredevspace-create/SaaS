@@ -10,8 +10,8 @@ export function LogoMark({ className, gradientId = 'sb-g' }: { className?: strin
     <svg viewBox="0 0 32 32" aria-hidden className={cn('size-7', className)}>
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="rgb(var(--teal))" />
-          <stop offset="1" stopColor="rgb(var(--accent))" />
+          <stop offset="0" stopColor="rgb(var(--brand-from))" />
+          <stop offset="1" stopColor="rgb(var(--brand-to))" />
         </linearGradient>
       </defs>
       <rect x="2" y="2" width="28" height="28" rx="9" fill={`url(#${gradientId})`} />

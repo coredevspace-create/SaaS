@@ -82,7 +82,7 @@ function VoiceCard({ voice, inputProps }: { voice: (typeof VOICES)[number]; inpu
         type="button"
         onClick={toggle}
         aria-label={playing ? c.stop : t(c.listen, { name: voice.name })}
-        className="relative z-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-accent"
+        className="relative z-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-accent"
       >
         {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4 translate-x-px" fill="currentColor" />}
       </button>
@@ -243,7 +243,7 @@ export function NewVideoForm({
         <Fieldset legend={c.set} hint={c.setMore}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <ChoiceCard inputProps={{ name: 'set', value: '', checked: set === null, onChange: () => setValue('set', null) }} className="overflow-hidden">
-              <span className="flex aspect-[4/5] items-center justify-center bg-[linear-gradient(160deg,rgb(var(--teal)/0.15),rgb(var(--accent)/0.15))] text-accent-ink">
+              <span className="flex aspect-[4/5] items-center justify-center bg-[linear-gradient(160deg,rgb(var(--brand-from)/0.15),rgb(var(--brand-to)/0.15))] text-accent-ink">
                 <Wand2 aria-hidden className="size-7" />
               </span>
               <span className="block px-3 py-2.5">

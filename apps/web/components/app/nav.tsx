@@ -37,7 +37,7 @@ export function SideNav({ isAdmin }: { isAdmin: boolean }) {
                 title={label}
                 className={cn(
                   'group relative flex size-11 items-center justify-center rounded-xl border transition-colors',
-                  on ? 'border-accent bg-accent text-white shadow-accent' : 'border-line bg-raised text-fg/70 hover:border-line-strong hover:text-fg',
+                  on ? 'border-accent bg-accent text-on-accent shadow-accent' : 'border-line bg-raised text-fg/70 hover:border-line-strong hover:text-fg',
                 )}
               >
                 <Icon aria-hidden className="size-5" />
@@ -73,7 +73,7 @@ export function TabBar({ isAdmin }: { isAdmin: boolean }) {
                 <span
                   className={cn(
                     'flex size-9 items-center justify-center rounded-xl transition-colors',
-                    on ? 'bg-accent text-white' : create ? 'bg-accent-soft text-accent-ink' : 'text-fg/70',
+                    on ? 'bg-accent text-on-accent' : create ? 'bg-accent-soft text-accent-ink' : 'text-fg/70',
                   )}
                 >
                   <Icon aria-hidden className="size-5" />

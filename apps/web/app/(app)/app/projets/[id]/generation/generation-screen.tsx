@@ -94,7 +94,7 @@ export function GenerationScreen({ projectId }: { projectId: string }) {
     <div className="mx-auto mt-10 max-w-md text-center">
       <div aria-hidden className="relative mx-auto size-20">
         <div className="absolute inset-0 animate-spin rounded-full border-2 border-fg/8 border-t-accent [animation-duration:1.4s]" />
-        <div className="absolute inset-3 rounded-full bg-[linear-gradient(135deg,rgb(var(--teal)/0.25),rgb(var(--accent)/0.25))]" />
+        <div className="absolute inset-3 rounded-full bg-[linear-gradient(135deg,rgb(var(--brand-from)/0.25),rgb(var(--brand-to)/0.25))]" />
       </div>
       <h1 className="h3 mt-6">{g.title}</h1>
       <p className="mt-1 text-sm text-muted">{g.wait}</p>

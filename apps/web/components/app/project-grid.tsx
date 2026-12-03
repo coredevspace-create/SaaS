@@ -39,7 +39,7 @@ function Card({ c }: { c: ProjectCard }) {
           {c.thumbnail ? (
             <Image src={c.thumbnail} alt="" fill sizes="(max-width: 640px) 50vw, 220px" className="object-cover" />
           ) : (
-            <div className="flex size-full flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,rgb(var(--teal)/0.10),rgb(var(--accent)/0.10))] text-muted">
+            <div className="flex size-full flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,rgb(var(--brand-from)/0.10),rgb(var(--brand-to)/0.10))] text-muted">
               <Clapperboard aria-hidden className="size-6" />
               <span className="text-xs">{fr.dashboard.noThumb}</span>
             </div>

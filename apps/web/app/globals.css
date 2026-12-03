@@ -19,20 +19,32 @@
   --subtle: 95 96 104;
   --line: rgb(236 238 242);
   --line-strong: rgb(22 24 35 / 0.2);
-  --accent: 224 20 74;
-  --accent-ink: 200 16 63;
-  --accent-soft: 255 235 239;
-  /* Couleur du texte POSÉ sur le remplissage d'accent. Blanc partout sauf
-     dans le thème cinéma, où l'accent est orange et le blanc n'y tient pas
-     le contraste. */
-  --on-accent: 255 255 255;
-  --teal: 0 119 122;
-  --teal-soft: 222 251 250;
+  /* ACCENT ORANGE, thème clair. Contrastes calculés (WCAG 2.1, seuil AA 4,5) :
+     l'orange de remplissage est trop clair pour porter du texte sur blanc
+     (#ff6b1a n'y est qu'à 2,85:1), d'où deux valeurs distinctes — une pour
+     remplir, une pour écrire. */
+  --accent: 255 107 26;       /* #ff6b1a — remplissages, identique au sombre */
+  --on-accent: 26 10 0;       /* #1a0a00 sur #ff6b1a : 6,78:1 */
+  --accent-ink: 194 65 12;    /* #c2410c — 5,18:1 sur blanc, 4,83:1 sur la surface */
+  --accent-soft: 255 244 236; /* #fff4ec — #c2410c dessus : 4,78:1 */
+
+  /* Ex-turquoise. En clair, l'ambre vif (#ffb020) tombe à 1,83:1 sur blanc :
+     c'est un ambre sombre qui porte le rôle. Distinct de --accent-ink
+     (rouge-orangé) à l'œil comme au calcul. */
+  --teal: 161 98 7;           /* #a16207 — 4,92:1 sur blanc, 4,59:1 sur la surface */
+  --teal-soft: 254 250 232;   /* #fefae8 — ambre dessus : 4,70:1 */
   --gain: 14 122 67;
   --gain-soft: 228 246 236;
   --warn: 180 83 9;
   --warn-soft: 254 243 199;
-  --accent-shadow: 0 6px 18px -8px rgb(224 20 74 / 0.7);
+  --accent-shadow: 0 6px 18px -8px rgb(255 107 26 / 0.6);
+
+  /* Dégradé de marque : logo, avatar, onglet actif, barres de progression.
+     Mêmes deux teintes dans les deux thèmes — un dégradé ne porte pas de
+     texte, il n'a donc pas de seuil de contraste à tenir ; ce qui est écrit
+     dessus utilise --on-accent. */
+  --brand-from: 255 176 32;   /* #ffb020 ambre */
+  --brand-to: 255 107 26;     /* #ff6b1a orange */
 }
 
 [data-theme='dark'] {
@@ -45,17 +57,21 @@
   --subtle: 128 129 136;
   --line: rgb(255 255 255 / 0.08);
   --line-strong: rgb(255 255 255 / 0.14);
-  --accent: 227 23 77;
-  --accent-ink: 254 44 85;
-  --accent-soft: 50 8 20;
-  --on-accent: 255 255 255;
-  --teal: 37 244 238;
-  --teal-soft: 6 44 44;
+  /* Mêmes valeurs que le thème cinéma de la landing : une seule identité
+     orange, que l'on soit déconnecté ou dans l'app. Contrastes sur le noir
+     de l'app (#000) et sa surface (#111114) : #ff8a47 = 8,98:1 et 8,06:1,
+     #ffb020 = 11,48:1 et 10,31:1. */
+  --accent: 255 107 26;
+  --accent-ink: 255 138 71;
+  --accent-soft: 42 18 6;     /* #ff8a47 dessus : 7,56:1 */
+  --on-accent: 26 10 0;
+  --teal: 255 176 32;
+  --teal-soft: 48 28 4;       /* ambre dessus : 8,88:1 */
   --gain: 74 222 128;
   --gain-soft: 9 42 24;
   --warn: 251 191 36;
   --warn-soft: 51 36 6;
-  --accent-shadow: 0 6px 22px -8px rgb(227 23 77 / 0.8);
+  --accent-shadow: 0 6px 22px -8px rgb(255 107 26 / 0.7);
 }
 
 /* ---------------------------------------------------------------------------
@@ -184,6 +200,8 @@
   --color-accent-ink: rgb(var(--accent-ink));
   --color-accent-soft: rgb(var(--accent-soft));
   --color-on-accent: rgb(var(--on-accent));
+  --color-brand-from: rgb(var(--brand-from));
+  --color-brand-to: rgb(var(--brand-to));
   --color-teal: rgb(var(--teal));
   --color-teal-soft: rgb(var(--teal-soft));
   --color-gain: rgb(var(--gain));

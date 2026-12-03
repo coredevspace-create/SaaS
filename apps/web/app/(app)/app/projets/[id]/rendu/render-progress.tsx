@@ -100,7 +100,7 @@ export function RenderProgress({ projectId, initial, realtime, initialEta }: { p
         aria-label={t(r.progress, { n: pct })}
         className="mt-6 h-2.5 overflow-hidden rounded-full bg-fg/8"
       >
-        <div className={cn('h-full rounded-full transition-[width] duration-700', failed ? 'bg-accent' : 'bg-[linear-gradient(90deg,rgb(var(--teal)),rgb(var(--accent)))]')} style={{ width: `${Math.max(3, pct)}%` }} />
+        <div className={cn('h-full rounded-full transition-[width] duration-700', failed ? 'bg-accent' : 'bg-[linear-gradient(90deg,rgb(var(--brand-from)),rgb(var(--brand-to)))]')} style={{ width: `${Math.max(3, pct)}%` }} />
       </div>
       <div className="mt-2 flex justify-between text-[13px] text-muted" aria-live="polite">
         <span>{t(r.progress, { n: pct })}</span>

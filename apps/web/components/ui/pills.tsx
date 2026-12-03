@@ -122,7 +122,7 @@ export function Pills<T extends string>({
               {active && !box && <span aria-hidden className="absolute inset-0 -z-10 rounded-full bg-accent" />}
               {o.label}
               {o.hint && (
-                <span className={cn('text-[11px] font-semibold', active ? 'text-white/85' : 'text-teal')}>{o.hint}</span>
+                <span className={cn('text-[11px] font-semibold', active ? 'text-on-accent/85' : 'text-teal')}>{o.hint}</span>
               )}
             </button>
           );

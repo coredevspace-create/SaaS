@@ -55,7 +55,7 @@ export function TopBar({ name, email, balance }: { name: string; email: string |
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
               aria-label={`${initials(name)}, ${fr.app.account.toLowerCase()}`}
-              className="inline-flex size-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(var(--teal)),rgb(var(--accent)))] text-xs font-bold text-white"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,rgb(var(--brand-from)),rgb(var(--brand-to)))] text-xs font-bold text-on-accent"
             >
               {initials(name)}
             </DropdownMenu.Trigger>
