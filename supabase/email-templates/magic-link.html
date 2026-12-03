@@ -1,0 +1,42 @@
+<!-- Supabase → Authentication → Email Templates → « Magic Link »
+     Objet à coller dans le champ « Subject heading » :
+         Ton code Storybloc : {{ .Token }}
+
+     Tant que {{ .Token }} n'apparaît pas dans ce modèle, Supabase n'envoie
+     qu'un lien, et l'écran de saisie du code reste sans objet. Le lien,
+     lui, continue de fonctionner dans les deux cas : il passe par
+     /auth/callback. -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f9;padding:32px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  <tr>
+    <td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:420px;background:#ffffff;border-radius:16px;padding:32px">
+        <tr>
+          <td>
+            <p style="margin:0 0 8px;font-size:20px;font-weight:700;color:#161823">Ton code de connexion</p>
+            <p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#646a79">
+              Entre ce code à 6 chiffres sur Storybloc. Il est valable une heure.
+            </p>
+
+            <p style="margin:0 0 24px;padding:16px;background:#fff4ec;border-radius:12px;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:#c2410c">
+              {{ .Token }}
+            </p>
+
+            <p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#646a79">
+              Tu peux aussi cliquer sur ce bouton, sur le même appareil&nbsp;:
+            </p>
+
+            <p style="margin:0 0 24px;text-align:center">
+              <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;background:#ff6b1a;border-radius:12px;font-size:15px;font-weight:700;color:#1a0a00;text-decoration:none">
+                Me connecter
+              </a>
+            </p>
+
+            <p style="margin:0;font-size:13px;line-height:1.5;color:#8a90a0">
+              Si tu n'as pas demandé à te connecter, ignore cet email : personne n'a accès à ton compte sans ce code.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
