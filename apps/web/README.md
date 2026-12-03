@@ -79,7 +79,10 @@ cd apps/web && node tests/flows.mjs
   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_faux PORT=3100 pnpm start &
   node tests/connexion.mjs                  # projet sans Google
-  rm -rf .next/cache/fetch-cache            # /auth/v1/settings est en cache 60 s
+
+  # /auth/v1/settings est en cache 60 s : vide le cache ET relance le
+  # serveur avant la seconde passe, sinon le bouton reste grisé.
+  rm -rf .next/cache/fetch-cache
   FAUX_GOOGLE=1 node tests/connexion.mjs    # projet avec Google
   ```
 

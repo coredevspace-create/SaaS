@@ -86,7 +86,17 @@ const texte = (page) => page.locator('main').innerText();
 /* ----------------------------------------------------------- */
 if (GOOGLE_ALLUME) {
   const { ctx, page, allees } = await onglet();
-  await page.getByRole('button', { name: /Continuer avec Google/ }).tap();
+  const bouton = page.getByRole('button', { name: /Continuer avec Google/ });
+  if (await bouton.isDisabled()) {
+    // Presque toujours la même cause : la réponse /auth/v1/settings de la
+    // passe précédente est encore en cache (60 s).
+    verifie('bouton Google cliquable', false, 'grisé — vide .next/cache/fetch-cache ET relance le serveur entre les deux passes');
+    await ctx.close();
+    await b.close();
+    serveur.close();
+    process.exit(1);
+  }
+  await bouton.tap();
   await page.waitForTimeout(1500);
   const vers = allees.find((u) => u.includes('/auth/v1/authorize'));
   verifie('le clic part vers /auth/v1/authorize', Boolean(vers), vers ?? allees.at(-1) ?? '(aucune)');
