@@ -56,6 +56,10 @@ cd apps/web && node tests/flows.mjs
   les pages longues en tranches lisibles.
 - `tests/flows.mjs` : 27 parcours (onboarding, éditeur au clavier, coût en
   direct, 501 affichés tels quels, contrats d'API).
+- `tests/deconnexion.mjs` : non-régression du bug « Se déconnecter ne fait
+  rien ». Mode aperçu, au pointeur et au tactile.
+- `tests/deconnexion-proxy.mjs` : second volet, avec Supabase configuré —
+  effacement du cookie et renvoi de /app vers /connexion.
 - `tests/capture-editor.mjs` : régénère `public/examples/editeur.png`, la
   capture réelle de l'éditeur montrée sur la landing.
 

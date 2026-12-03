@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRef } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Coins, LogOut } from 'lucide-react';
 import { Logo } from '@/components/logo';
@@ -35,8 +36,15 @@ const initials = (name: string) =>
     .join('') || '?';
 
 export function TopBar({ name, email, balance }: { name: string; email: string | null; balance: number }) {
+  const logout = useRef<HTMLFormElement>(null);
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      {/* Le formulaire de déconnexion est MONTÉ ICI, hors du Portal du menu :
+          il doit rester attaché au document au moment où le navigateur exécute
+          l'envoi. La déconnexion reste un POST serveur (route /auth/deconnexion)
+          qui appelle signOut() avec le client serveur, efface les cookies de
+          session puis renvoie un 303 vers /. */}
+      <form ref={logout} action="/auth/deconnexion" method="post" hidden />
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
         <Link href="/app" aria-label="Storybloc, mes vidéos" className="md:hidden">
           <Logo gradientId="sb-g-top" />
@@ -62,13 +70,28 @@ export function TopBar({ name, email, balance }: { name: string; email: string |
                   {email && <p className="truncate text-xs text-muted">{email}</p>}
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-line" />
-                <form action="/auth/deconnexion" method="post">
-                  <DropdownMenu.Item asChild>
-                    <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none data-[highlighted]:bg-fg/5">
-                      <LogOut aria-hidden className="size-4" /> {fr.app.logout}
-                    </button>
-                  </DropdownMenu.Item>
-                </form>
+                <DropdownMenu.Item
+                  /* Pas de <form> ni de <button type="submit"> ICI : le menu
+                     vit dans un Portal, et Radix le ferme pendant la phase de
+                     propagation du clic. Le formulaire quittait donc le
+                     document AVANT que le navigateur n'exécute l'action par
+                     défaut du clic, qui était alors annulée en silence
+                     (« Form submission canceled because the form is not
+                     connected »). La déconnexion ne partait jamais, au clic
+                     comme au tap.
+
+                     On déclenche donc nous-mêmes l'envoi d'un formulaire qui,
+                     lui, reste monté dans l'en-tête. preventDefault() empêche
+                     Radix de refermer le menu avant que la navigation ne
+                     démarre. onSelect couvre le clic, le tap et le clavier. */
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    logout.current?.requestSubmit();
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left outline-none data-[highlighted]:bg-fg/5"
+                >
+                  <LogOut aria-hidden className="size-4" /> {fr.app.logout}
+                </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
