@@ -296,6 +296,21 @@
   animation: var(--animate-gradient-pan);
   /* L'italique déborde de la boîte : sans marge, la dernière lettre est rognée. */
   padding-right: 0.08em;
+
+  /* Même défaut par le bas, et c'est celui qui se voyait le plus sur mobile :
+     un fond en background-clip:text n'est peint que sur la boîte de padding.
+     Les mots du titre sont en inline-block (AnimatedTitle) et leur hauteur
+     suit alors line-height, à 1,05 dans .h1 — soit moins que la descente de
+     la fonte. Le bas du g, du y, du p et du q était coupé à l'horizontale.
+     0,12em agrandit la boîte peinte par le bas ; la marge négative de même
+     valeur annule le décalage de ligne que ce padding provoquerait.
+
+     Pas de `display: inline-block` ici, contrairement à la première idée :
+     les mots du héros l'ont déjà, alors que les fins de titre de section
+     (GradientText) sont en inline et DOIVENT pouvoir se couper en plusieurs
+     lignes. Les figer en inline-block ferait déborder un titre long à 390 px. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
 }
 
 /* Séparateur de section : 1 px en dégradé transparent → fg/6 % → transparent. */
