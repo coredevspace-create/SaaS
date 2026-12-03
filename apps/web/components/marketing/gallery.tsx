@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ExternalLink, Play } from 'lucide-react';
+import { PhoneFrame } from '@/components/ui/phone-frame';
 import { ExampleMedia } from './example-media';
 import { EXAMPLES, formatViews, viewsCheckedLabel, type Example } from '@/lib/marketing';
 import { fr } from '@/messages/fr';
@@ -29,37 +30,21 @@ function TikTokGlyph({ className = '' }: { className?: string }) {
   );
 }
 
-/** Cadre de téléphone en CSS : encoche et boutons latéraux, aucune marque. */
-function Phone({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative mx-auto w-full max-w-[16.5rem]">
-      <div className="rounded-[2.4rem] border border-white/15 bg-gradient-to-b from-[#2c2c30] to-[#18181b] p-[9px] shadow-[0_28px_70px_-26px_rgb(0_0_0/0.9)]">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-[1.9rem] bg-[#0d0d0f]">
-          {children}
-          <div aria-hidden className="absolute top-2 left-1/2 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
-        </div>
-      </div>
-      <div aria-hidden className="absolute top-24 -right-[3px] h-14 w-[3px] rounded-r bg-white/15" />
-      <div aria-hidden className="absolute top-20 -left-[3px] h-8 w-[3px] rounded-l bg-white/15" />
-    </div>
-  );
-}
-
 function ExampleCard({ item }: { item: Example }) {
   return (
     <li className="w-[76vw] max-w-[17rem] shrink-0 snap-start sm:w-[17rem]">
       <div className="rail-card">
-        <Phone>
+        <PhoneFrame>
           <ExampleMedia poster={poster(item)} preview={preview(item)} title={item.title} />
-          <span aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
+          <span aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
 
           {/* Haut : la plateforme où la vidéo est publiée. */}
-          <span className="pointer-events-none absolute top-[34px] left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
+          <span className="pointer-events-none absolute top-[34px] left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
             <TikTokGlyph className="size-3" /> TikTok
           </span>
 
           {/* Bas : titre, compte, et le nombre de vues relevé. */}
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 p-3.5">
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3.5">
             <span className="block text-[14px] leading-tight font-semibold text-white">{item.title}</span>
             <span className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-white/75">
               <span>@{item.handle}</span>
@@ -71,7 +56,7 @@ function ExampleCard({ item }: { item: Example }) {
               )}
             </span>
           </span>
-        </Phone>
+        </PhoneFrame>
       </div>
 
       {/* Le lien est un vrai bouton sous le téléphone : la cible tactile est
