@@ -6,6 +6,7 @@ import { isFixtureMode } from '@/lib/supabase/env';
 import { MIN_AGE, ageOn } from '@/lib/age';
 import { onboardingSchema } from '@/lib/forms';
 import { safeNext } from '@/lib/safe-next';
+import { attribuerParrainage } from '@/lib/affiliation/attribution';
 
 export type OnboardingState = { status: 'idle' | 'error' | 'under15'; message?: string };
 
@@ -34,5 +35,10 @@ export async function saveOnboarding(input: unknown, nextRaw: string): Promise<O
   // La RLS (profiles_update_own) limite déjà l'écriture à sa propre ligne.
   const { error } = await supabase.from('profiles').update({ display_name: displayName, birth_date: birthDate }).eq('id', uid);
   if (error) return { status: 'error' };
+
+  // Deuxième point de rattrapage du parrainage, après la route de callback :
+  // une inscription par mot de passe sans confirmation d'email n'y passe pas,
+  // mais tout nouveau compte passe par ici. L'appel est idempotent.
+  await attribuerParrainage(supabase);
   redirect(next);
 }

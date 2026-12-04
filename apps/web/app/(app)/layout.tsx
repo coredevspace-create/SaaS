@@ -31,13 +31,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SideNav isAdmin={viewer.isAdmin} />
         </aside>
         <div className="min-w-0 flex-1">
-          <TopBar name={viewer.displayName} email={viewer.email} balance={viewer.balance} />
+          <TopBar name={viewer.displayName} email={viewer.email} balance={viewer.balance} isAdmin={viewer.isAdmin} />
           <main id="contenu" className="px-4 pt-6 pb-28 sm:px-6 md:pb-12">
             {children}
           </main>
         </div>
       </div>
-      <TabBar isAdmin={viewer.isAdmin} />
+      <TabBar />
     </div>
   );
 }

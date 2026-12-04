@@ -52,3 +52,25 @@ export const onboardingSchema = z.object({
 });
 
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
+
+/**
+ * Candidature au programme d'affiliation.
+ *
+ * Aucune coordonnée bancaire : le versement se fait hors ligne, on ne
+ * conserve qu'un moyen de contact de paiement (PayPal, Wise…). Un IBAN dans
+ * cette table serait une donnée sensible de plus à protéger pour rien.
+ */
+export const affiliateSchema = z.object({
+  displayName: z.string().trim().min(1, 'Indique un nom ou un pseudo.').max(60),
+  tiktok: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^@/, '').replace(/^.*tiktok\.com\/@/, '').split(/[/?]/)[0] ?? '')
+    .pipe(z.string().regex(/^[A-Za-z0-9._]{1,24}$/, 'Indique ton pseudo TikTok, sans le @.')),
+  socials: z.string().trim().max(500).optional(),
+  email: z.email('Cette adresse email ne semble pas valide.').optional().or(z.literal('')),
+  payout: z.string().trim().max(120).optional(),
+  accept: z.literal(true, 'Il faut accepter les conditions pour rejoindre le programme.'),
+});
+
+export type AffiliateInput = z.infer<typeof affiliateSchema>;

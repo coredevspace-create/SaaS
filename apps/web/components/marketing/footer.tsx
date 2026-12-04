@@ -18,6 +18,7 @@ export function MarketingFooter() {
             <li><Link href="/#comment" className="hover:text-fg">{fr.nav.how}</Link></li>
             <li><Link href="/#tarifs" className="hover:text-fg">{fr.nav.pricing}</Link></li>
             <li><Link href="/#faq" className="hover:text-fg">{fr.nav.faq}</Link></li>
+            <li><Link href="/affiliation" className="hover:text-fg">{f.affiliate}</Link></li>
           </ul>
         </nav>
         <nav aria-label={f.legal}>

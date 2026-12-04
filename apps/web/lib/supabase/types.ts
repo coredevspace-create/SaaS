@@ -12,6 +12,20 @@ export type ProjectStatus = 'draft' | 'scripting' | 'storyboard' | 'rendering' |
 export type RenderStage = 'queued' | 'script' | 'voice' | 'shots' | 'render' | 'done' | 'failed';
 export type CreditReason = 'subscription' | 'pack' | 'reserve' | 'refund' | 'adjustment';
 export type ModerationVerdict = 'allowed' | 'refused';
+export type AffiliateStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+export type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled';
+export type PayoutStatus = 'draft' | 'sent' | 'failed';
+export type ProspectStatus =
+  | 'nouveau'
+  | 'a_contacter'
+  | 'contacte'
+  | 'en_attente'
+  | 'interesse'
+  | 'accepte'
+  | 'refuse'
+  | 'sans_reponse';
+export type ContactChannel = 'tiktok' | 'instagram' | 'email' | 'autre';
+export type ProspectEventKind = 'created' | 'status' | 'contact' | 'note' | 'enrichment' | 'affiliate';
 type Json = string | number | boolean | null | { [k: string]: Json | undefined } | Json[];
 
 type Table<Row, Required extends keyof Row = never> = {
@@ -162,6 +176,144 @@ export type ModerationLogRow = {
   created_at: string;
 };
 
+export type AffiliateSettingsRow = {
+  id: boolean;
+  default_rate: number;
+  attribution_window_days: number;
+  commission_months: number;
+  min_payout_cents: number;
+  hold_days: number;
+  terms_version: number;
+  updated_at: string;
+};
+export type AffiliateRow = {
+  id: string;
+  user_id: string;
+  code: string;
+  status: AffiliateStatus;
+  rate: number | null;
+  display_name: string | null;
+  tiktok_handle: string | null;
+  socials: Json;
+  contact_email: string | null;
+  phone: string | null;
+  country: string | null;
+  payout_method: string | null;
+  payout_handle: string | null;
+  terms_version: number | null;
+  terms_accepted_at: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+  rejected_reason: string | null;
+  admin_note: string | null;
+  created_at: string;
+};
+export type ReferralClickRow = {
+  id: number;
+  affiliate_id: string;
+  visitor_id: string;
+  landing_path: string | null;
+  referrer_host: string | null;
+  created_at: string;
+  day: string;
+};
+export type ReferralRow = {
+  id: string;
+  affiliate_id: string;
+  user_id: string;
+  visitor_id: string | null;
+  clicked_at: string | null;
+  signed_up_at: string;
+  converted_at: string | null;
+  created_at: string;
+};
+export type CommissionRow = {
+  id: string;
+  affiliate_id: string;
+  referral_id: string;
+  user_id: string;
+  subscription_id: string | null;
+  invoice_ref: string | null;
+  base_cents: number;
+  rate: number;
+  amount_cents: number;
+  currency: string;
+  status: CommissionStatus;
+  mature_at: string | null;
+  approved_at: string | null;
+  paid_at: string | null;
+  payout_id: string | null;
+  note: string | null;
+  created_at: string;
+};
+export type AffiliatePayoutRow = {
+  id: string;
+  affiliate_id: string;
+  amount_cents: number;
+  currency: string;
+  method: string | null;
+  reference: string | null;
+  status: PayoutStatus;
+  paid_at: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+export type ProspectRow = {
+  id: string;
+  tiktok_handle: string;
+  tiktok_url: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  followers: number | null;
+  videos: number | null;
+  likes: number | null;
+  email: string | null;
+  instagram: string | null;
+  links: Json;
+  niche: string | null;
+  content_summary: string | null;
+  fit_score: number | null;
+  score_reason: string | null;
+  score_model: string | null;
+  scored_at: string | null;
+  data_source: string | null;
+  fetched_at: string | null;
+  status: ProspectStatus;
+  contact_channel: ContactChannel | null;
+  first_contact_at: string | null;
+  last_contact_at: string | null;
+  archived: boolean;
+  notes: string | null;
+  created_by: string | null;
+  affiliate_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type ProspectEventRow = {
+  id: number;
+  prospect_id: string;
+  kind: ProspectEventKind;
+  from_status: ProspectStatus | null;
+  to_status: ProspectStatus | null;
+  channel: ContactChannel | null;
+  body: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+/** Ce que renvoie `affiliate_stats()` : montants en CENTIMES entiers. */
+export type AffiliateStats = {
+  clicks: number;
+  signups: number;
+  customers: number;
+  pending_cents: number;
+  approved_cents: number;
+  paid_cents: number;
+  total_cents: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -176,6 +328,14 @@ export type Database = {
       api_usage: Table<ApiUsageRow, 'provider' | 'model' | 'units' | 'cost_eur'>;
       moderation_logs: Table<ModerationLogRow, 'surface' | 'verdict'>;
       pipeline_tasks: Table<PipelineTaskRow, 'project_id' | 'kind'>;
+      affiliate_settings: Table<AffiliateSettingsRow, 'id'>;
+      affiliates: Table<AffiliateRow, 'user_id' | 'code'>;
+      referral_clicks: Table<ReferralClickRow, 'affiliate_id' | 'visitor_id'>;
+      referrals: Table<ReferralRow, 'affiliate_id' | 'user_id'>;
+      commissions: Table<CommissionRow, 'affiliate_id' | 'referral_id' | 'user_id' | 'base_cents' | 'rate' | 'amount_cents'>;
+      affiliate_payouts: Table<AffiliatePayoutRow, 'affiliate_id' | 'amount_cents'>;
+      prospects: Table<ProspectRow, 'tiktok_handle'>;
+      prospect_events: Table<ProspectEventRow, 'prospect_id' | 'kind'>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -187,6 +347,14 @@ export type Database = {
       request_scene_regeneration: { Args: { p_project: string; p_shot: string; p_instruction?: string | null }; Returns: string };
       request_voice: { Args: { p_project: string }; Returns: string };
       request_render: { Args: { p_project: string }; Returns: { job_id: string; credits: number; task_id: string }[] };
+      /** Enregistre un clic sur un lien d'affiliation. Muette par construction. */
+      record_referral_click: { Args: { p_code: string; p_visitor: string; p_path?: string | null; p_referrer_host?: string | null }; Returns: null };
+      /** Attribue l'utilisateur COURANT (auth.uid()) à un affilié. */
+      attribute_referral: { Args: { p_code: string; p_visitor?: string | null; p_clicked_at?: string | null }; Returns: boolean };
+      affiliate_stats: { Args: { p_affiliate: string }; Returns: AffiliateStats };
+      promote_prospect: { Args: { p_prospect: string; p_user?: string | null }; Returns: string | null };
+      approve_matured_commissions: { Args: Record<string, never>; Returns: number };
+      generate_affiliate_code: { Args: Record<string, never>; Returns: string };
     };
     Enums: {
       plan_tier: PlanTier;
@@ -194,6 +362,11 @@ export type Database = {
       render_stage: RenderStage;
       credit_reason: CreditReason;
       moderation_verdict: ModerationVerdict;
+      affiliate_status: AffiliateStatus;
+      commission_status: CommissionStatus;
+      payout_status: PayoutStatus;
+      prospect_status: ProspectStatus;
+      contact_channel: ContactChannel;
       task_kind: TaskKind;
       task_status: TaskStatus;
     };

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { Coins, LogOut } from 'lucide-react';
+import { ADMIN_ITEMS } from '@/components/app/nav';
 import { Logo } from '@/components/logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LOW_CREDITS } from '@/lib/pricing';
@@ -35,7 +36,7 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || '?';
 
-export function TopBar({ name, email, balance }: { name: string | null; email: string | null; balance: number }) {
+export function TopBar({ name, email, balance, isAdmin }: { name: string | null; email: string | null; balance: number; isAdmin?: boolean }) {
   const logout = useRef<HTMLFormElement>(null);
   // Sans nom choisi, l'adresse sert d'étiquette — comme dans n'importe quelle
   // messagerie. Elle n'est pas recopiée en base pour autant.
@@ -73,6 +74,17 @@ export function TopBar({ name, email, balance }: { name: string | null; email: s
                   {email && email !== etiquette && <p className="truncate text-xs text-muted">{email}</p>}
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-line" />
+                {/* Les écrans d'administration sont ici sur téléphone : la
+                    barre d'onglets du bas est pleine à cinq entrées. Sur
+                    grand écran, ils sont aussi dans la barre latérale. */}
+                {isAdmin &&
+                  ADMIN_ITEMS.map(({ href, label, icon: Icon }) => (
+                    <DropdownMenu.Item key={href} asChild className="md:hidden">
+                      <Link href={href} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none data-[highlighted]:bg-fg/5">
+                        <Icon aria-hidden className="size-4" /> {label}
+                      </Link>
+                    </DropdownMenu.Item>
+                  ))}
                 <DropdownMenu.Item
                   /* Pas de <form> ni de <button type="submit"> ICI : le menu
                      vit dans un Portal, et Radix le ferme pendant la phase de

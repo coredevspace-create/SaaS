@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CreditCard, LayoutGrid, Plus, ShieldCheck, Users } from 'lucide-react';
+import { CreditCard, Handshake, LayoutGrid, Plus, Radar, ShieldCheck, Users } from 'lucide-react';
 import { fr } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
@@ -11,24 +11,38 @@ const ITEMS = [
   { href: '/app/nouvelle', label: fr.app.nav.create, short: 'Créer', icon: Plus },
   { href: '/app/personnages', label: fr.app.nav.characters, short: 'Persos', icon: Users },
   { href: '/app/abonnement', label: fr.app.nav.billing, short: 'Crédits', icon: CreditCard },
+  { href: '/app/affiliation', label: fr.app.nav.affiliate, short: 'Affilié', icon: Handshake },
 ];
-const ADMIN = { href: '/admin', label: fr.app.nav.admin, short: 'Admin', icon: ShieldCheck };
+
+/** Réservés à l'administrateur. */
+export const ADMIN_ITEMS = [
+  { href: '/admin/prospection', label: fr.app.nav.prospection, short: 'Prospects', icon: Radar },
+  { href: '/admin/affiliation', label: fr.adminAffiliate.title, short: 'Affiliés', icon: Handshake },
+  { href: '/admin', label: fr.app.nav.admin, short: 'Admin', icon: ShieldCheck, exact: true },
+];
 
 function useActive() {
   const path = usePathname();
-  return (href: string, exact?: boolean) =>
-    exact ? path === href || path.startsWith('/app/projets') : path === href || path.startsWith(href + '/');
+  return (href: string, exact?: boolean) => {
+    // « Mes vidéos » reste allumé quand on est dans un projet : c'est de là
+    // qu'on y est entré.
+    if (href === '/app') return path === '/app' || path.startsWith('/app/projets');
+    // /admin est une page, pas une section : sans ce cas, elle s'allumerait
+    // aussi sur /admin/prospection et /admin/affiliation.
+    if (exact) return path === href;
+    return path === href || path.startsWith(href + '/');
+  };
 }
 
 /** Barre latérale d'icônes (desktop) : carrés arrondis, l'actif en accent plein. */
 export function SideNav({ isAdmin }: { isAdmin: boolean }) {
   const active = useActive();
-  const items = isAdmin ? [...ITEMS, ADMIN] : ITEMS;
+  const items = isAdmin ? [...ITEMS, ...ADMIN_ITEMS] : ITEMS;
   return (
     <nav aria-label={fr.app.nav.main} className="hidden md:block">
       <ul className="flex flex-col items-center gap-2">
         {items.map(({ href, label, icon: Icon, ...rest }) => {
-          const on = active(href, 'exact' in rest);
+          const on = active(href, 'exact' in rest && rest.exact === true);
           return (
             <li key={href}>
               <Link
@@ -57,15 +71,20 @@ export function SideNav({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-/** Barre d'onglets en bas (mobile). */
-export function TabBar({ isAdmin }: { isAdmin: boolean }) {
+/**
+ * Barre d'onglets en bas (mobile). Cinq entrées, pas plus : à 390 px, une
+ * sixième ramène chaque cible sous 60 px de large, sous le seuil confortable
+ * au pouce. Les écrans d'administration partent donc dans le menu du compte,
+ * en haut à droite — voir components/app/top-bar.tsx.
+ */
+export function TabBar() {
   const active = useActive();
-  const items = isAdmin ? [...ITEMS, ADMIN] : ITEMS;
+  const items = ITEMS;
   return (
     <nav aria-label={fr.app.nav.main} className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <ul className="mx-auto flex max-w-lg">
         {items.map(({ href, short, icon: Icon, ...rest }) => {
-          const on = active(href, 'exact' in rest);
+          const on = active(href, 'exact' in rest && rest.exact === true);
           const create = href === '/app/nouvelle';
           return (
             <li key={href} className="flex-1">

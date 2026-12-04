@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { safeNext } from '@/lib/safe-next';
+import { attribuerParrainage } from '@/lib/affiliation/attribution';
 
 /** Redirection RELATIVE : voir app/auth/deconnexion/route.ts. L'hôte vu par
  *  le serveur Next n'est pas forcément celui tapé par le visiteur, et changer
@@ -56,6 +57,10 @@ export async function GET(request: NextRequest) {
 
   // Réinitialisation : on va choisir le mot de passe, pas remplir un profil.
   if (next === RESET || type === 'recovery') return vers(RESET);
+
+  // Parrainage : rattache ce compte à l'affilié dont il a suivi le lien.
+  // Idempotent en base, donc sans effet pour quelqu'un qui se reconnecte.
+  await attribuerParrainage(supabase);
 
   const { data: profile } = await supabase
     .from('profiles')
