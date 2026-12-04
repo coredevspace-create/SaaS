@@ -12,6 +12,7 @@ import { fournisseursActifs } from '@/lib/crm/tiktok';
 import type { ProspectRow, ProspectStatus } from '@/lib/supabase/types';
 import { fr, t } from '@/messages/fr';
 import { AddProspect } from './add-prospect';
+import { ImportLink } from './import-link';
 import { Filters } from './filters';
 import { StatusSelect } from './status-select';
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: fr.crm.title, robots: { index: false 
 
 const C = fr.crm;
 const dt = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-const STATUTS = new Set<string>(['nouveau', 'a_contacter', 'contacte', 'en_attente', 'interesse', 'accepte', 'refuse', 'sans_reponse']);
+const STATUTS = new Set<string>(['a_qualifier', 'nouveau', 'a_contacter', 'contacte', 'en_attente', 'interesse', 'accepte', 'refuse', 'sans_reponse']);
 
 /**
  * CRM de prospection. Réservé à l'administrateur : un non-admin reçoit un
@@ -62,14 +63,18 @@ export default async function ProspectionPage({
           <h1 className="text-2xl font-bold tracking-tight">{C.title}</h1>
           <p className="mt-1 text-sm text-muted">{C.lead}</p>
         </div>
-        <AddProspect providers={fournisseursActifs()} />
+        <div className="flex flex-wrap gap-2">
+          <ImportLink />
+          <AddProspect providers={fournisseursActifs()} />
+        </div>
       </div>
 
       {/* Les compteurs SONT les filtres rapides : taper « Intéressés » filtre
           la liste. Trois colonnes et des tuiles resserrées sur téléphone,
           sinon sept tuiles repoussent la liste hors de l'écran. */}
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-8">
         <StatTile dense label={C.stats.total} value={counts.total} href={lien(null)} active={!sp.statut || sp.statut === 'tous'} />
+        <StatTile dense label={C.stats.a_qualifier} value={counts.a_qualifier} href={lien('a_qualifier')} active={sp.statut === 'a_qualifier'} />
         <StatTile dense label={C.stats.a_contacter} value={counts.a_contacter} href={lien('a_contacter')} active={sp.statut === 'a_contacter'} />
         <StatTile dense label={C.stats.contacte} value={counts.contacte} href={lien('contacte')} active={sp.statut === 'contacte'} />
         <StatTile dense label={C.stats.interesse} value={counts.interesse} tone="accent" href={lien('interesse')} active={sp.statut === 'interesse'} />

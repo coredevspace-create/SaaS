@@ -93,11 +93,55 @@ cd apps/web && node tests/flows.mjs
   proxy. Mode aperçu, serveur sur :3100.
 - `tests/affiliation-shots.mjs` : les captures de ces écrans à 390 px, dans
   `tests/screens/`.
+- `tests/import-abonnements.mjs` : l'import du fichier d'export, de bout en
+  bout à 390 px — un `.zip` et un `.json` fabriqués sur place (données
+  inventées), un `.txt` refusé avec la marche à suivre, un export sans liste
+  d'abonnements, 500 pseudos, la sélection, la création, et la page
+  d'installation du bouton. Mode aperçu, serveur sur :3100.
+- `tests/bookmarklet.mjs` : le bouton du navigateur sur une **fausse page
+  TikTok**, servie sous l'origine `https://www.tiktok.com` par interception
+  réseau (c'est la seule façon de vérifier pour de bon la règle d'origine du
+  `postMessage`, des deux côtés). La page porte un fil de vidéos autour de la
+  fenêtre d'abonnements : le test exige que seuls les abonnements soient pris,
+  qu'aucune requête ne soit émise vers TikTok, et qu'un message venu d'une
+  autre origine soit ignoré.
 - `npm test` (dans `apps/web`) : les tests unitaires des modules purs —
   lecture d'un lien TikTok, extraction email/Instagram/liens de la bio,
-  chaîne de fournisseurs, lecture de la réponse du modèle de score. Ils
-  tournent avec `--conditions=react-server`, sans quoi `import 'server-only'`
-  refuse de se charger hors de Next.
+  chaîne de fournisseurs, lecture de la réponse du modèle de score,
+  normalisation des pseudos, lecture d'une archive ZIP et d'un export TikTok.
+  Ils tournent avec `--conditions=react-server`, sans quoi
+  `import 'server-only'` refuse de se charger hors de Next.
+
+## Importer mes abonnements TikTok
+
+Deux entrées dans `/admin/prospection`, un seul chemin de création.
+
+**Le fichier d'export** (premier remplissage). TikTok : Profil → ☰ →
+Paramètres et confidentialité → Compte → Télécharger tes données → Toutes les
+données, **format JSON**. L'écran accepte le `.zip` tel quel ou le `.json`
+seul, lit la liste « Following » (pseudo + date d'abonnement), et tolère les
+variations de noms de clés entre versions de l'export.
+
+**Le bouton du navigateur** (ajouts du quotidien) : `/admin/prospection/bouton`
+explique l'installation. Il lit le DOM **de la fenêtre d'abonnements
+seulement**, n'envoie aucune requête à TikTok, ne fait pas défiler la page, ne
+contient aucun jeton, et passe la liste par `postMessage` à un onglet du site.
+Son code est produit depuis l'origine du site et vit dans
+`lib/crm/bookmarklet.ts`, en clair.
+
+### Pourquoi le fichier est lu dans le navigateur
+
+Le cahier des charges demandait un traitement côté serveur. Un export TikTok
+complet pèse couramment plusieurs dizaines de Mo, pour une limite de ~4,5 Mo
+par requête sur Vercel : l'envoyer échouerait avant d'arriver. L'archive est
+donc ouverte dans l'onglet (`lib/crm/zip.ts`, `lib/crm/tiktok-export.ts`), et
+seuls les pseudos retenus partent au serveur. Le fichier n'est jamais déposé
+ni conservé, et **aucune décision n'est prise dans le navigateur** : ce qui
+existe déjà est lu en base, et la création passe par
+`upsert_prospects_from_handles()`. Les deux normaliseurs — TypeScript et SQL —
+sont tenus identiques par `supabase/tests/10_normalisation_jumelle.sh`, qui
+rejoue les 29 entrées de référence de `lib/crm/handles.cases.ts` des deux
+côtés.
 
 ## Variables d'environnement du CRM
 

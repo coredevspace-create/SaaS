@@ -50,6 +50,7 @@ export function Avatar({ src, name, size = 40 }: { src: string | null; name: str
 
 /** Couleur du statut : l'œil doit trier la colonne sans lire. */
 const TONS: Record<ProspectStatus, 'neutral' | 'accent' | 'teal' | 'gain' | 'warn'> = {
+  a_qualifier: 'neutral',
   nouveau: 'neutral',
   a_contacter: 'accent',
   contacte: 'teal',

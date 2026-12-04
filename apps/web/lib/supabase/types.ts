@@ -16,6 +16,7 @@ export type AffiliateStatus = 'pending' | 'active' | 'suspended' | 'rejected';
 export type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled';
 export type PayoutStatus = 'draft' | 'sent' | 'failed';
 export type ProspectStatus =
+  | 'a_qualifier'
   | 'nouveau'
   | 'a_contacter'
   | 'contacte'
@@ -280,6 +281,11 @@ export type ProspectRow = {
   scored_at: string | null;
   data_source: string | null;
   fetched_at: string | null;
+  /** Date d'abonnement, quand le fichier d'export TikTok la donne. */
+  followed_at: string | null;
+  /** Pseudo canonique, CALCULÉ par la base (colonne générée). L'index unique
+   *  porte dessus : c'est lui qui interdit les doublons. */
+  handle_normalized: string | null;
   status: ProspectStatus;
   contact_channel: ContactChannel | null;
   first_contact_at: string | null;
@@ -355,6 +361,12 @@ export type Database = {
       promote_prospect: { Args: { p_prospect: string; p_user?: string | null }; Returns: string | null };
       approve_matured_commissions: { Args: Record<string, never>; Returns: number };
       generate_affiliate_code: { Args: Record<string, never>; Returns: string };
+      /** Seule porte des créations en masse de prospects. Tient l'anti-doublon. */
+      upsert_prospects_from_handles: {
+        Args: { p_handles: string[]; p_source?: string; p_followed_at?: (string | null)[] | null; p_status?: string };
+        Returns: { created: string[]; existing: string[]; invalid: string[] };
+      };
+      normalize_tiktok_handle: { Args: { p_input: string }; Returns: string | null };
     };
     Enums: {
       plan_tier: PlanTier;

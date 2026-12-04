@@ -9,6 +9,9 @@ import type { ProspectStatus } from '@/lib/supabase/types';
  * serveur jusque dans le navigateur.
  */
 export const PROSPECT_STATUSES: ProspectStatus[] = [
+  // « À qualifier » arrive en tête : c'est l'état des fiches importées en
+  // masse, celles qui n'ont pas encore été regardées.
+  'a_qualifier',
   'nouveau',
   'a_contacter',
   'contacte',

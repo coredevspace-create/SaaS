@@ -175,6 +175,7 @@ export async function creerProspect(raw: unknown): Promise<Creation> {
 export type Resultat = { ok: true; fixture?: boolean; message?: string } | Echec;
 
 const STATUTS = [
+  'a_qualifier',
   'nouveau',
   'a_contacter',
   'contacte',

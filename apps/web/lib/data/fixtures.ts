@@ -256,6 +256,8 @@ const prospect = (p: Partial<ProspectRow> & Pick<ProspectRow, 'id' | 'tiktok_han
   scored_at: null,
   data_source: 'public-page',
   fetched_at: day(5),
+  followed_at: null,
+  handle_normalized: p.tiktok_handle.toLowerCase(),
   status: 'nouveau',
   contact_channel: null,
   first_contact_at: null,
@@ -380,6 +382,26 @@ export const FIXTURE_PROSPECTS: ProspectRow[] = [
     status: 'nouveau',
     data_source: 'manuel',
     created_at: day(1),
+  }),
+  // Deux fiches tout juste importées : pseudo seul, rien de récupéré encore.
+  // C'est l'état dans lequel l'import les laisse quand l'enrichissement n'a
+  // pas encore tourné — et ce que l'écran « à compléter » doit montrer.
+  prospect({
+    id: 'pr-anais',
+    tiktok_handle: 'anais.explique',
+    status: 'a_qualifier',
+    data_source: 'import abonnements',
+    fetched_at: null,
+    followed_at: day(120),
+    created_at: day(0),
+  }),
+  prospect({
+    id: 'pr-yanis',
+    tiktok_handle: 'yanis.3d',
+    status: 'a_qualifier',
+    data_source: 'bouton navigateur',
+    fetched_at: null,
+    created_at: day(0),
   }),
 ];
 
