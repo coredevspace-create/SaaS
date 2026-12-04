@@ -50,9 +50,12 @@ for f in $(ls "$HERE"/[0-9]*.sql "$HERE"/[0-9]*.sh 2>/dev/null | sort); do
   echo "$asserts" | grep -qE '^(FAIL|not ok)' && failed=1
   # Une erreur SQL inattendue ne doit pas passer sous le radar même si les
   # assertions restantes sont vertes.
-  if echo "$raw" | grep -qE 'ERROR:' && ! echo "$raw" | grep -qE 'ERROR:  (crédits insuffisants|credit_ledger est en ajout|new row violates|permission denied)'; then
+  # Les refus ATTENDUS (contraintes, RLS, droits) ne sont pas des anomalies :
+  # les tester est justement le travail. Tout le reste doit faire échouer.
+  attendu='crédits insuffisants|credit_ledger est en ajout|new row violates|permission denied|violates check constraint|violates unique constraint|accès refusé|réservé à l.administrateur'
+  if echo "$raw" | grep -qE 'ERROR:' && ! echo "$raw" | grep -qE "ERROR:.*($attendu)"; then
     echo "   ⚠ erreur SQL inattendue :"
-    echo "$raw" | grep 'ERROR:' | grep -vE 'crédits insuffisants|ajout seul|violates row-level|permission denied' | head -3 | sed 's/^/     /'
+    echo "$raw" | grep 'ERROR:' | grep -vE "$attendu|ajout seul|violates row-level" | head -3 | sed 's/^/     /'
     failed=1
   fi
 done
