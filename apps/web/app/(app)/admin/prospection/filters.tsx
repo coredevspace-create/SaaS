@@ -64,13 +64,13 @@ export function Filters({ niches, archived }: { niches: string[]; archived: bool
         </div>
       </div>
 
-      <div>
+      <div className="min-w-[9rem] flex-1 sm:flex-none">
         <label htmlFor="crm-statut" className="mb-1 block text-[12.5px] font-semibold text-muted">
           {C.filterStatus}
         </label>
         <Select
           id="crm-statut"
-          className="w-40"
+          className="w-full sm:w-40"
           value={params.get('statut') ?? 'tous'}
           onChange={(e) => aller((p) => (e.target.value === 'tous' ? p.delete('statut') : p.set('statut', e.target.value)))}
         >
@@ -84,13 +84,13 @@ export function Filters({ niches, archived }: { niches: string[]; archived: bool
       </div>
 
       {niches.length > 0 && (
-        <div>
+        <div className="min-w-[9rem] flex-1 sm:flex-none">
           <label htmlFor="crm-niche" className="mb-1 block text-[12.5px] font-semibold text-muted">
             {C.filterNiche}
           </label>
           <Select
             id="crm-niche"
-            className="w-40"
+            className="w-full sm:w-40"
             value={params.get('niche') ?? ''}
             onChange={(e) => aller((p) => (e.target.value ? p.set('niche', e.target.value) : p.delete('niche')))}
           >
@@ -104,13 +104,13 @@ export function Filters({ niches, archived }: { niches: string[]; archived: bool
         </div>
       )}
 
-      <div>
+      <div className="min-w-[9rem] flex-1 sm:flex-none">
         <label htmlFor="crm-tri" className="mb-1 block text-[12.5px] font-semibold text-muted">
           {C.sort}
         </label>
         <Select
           id="crm-tri"
-          className="w-40"
+          className="w-full sm:w-40"
           value={params.get('tri') ?? 'recent'}
           onChange={(e) => aller((p) => (e.target.value === 'recent' ? p.delete('tri') : p.set('tri', e.target.value)))}
         >

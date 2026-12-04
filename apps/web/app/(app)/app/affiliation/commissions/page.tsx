@@ -42,7 +42,7 @@ export default async function CommissionsPage() {
           <p className="rounded-2xl border border-line bg-raised/60 px-4 py-8 text-center text-sm text-muted">{A.noReferrals}</p>
         ) : (
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-[13.5px]">
+            <table className="w-full text-[13.5px] sm:min-w-[26rem]">
               <caption className="sr-only">{A.referrals}</caption>
               <thead>
                 <tr className="border-b border-line text-left text-[12px] text-muted">
@@ -75,14 +75,14 @@ export default async function CommissionsPage() {
           <p className="rounded-2xl border border-line bg-raised/60 px-4 py-8 text-center text-sm text-muted">{A.noPayouts}</p>
         ) : (
           <Card className="overflow-x-auto">
-            <table className="w-full min-w-[26rem] text-[13.5px]">
+            <table className="w-full text-[13.5px] sm:min-w-[26rem]">
               <caption className="sr-only">{A.payouts}</caption>
               <thead>
                 <tr className="border-b border-line text-left text-[12px] text-muted">
                   <th scope="col" className="px-4 py-2.5 font-medium">{A.cols.date}</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">{A.cols.amount}</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">{A.cols.method}</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">{A.cols.reference}</th>
+                  <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">{A.cols.reference}</th>
                 </tr>
               </thead>
               <tbody>
@@ -91,7 +91,7 @@ export default async function CommissionsPage() {
                     <td className="px-4 py-2.5 whitespace-nowrap text-muted">{dt.format(new Date(p.paid_at ?? p.created_at))}</td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{euros(p.amount_cents)}</td>
                     <td className="px-4 py-2.5">{p.method ?? '—'}</td>
-                    <td className="px-4 py-2.5 text-muted">{p.reference ?? '—'}</td>
+                    <td className="hidden px-4 py-2.5 text-muted sm:table-cell">{p.reference ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

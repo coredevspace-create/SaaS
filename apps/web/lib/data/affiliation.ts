@@ -1,4 +1,5 @@
 import 'server-only';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, isFixtureMode, isSupabaseConfigured } from '@/lib/supabase/env';
 import type {
@@ -56,9 +57,24 @@ export async function getAffiliateSettings(): Promise<AffiliateSettingsRow> {
   }
 }
 
+/**
+ * En mode aperçu SEULEMENT, un cookie permet de voir les trois états de
+ * l'écran (pas encore candidat, en attente, actif) sans base de données.
+ * C'est ce qui rend les captures et les tests de parcours possibles ; en
+ * production isFixtureMode() est faux et ce cookie n'est jamais lu.
+ */
+export const COOKIE_APERCU = 'sbloc_apercu_affilie';
+
+async function apercuAffilie(): Promise<AffiliateRow | null> {
+  const choix = (await cookies()).get(COOKIE_APERCU)?.value;
+  if (choix === 'aucun') return null;
+  if (choix === 'pending') return { ...FIXTURE_AFFILIATE, status: 'pending', approved_at: null };
+  return FIXTURE_AFFILIATE;
+}
+
 /** La fiche affilié de l'utilisateur courant, ou null s'il n'a pas candidaté. */
 export async function getAffiliate(): Promise<AffiliateRow | null> {
-  if (isFixtureMode()) return FIXTURE_AFFILIATE;
+  if (isFixtureMode()) return apercuAffilie();
   if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
   // La RLS limite déjà à sa propre ligne : pas besoin de filtrer sur user_id.

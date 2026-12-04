@@ -54,7 +54,7 @@ Règles :
 
 function fiche(p: TikTokProfile): string {
   const l = (k: string, v: unknown) => (v === null || v === undefined || v === '' ? null : `${k} : ${v}`);
-  return [
+  const lignes = [
     l('Pseudo', `@${p.handle}`),
     l('Nom affiché', p.displayName),
     l('Abonnés', p.followers?.toLocaleString('fr-FR')),
@@ -62,9 +62,11 @@ function fiche(p: TikTokProfile): string {
     l('Likes cumulés', p.likes?.toLocaleString('fr-FR')),
     l('Bio', p.bio),
     l('Liens', p.links.map((x) => x.label).join(', ')),
-  ]
-    .filter(Boolean)
-    .join('\n') || `Pseudo : @${p.handle}\n(aucune autre information récupérée)`;
+  ].filter(Boolean) as string[];
+  // Le pseudo est toujours là ; s'il est SEUL, on le dit au modèle au lieu de
+  // le laisser noter un profil sur son seul nom.
+  if (lignes.length <= 1) lignes.push('(aucune autre information récupérée)');
+  return lignes.join('\n');
 }
 
 /** Appel réel à l'API Anthropic. */

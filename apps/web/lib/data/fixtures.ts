@@ -194,8 +194,10 @@ export const FIXTURE_AFFILIATE_STATS: AffiliateStats = {
 const commission = (i: number, status: CommissionRow['status'], base: number, jours: number): CommissionRow => ({
   id: `com-${i}`,
   affiliate_id: AFF,
-  referral_id: `ref-${i}`,
-  user_id: `u-${i}`,
+  // Quatre filleuls seulement, qui repaient chaque mois : c'est ce que donne
+  // un abonnement, et aucune commission ne pointe ainsi vers un filleul absent.
+  referral_id: `ref-${((i - 1) % 4) + 1}`,
+  user_id: `u-${((i - 1) % 4) + 1}`,
   subscription_id: null,
   invoice_ref: `in_fixture_${i}`,
   base_cents: base,

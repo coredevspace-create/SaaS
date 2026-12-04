@@ -79,12 +79,6 @@ export function Score({ value }: { value: number | null }) {
   );
 }
 
-/** « 128,4 k », « 4,1 M » — lisible d'un coup d'œil dans un tableau. */
-export function compact(n: number | null): string {
-  if (n === null) return '—';
-  return new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-}
-
 /** Bouton « copier », rendu discret pour une cellule de tableau. */
 export function CopyInline({ text, label }: { text: string; label: string }) {
   const [fait, setFait] = useState(false);
@@ -92,7 +86,7 @@ export function CopyInline({ text, label }: { text: string; label: string }) {
     <button
       type="button"
       aria-label={label}
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-fg hover:bg-fg/5"
+      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-fg hover:bg-fg/5"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);

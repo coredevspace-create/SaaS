@@ -86,6 +86,53 @@ cd apps/web && node tests/flows.mjs
   FAUX_GOOGLE=1 node tests/connexion.mjs    # projet avec Google
   ```
 
+- `tests/affiliation.mjs` : le CRM et l'espace affiliation à 390 px, tactile —
+  liste, filtres rapides, ajout d'un créateur (lien refusé, doublon, saisie à
+  la main), fiche détaillée, candidature, tableau de bord, commissions, écran
+  d'administration, page publique, et les cookies de parrainage posés par le
+  proxy. Mode aperçu, serveur sur :3100.
+- `tests/affiliation-shots.mjs` : les captures de ces écrans à 390 px, dans
+  `tests/screens/`.
+- `npm test` (dans `apps/web`) : les tests unitaires des modules purs —
+  lecture d'un lien TikTok, extraction email/Instagram/liens de la bio,
+  chaîne de fournisseurs, lecture de la réponse du modèle de score. Ils
+  tournent avec `--conditions=react-server`, sans quoi `import 'server-only'`
+  refuse de se charger hors de Next.
+
+## Variables d'environnement du CRM
+
+Aucune n'est obligatoire : sans elles, la fiche se remplit à la main et le
+score n'est pas calculé. Rien n'est jamais inventé pour compenser.
+
+| Variable | Rôle | Sans elle |
+| --- | --- | --- |
+| `TIKTOK_PROVIDER` | `auto` (défaut), `apify`, `oembed`, `pagePublique`, ou `manuel` pour couper toute récupération automatique | `auto` |
+| `APIFY_TOKEN` | jeton Apify, fournisseur payant de secours | Apify n'est pas interrogé |
+| `APIFY_TIKTOK_ACTOR` | l'acteur Apify à appeler | valeur par défaut du module |
+| `TIKTOK_USER_AGENT` | identité annoncée aux serveurs de TikTok | `StoryblocCRM/1.0 (+https://storybloc.fr)` |
+| `ANTHROPIC_API_KEY` | score de pertinence par Claude | pas de score, l'interface le dit |
+| `STORYBLOC_CRM_MODEL` | modèle utilisé pour le score | `claude-sonnet-5-5` |
+
+Sources de données TikTok, par ordre d'essai et avec leurs limites :
+
+1. **oEmbed** (`tiktok.com/oembed`) — officiel, public, sans clé, mais ne
+   répond que pour une URL de **vidéo** et ne donne que le pseudo et le nom
+   affiché. Pas d'abonnés, pas de bio.
+2. **Page publique du profil** — TikTok y dépose lui-même un bloc JSON
+   (`__UNIVERSAL_DATA_FOR_REHYDRATION__`) destiné à son interface. On le lit
+   tel quel, avec une identité annoncée, sans cookie, sans déguisement en
+   navigateur et sans contournement de protection. C'est la source qui donne
+   abonnés, vidéos, likes, bio et liens. Elle peut cesser de répondre du jour
+   au lendemain : c'est une page, pas un contrat.
+3. **Apify** — fournisseur payant, contractuel, activé par `APIFY_TOKEN`.
+4. **Saisie manuelle** — toujours possible, jamais bloquée.
+
+Deux API officielles ont été écartées : la **Display API** demande le
+consentement du créateur lui-même (inutilisable pour de la prospection), et la
+**Research API** est réservée à la recherche académique. Les URL d'avatar
+servies par TikTok sont **signées et expirent** : l'interface retombe sur les
+initiales, par construction.
+
 ## Organisation
 
 | Dossier | Contenu |

@@ -330,13 +330,13 @@ export function emailDeBio(bio: string | null): string | null {
 
 /** Compte Instagram cité dans la bio ou dans le lien de profil. */
 export function instagramDeBio(bio: string | null, lien: string | null): string | null {
-  const dansLien = lien?.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i)?.[1];
-  if (dansLien) return dansLien;
+  // L'adresse complète est cherchée AVANT la mention en clair : une bio qui
+  // écrit « instagram.com/mina » contient le mot « instagram », et la règle
+  // de la mention y lirait « .com » comme pseudo.
+  const url = (lien ?? '').match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i)?.[1] ?? bio?.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i)?.[1];
+  if (url) return url;
   if (!bio) return null;
-  const explicite = bio.match(/(?:ig|insta(?:gram)?)\s*[:：-]?\s*@?([A-Za-z0-9._]{2,30})/i)?.[1];
-  if (explicite) return explicite;
-  const url = bio.match(/instagram\.com\/([A-Za-z0-9._]{1,30})/i)?.[1];
-  return url ?? null;
+  return bio.match(/(?:ig|insta(?:gram)?)\s*[:：-]?\s*@?([A-Za-z][A-Za-z0-9._]{1,29})/i)?.[1] ?? null;
 }
 
 /** Autres liens trouvés : celui du profil, et ceux écrits dans la bio. */

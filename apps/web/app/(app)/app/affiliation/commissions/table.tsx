@@ -27,8 +27,33 @@ export function CommissionTable({ rows, referrals }: { rows: CommissionRow[]; re
   // Numérotation stable : l'ordre d'arrivée des filleuls, pas celui du tableau.
   const numero = new Map([...referrals].sort((a, b) => a.signed_up_at.localeCompare(b.signed_up_at)).map((r, i) => [r.id, i + 1]));
 
+  const ligne = (c: CommissionRow) => ({
+    date: dt.format(new Date(c.created_at)),
+    client: t(A.anonymous, { n: numero.get(c.referral_id) ?? '?' }),
+  });
+
   return (
-    <Card className="overflow-x-auto">
+    <>
+      {/* Téléphone : la commission d'abord. Dans un tableau qui défile, la
+          colonne la plus importante est justement celle qui sort de l'écran. */}
+      <ul className="space-y-2.5 md:hidden">
+        {rows.map((c) => (
+          <li key={c.id}>
+            <Card className="flex items-start justify-between gap-3 p-3.5">
+              <div className="min-w-0">
+                <p className="text-lg font-bold tracking-tight tabular-nums">{euros(c.amount_cents)}</p>
+                <p className="mt-0.5 text-[12.5px] text-muted">
+                  {ligne(c).client} · {euros(c.base_cents)} × {pourcent(c.rate)}
+                </p>
+                <p className="text-[12.5px] text-subtle">{ligne(c).date}</p>
+              </div>
+              <Badge tone={TONS[c.status]}>{A.commissionStatuses[c.status]}</Badge>
+            </Card>
+          </li>
+        ))}
+      </ul>
+
+    <Card className="hidden overflow-x-auto md:block">
       <table className="w-full min-w-[32rem] text-[13.5px]">
         <caption className="sr-only">{A.commissions}</caption>
         <thead>
@@ -57,5 +82,6 @@ export function CommissionTable({ rows, referrals }: { rows: CommissionRow[]; re
         </tbody>
       </table>
     </Card>
+    </>
   );
 }

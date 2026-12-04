@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { StatTile } from '@/components/ui/stat-tile';
-import { Avatar, Score, StatusBadge, compact } from '@/components/crm/bits';
+import { Avatar, Score, StatusBadge } from '@/components/crm/bits';
+import { compact } from '@/lib/crm/format';
 import { listProspects, type ProspectFilters, type ProspectSort } from '@/lib/data/crm';
 import { getViewer } from '@/lib/data/viewer';
 import { fournisseursActifs } from '@/lib/crm/tiktok';
@@ -44,6 +45,16 @@ export default async function ProspectionPage({
   const { rows, counts, niches } = await listProspects(filtres);
   const filtreActif = Boolean(sp.q || sp.niche || (sp.statut && sp.statut !== 'tous'));
 
+  /** Le lien d'un filtre rapide : on garde la recherche et la niche en cours. */
+  const lien = (statut: ProspectStatus | null) => {
+    const p = new URLSearchParams();
+    if (sp.q) p.set('q', sp.q);
+    if (sp.niche) p.set('niche', sp.niche);
+    if (sp.tri) p.set('tri', sp.tri);
+    if (statut) p.set('statut', statut);
+    return `/admin/prospection${p.toString() ? `?${p}` : ''}`;
+  };
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -54,14 +65,17 @@ export default async function ProspectionPage({
         <AddProspect providers={fournisseursActifs()} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-        <StatTile label={C.stats.total} value={counts.total} />
-        <StatTile label={C.stats.a_contacter} value={counts.a_contacter} />
-        <StatTile label={C.stats.contacte} value={counts.contacte} />
-        <StatTile label={C.stats.interesse} value={counts.interesse} tone="accent" />
-        <StatTile label={C.stats.accepte} value={counts.accepte} tone="gain" />
-        <StatTile label={C.stats.refuse} value={counts.refuse} />
-        <StatTile label={C.stats.sans_reponse} value={counts.sans_reponse} />
+      {/* Les compteurs SONT les filtres rapides : taper « Intéressés » filtre
+          la liste. Trois colonnes et des tuiles resserrées sur téléphone,
+          sinon sept tuiles repoussent la liste hors de l'écran. */}
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
+        <StatTile dense label={C.stats.total} value={counts.total} href={lien(null)} active={!sp.statut || sp.statut === 'tous'} />
+        <StatTile dense label={C.stats.a_contacter} value={counts.a_contacter} href={lien('a_contacter')} active={sp.statut === 'a_contacter'} />
+        <StatTile dense label={C.stats.contacte} value={counts.contacte} href={lien('contacte')} active={sp.statut === 'contacte'} />
+        <StatTile dense label={C.stats.interesse} value={counts.interesse} tone="accent" href={lien('interesse')} active={sp.statut === 'interesse'} />
+        <StatTile dense label={C.stats.accepte} value={counts.accepte} tone="gain" href={lien('accepte')} active={sp.statut === 'accepte'} />
+        <StatTile dense label={C.stats.refuse} value={counts.refuse} href={lien('refuse')} active={sp.statut === 'refuse'} />
+        <StatTile dense label={C.stats.sans_reponse} value={counts.sans_reponse} href={lien('sans_reponse')} active={sp.statut === 'sans_reponse'} />
       </div>
 
       <Filters niches={niches} archived={filtres.archived ?? false} />

@@ -14,11 +14,18 @@ export function ShareLink({ link, code }: { link: string; code: string }) {
   return (
     <Card className="p-5">
       <h2 className="text-sm font-semibold">{A.link}</h2>
-      <div className="mt-2.5 flex flex-wrap items-center gap-3">
-        <code className="min-w-0 flex-1 rounded-xl border border-line bg-fg/5 px-3.5 py-2.5 text-[14px] font-semibold [overflow-wrap:anywhere] text-fg">
+      {/* Une seule ligne, coupée à droite : à 390 px, une URL repliée sur
+          trois lignes en gras occupe l'écran pour rien — elle se copie au
+          bouton, elle ne se recopie pas à la main. */}
+      <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+        <code
+          title={link}
+          className="min-w-0 flex-1 truncate rounded-xl border border-line bg-fg/5 px-3.5 py-2.5 text-[14px] font-semibold text-fg"
+        >
           {link}
         </code>
         <Button
+          className="w-full sm:w-auto"
           size="md"
           onClick={async () => {
             try {

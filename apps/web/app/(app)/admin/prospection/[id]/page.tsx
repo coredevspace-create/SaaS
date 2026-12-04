@@ -5,7 +5,8 @@ import { ArrowLeft, ExternalLink, Link2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { StatTile } from '@/components/ui/stat-tile';
-import { Avatar, CopyInline, Score, Valeur, compact } from '@/components/crm/bits';
+import { Avatar, CopyInline, Score, Valeur } from '@/components/crm/bits';
+import { compact } from '@/lib/crm/format';
 import { getProspect } from '@/lib/data/crm';
 import { getViewer } from '@/lib/data/viewer';
 import { notationConfiguree } from '@/lib/crm/score';
@@ -33,7 +34,9 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link href="/admin/prospection" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-fg">
+      {/* py-2 -my-2 : la zone tapable fait 36 px de haut sans décaler la mise
+          en page. Un lien de 20 px se rate au pouce. */}
+      <Link href="/admin/prospection" className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm font-medium text-muted hover:text-fg">
         <ArrowLeft aria-hidden className="size-4" /> {C.backToList}
       </Link>
 
@@ -141,13 +144,13 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
             <h2 className="text-sm font-semibold">{C.fields.contact}</h2>
             <dl className="mt-3 space-y-3 text-[13.5px]">
               <Ligne terme="TikTok">
-                <a href={p.tiktok_url ?? `https://www.tiktok.com/@${p.tiktok_handle}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-medium hover:underline">
+                <a href={p.tiktok_url ?? `https://www.tiktok.com/@${p.tiktok_handle}`} target="_blank" rel="noreferrer noopener" className="-my-2 inline-flex items-center gap-1 py-2 font-medium hover:underline">
                   {C.openTiktok} <ExternalLink aria-hidden className="size-3.5" />
                 </a>
               </Ligne>
               <Ligne terme={C.fields.instagram}>
                 {p.instagram ? (
-                  <a href={`https://www.instagram.com/${p.instagram}`} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 font-medium hover:underline">
+                  <a href={`https://www.instagram.com/${p.instagram}`} target="_blank" rel="noreferrer noopener" className="-my-2 inline-flex items-center gap-1 py-2 font-medium hover:underline">
                     @{p.instagram} <ExternalLink aria-hidden className="size-3.5" />
                   </a>
                 ) : (
@@ -157,7 +160,7 @@ export default async function ProspectPage({ params }: { params: Promise<{ id: s
               <Ligne terme={C.fields.email}>
                 {p.email ? (
                   <span className="flex flex-wrap items-center gap-1">
-                    <a href={`mailto:${p.email}`} className="font-medium break-all hover:underline">
+                    <a href={`mailto:${p.email}`} className="-my-2 inline-block py-2 font-medium break-all hover:underline">
                       {p.email}
                     </a>
                     <CopyInline text={p.email} label={`${C.copyEmail} — ${p.email}`} />
