@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowRight, Handshake, Users } from 'lucide-react';
+import { PageHeader } from '@/components/app/page-header';
 import { Card } from '@/components/ui/card';
 import { adminData } from '@/lib/data/admin';
 import { getViewer } from '@/lib/data/viewer';
@@ -59,11 +62,36 @@ export default async function AdminPage() {
   const data = await adminData();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{A.title}</h1>
-        <p className="mt-1 text-sm text-muted">{A.lead}</p>
-      </div>
+    <div className="space-y-10">
+      <PageHeader title={A.title} lead={A.lead} className="mb-0" />
+
+      {/* La barre latérale ne porte qu'une entrée « Admin » : c'est d'ici que
+          l'on entre dans les sections. Le tableau de bord complet (phase 6)
+          remplacera ces raccourcis par de vrais indicateurs. */}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {(
+          [
+            { href: '/admin/prospection', icon: Users, ...A.sections.prospection },
+            { href: '/admin/affiliation', icon: Handshake, ...A.sections.affiliation },
+          ] as const
+        ).map(({ href, icon: Icon, title, text }) => (
+          <li key={href}>
+            <Card interactive className="h-full">
+              <Link href={href} className="flex items-start gap-3 p-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    {title} <ArrowRight aria-hidden className="size-4 text-muted" />
+                  </span>
+                  <span className="mt-0.5 block text-[13.5px] leading-relaxed text-muted">{text}</span>
+                </span>
+              </Link>
+            </Card>
+          </li>
+        ))}
+      </ul>
       {!data ? (
         <p role="alert" className="rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
           {A.noKey}

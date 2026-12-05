@@ -36,8 +36,8 @@ const REGLAGES_PAR_DEFAUT: AffiliateSettingsRow = {
  *
  * Lus SANS cookie, par un appel direct à PostgREST : la table est en lecture
  * publique (politique `using (true)`), et passer par le client à cookies
- * rendrait dynamique la page publique /affiliation, qui n'a aucune raison de
- * l'être. Mise en cache 5 minutes, et invalidée tout de suite quand l'admin
+ * rendrait dynamique chacun des écrans qui les lit, alors qu'ils ne changent
+ * presque jamais. Mise en cache 5 minutes, et invalidée tout de suite quand l'admin
  * change le taux (revalidatePath dans son action).
  */
 export async function getAffiliateSettings(): Promise<AffiliateSettingsRow> {

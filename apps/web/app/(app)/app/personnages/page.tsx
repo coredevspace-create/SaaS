@@ -10,10 +10,6 @@ export const metadata: Metadata = { title: fr.characters.title };
 export default async function PersonnagesPage() {
   const [viewer, characters] = await Promise.all([getViewer(), listCharacters()]);
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{fr.characters.title}</h1>
-      <p className="mt-1 mb-6 text-sm text-muted">{fr.characters.lead}</p>
-      <CharacterManager characters={characters} limit={CHARACTER_LIMIT[viewer?.plan ?? 'free']} />
-    </div>
+    <CharacterManager characters={characters} limit={CHARACTER_LIMIT[viewer?.plan ?? 'free']} />
   );
 }

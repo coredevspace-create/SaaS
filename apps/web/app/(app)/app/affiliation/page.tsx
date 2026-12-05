@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowRight, Info } from 'lucide-react';
+import { PageHeader } from '@/components/app/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -70,14 +71,19 @@ export default async function AffiliationPage() {
   const taux = affiliate.rate ?? settings.default_rate;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{A.title}</h1>
-          <p className="mt-1 text-sm text-muted">{t(A.rate, { rate: pourcent(taux) })}</p>
-        </div>
-        <Badge tone="gain">{A.status.active}</Badge>
-      </div>
+    <div className="space-y-6">
+      {/* Le statut n'est pas une action : il reste dans le sous-titre, visible
+          aussi sur téléphone, là où l'emplacement « action » est masqué. */}
+      <PageHeader
+        title={A.title}
+        lead={
+          <span className="flex flex-wrap items-center gap-2">
+            {t(A.rate, { rate: pourcent(taux) })}
+            <Badge tone="gain">{A.status.active}</Badge>
+          </span>
+        }
+        className="mb-0"
+      />
 
       <ShareLink link={lien} code={affiliate.code} />
 
@@ -110,7 +116,7 @@ export default async function AffiliationPage() {
           </div>
           <Button asChild variant="secondary" size="sm">
             <Link href="/app/affiliation/commissions">
-              {A.commissions} <ArrowRight aria-hidden />
+              {A.seeAll} <ArrowRight aria-hidden />
             </Link>
           </Button>
         </div>

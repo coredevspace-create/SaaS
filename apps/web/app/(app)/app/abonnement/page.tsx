@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
-import { Coins } from 'lucide-react';
+import { Coins, Receipt } from 'lucide-react';
+import { EmptyState } from '@/components/app/empty-state';
+import { PageHeader } from '@/components/app/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { getSubscription, listLedger } from '@/lib/data/ledger';
@@ -25,10 +27,8 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
   const status = (sub?.status ?? 'none') as keyof typeof B.status;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{B.title}</h1>
-      </div>
+    <div className="space-y-10">
+      <PageHeader title={B.title} lead={B.lead} className="mb-0" />
 
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
         <Card className="p-6">
@@ -57,11 +57,11 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
       <PlanPicker current={plan?.id ?? null} canPay={canPay} highlight={offre} />
 
       <section aria-labelledby="history-title">
-        <h2 id="history-title" className="h3 mb-4">
+        <h2 id="history-title" className="mb-4 text-base font-semibold">
           {B.history}
         </h2>
         {ledger.length === 0 ? (
-          <p className="text-sm text-muted">{B.historyEmpty}</p>
+          <EmptyState icon={Receipt} title={B.historyEmptyTitle} text={B.historyEmpty} className="py-10" />
         ) : (
           <Card className="overflow-x-auto">
             <table className="w-full min-w-[30rem] text-sm">

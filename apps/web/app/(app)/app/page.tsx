@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { PageHeader } from '@/components/app/page-header';
 import { ProjectGrid } from '@/components/app/project-grid';
 import { Button } from '@/components/ui/button';
 import { listProjects } from '@/lib/data/projects';
@@ -16,21 +17,23 @@ export default async function Dashboard() {
   // de l'adresse email (voir realName() dans lib/data/viewer.ts).
   const prenom = viewer ? firstName(viewer) : null;
   return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {prenom ? t(d.hello, { name: prenom }) : d.helloNoName}
-          </h1>
-          <p className="mt-1 text-sm text-muted">{d.lead}</p>
-        </div>
-        <Button asChild size="md" className="hidden sm:inline-flex">
-          <Link href="/app/nouvelle">
-            <Plus aria-hidden /> {d.create}
-          </Link>
-        </Button>
-      </div>
+    <>
+      <PageHeader
+        title={prenom ? t(d.hello, { name: prenom }) : d.helloNoName}
+        lead={d.lead}
+        hideActionOnMobile
+        action={
+          // Liste vide : le seul bouton orange est celui de l'état vide.
+          projects.length > 0 ? (
+            <Button asChild size="md">
+              <Link href="/app/nouvelle">
+                <Plus aria-hidden /> {d.create}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
       <ProjectGrid projects={projects} />
-    </div>
+    </>
   );
 }

@@ -22,6 +22,7 @@ import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import type { Scene } from '@/lib/data/projects';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -284,6 +285,7 @@ export function StoryboardEditor(p: EditorProps) {
   const [voiceStale, setVoiceStale] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [saving, startSave] = useTransition();
+  const toast = useToast();
   const [busy, setBusy] = useState<null | 'scene' | 'voice' | 'render'>(null);
 
   const scene = scenes[selected]!;
@@ -315,7 +317,10 @@ export function StoryboardEditor(p: EditorProps) {
       const res = await saveStoryboard({ projectId: p.projectId, scenes: scenes.map((s) => ({ id: s.id, spec: s.spec })) });
       if (res.ok) {
         setDirty(false);
-        setNotice({ tone: 'ok', text: res.fixture ? fr.preview.notSaved : S.saved });
+        setNotice(null);
+        // Accusé de réception : il part tout seul. Une erreur, elle, reste
+        // affichée dans la barre d'actions jusqu'à ce qu'on la traite.
+        toast(res.fixture ? fr.preview.notSaved : S.saved, res.fixture ? 'warn' : 'ok');
         router.refresh();
       } else setNotice({ tone: 'error', text: t(S.saveError, { reason: res.message }) });
     });
@@ -402,7 +407,7 @@ export function StoryboardEditor(p: EditorProps) {
       </p>
 
       {/* Barre d'actions */}
-      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 backdrop-blur md:bottom-0 md:left-20">
+      <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 backdrop-blur md:bottom-0 md:left-60">
         {(notice || voiceStale) && (
           <p
             className={cn(

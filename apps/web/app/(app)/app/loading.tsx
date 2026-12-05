@@ -1,13 +1,12 @@
+import { HeaderSkeleton, PageSkeleton } from '@/components/app/page-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-7xl" aria-busy="true" aria-live="polite">
-      <span className="sr-only">Chargement…</span>
-      <Skeleton className="h-9 w-72" />
-      <Skeleton className="mt-2 h-4 w-56" />
-      <Skeleton className="mt-6 h-10 w-full max-w-md rounded-full" />
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <PageSkeleton>
+      <HeaderSkeleton />
+      <Skeleton className="h-10 w-full max-w-md rounded-full" />
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i}>
             <Skeleton className="aspect-[9/16] rounded-2xl" />
@@ -16,6 +15,6 @@ export default function Loading() {
           </div>
         ))}
       </div>
-    </div>
+    </PageSkeleton>
   );
 }

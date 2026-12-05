@@ -294,23 +294,6 @@ const plusPetiteCible = (p, sel) =>
 }
 
 /* ================================================================== */
-/*  Page publique du programme                                         */
-/* ================================================================== */
-{
-  const p = await phone();
-  const res = await p.goto(base + '/affiliation');
-  check(res?.status() === 200, 'Page publique : répond');
-  check((await debordement(p)) <= 0, `Page publique : aucun débordement (${await debordement(p)}px)`);
-  check(await p.isVisible('text=25 %'), 'Page publique : le taux affiché vient des réglages');
-  // Sélecteurs ancrés sur les titres : un « text= » large attrape d'abord un
-  // lien de pied de page replié, de taille nulle, et isVisible() le prend.
-  check(await p.isVisible('h2:has-text("Comment ça marche")'), 'Page publique : les étapes');
-  check(await p.isVisible('h2:has-text("Questions fréquentes")'), 'Page publique : la FAQ');
-  check(p.erreurs.length === 0, `Page publique : aucune erreur console (${p.erreurs[0] ?? ''})`);
-  await p.context().close();
-}
-
-/* ================================================================== */
 /*  Attribution : le cookie posé par le proxy                          */
 /* ================================================================== */
 {

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageHeader } from '@/components/app/page-header';
 import { getRenderTimeRatios, listCharacters } from '@/lib/data/projects';
 import { getViewer } from '@/lib/data/viewer';
 import { readRenderConfig } from '@storybloc/shared';
@@ -14,10 +15,9 @@ export default async function NouvellePage({ searchParams }: { searchParams: Pro
   // hypothèse d'architecture écrite dans l'écran.
   const renderConfig = readRenderConfig();
   return (
-    <div className="mx-auto max-w-6xl">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{fr.create.title}</h1>
-      <p className="mt-1 mb-8 max-w-2xl text-sm text-muted">{fr.create.lead}</p>
+    <>
+      <PageHeader title={fr.create.title} lead={fr.create.lead} />
       <NewVideoForm balance={viewer?.balance ?? 0} plan={viewer?.plan ?? 'free'} characters={characters} defaultIdea={idee?.slice(0, 600) ?? ''} ratios={ratios} renderConfig={renderConfig} />
-    </div>
+    </>
   );
 }

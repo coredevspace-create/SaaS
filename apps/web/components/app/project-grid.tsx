@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { Clapperboard, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pills } from '@/components/ui/pills';
+import { EmptyState } from './empty-state';
 import { IN_PROGRESS } from '@/lib/status';
 import { fr, t } from '@/messages/fr';
 import type { ProjectCard } from '@/lib/data/projects';
@@ -67,18 +68,18 @@ export function ProjectGrid({ projects }: { projects: ProjectCard[] }) {
 
   if (projects.length === 0) {
     return (
-      <div className="mx-auto mt-10 flex max-w-md flex-col items-center rounded-2xl border border-dashed border-line-strong px-6 py-14 text-center">
-        <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
-          <Clapperboard aria-hidden className="size-7" />
-        </span>
-        <h2 className="h3 mt-5">{d.emptyTitle}</h2>
-        <p className="mt-2 text-sm text-muted">{d.emptyText}</p>
-        <Button asChild className="mt-6" size="md">
-          <Link href="/app/nouvelle">
-            <Plus aria-hidden /> {d.create}
-          </Link>
-        </Button>
-      </div>
+      <EmptyState
+        icon={Clapperboard}
+        title={d.emptyTitle}
+        text={d.emptyText}
+        action={
+          <Button asChild size="md">
+            <Link href="/app/nouvelle">
+              <Plus aria-hidden /> {d.create}
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 
@@ -94,7 +95,12 @@ export function ProjectGrid({ projects }: { projects: ProjectCard[] }) {
         options={(Object.keys(d.filters) as Filter[]).map((f) => ({ value: f, label: d.filters[f], hint: String(counts(f)) }))}
       />
       {shown.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-muted">{d.emptyFilter}</p>
+        <div className="mt-6 rounded-2xl border border-dashed border-line-strong/60 px-6 py-12 text-center">
+          <p className="text-sm text-muted">{d.emptyFilter}</p>
+          <Button variant="secondary" size="sm" className="mt-4" onClick={() => setFilter('all')}>
+            {d.filters.all}
+          </Button>
+        </div>
       ) : (
         <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((c) => (

@@ -23,6 +23,27 @@ STORYBLOC_FIXTURES=1 pnpm --filter @storybloc/web dev
 `STORYBLOC_FIXTURES_EMPTY=1` en plus affiche les états vides. Le mode aperçu ne
 s'active jamais quand `NEXT_PUBLIC_SUPABASE_URL` est renseignée.
 
+## La coquille de l'application
+
+Les écrans connectés partagent une seule coquille, dans `app/(app)/layout.tsx` :
+barre latérale fixe de 15 rem sur ordinateur (logo, navigation icône +
+libellé, solde et compte en bas), barre d'onglets en bas sur téléphone, et un
+contenu centré à 72 rem au plus. Les trois briques communes :
+
+- `components/app/page-header.tsx` — titre, sous-titre et AU PLUS une action.
+  L'action reste visible sur téléphone, sauf `hideActionOnMobile` quand la
+  barre d'onglets du bas la porte déjà.
+- `components/app/empty-state.tsx` — chaque écran a un état vide qui dit quoi
+  faire et porte le bouton qui le fait. C'est alors le seul bouton orange de
+  l'écran.
+- `components/ui/toast.tsx` — accusés de réception (« Enregistré »), qui
+  partent seuls. Jamais une confirmation, jamais une erreur bloquante : une
+  erreur reste affichée à l'endroit de l'action.
+
+L'entrée « Affiliation » n'apparaît que pour un affilié déjà accepté, et
+« Admin » que pour l'administrateur. Il n'y a plus de page publique
+`/affiliation` : le recrutement passe par la prospection.
+
 ## Vérifier
 
 ```bash
@@ -51,9 +72,10 @@ cd apps/web && node tests/screens.mjs http://localhost:3100 / /app /app/nouvelle
 cd apps/web && node tests/flows.mjs
 ```
 
-- `tests/screens.mjs` : chaque page à 375 et 1440 px, clair et sombre ; signale
-  débordements horizontaux, erreurs console et réponses ≥ 400. `SEG=1` découpe
-  les pages longues en tranches lisibles.
+- `tests/screens.mjs` : chaque page à 390 et 1440 px — un seul thème par
+  univers, l'app en blanc et la landing en noir ; signale débordements
+  horizontaux, erreurs console et réponses ≥ 400. `SEG=1` découpe les pages
+  longues en tranches lisibles.
 - `tests/flows.mjs` : 27 parcours (onboarding, éditeur au clavier, coût en
   direct, 501 affichés tels quels, contrats d'API).
 - `tests/deconnexion.mjs` : non-régression du bug « Se déconnecter ne fait
@@ -89,8 +111,8 @@ cd apps/web && node tests/flows.mjs
 - `tests/affiliation.mjs` : le CRM et l'espace affiliation à 390 px, tactile —
   liste, filtres rapides, ajout d'un créateur (lien refusé, doublon, saisie à
   la main), fiche détaillée, candidature, tableau de bord, commissions, écran
-  d'administration, page publique, et les cookies de parrainage posés par le
-  proxy. Mode aperçu, serveur sur :3100.
+  d'administration, et les cookies de parrainage posés par le proxy. Mode
+  aperçu, serveur sur :3100.
 - `tests/affiliation-shots.mjs` : les captures de ces écrans à 390 px, dans
   `tests/screens/`.
 - `tests/import-abonnements.mjs` : l'import du fichier d'export, de bout en

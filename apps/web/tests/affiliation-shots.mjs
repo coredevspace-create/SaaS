@@ -72,8 +72,7 @@ await shot('affilie-attente-390', '/app/affiliation', { affilie: 'pending' });
 await shot('affilie-tableau-390', '/app/affiliation');
 await shot('affilie-commissions-390', '/app/affiliation/commissions');
 
-// Administration et page publique
+// Administration
 await shot('admin-affiliation-390', '/admin/affiliation');
-await shot('public-affiliation-390', '/affiliation');
 
 await b.close();

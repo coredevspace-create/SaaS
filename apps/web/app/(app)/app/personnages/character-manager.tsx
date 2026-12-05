@@ -9,11 +9,14 @@ import type { z } from 'zod';
 import { Glasses, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { HAIRSTYLES, characterStyleSchema, type CharacterStyle } from '@storybloc/shared';
 import { CharacterPreview } from '@/components/app/character-preview';
+import { EmptyState } from '@/components/app/empty-state';
+import { PageHeader } from '@/components/app/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FieldError, Input, Label } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
+import { useToast } from '@/components/ui/toast';
 import type { CharacterRow } from '@/lib/supabase/types';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -57,7 +60,7 @@ function Swatches({ legend, value, onChange, palette }: { legend: string; value:
   );
 }
 
-function CharacterForm({ initial, id, onDone }: { initial: CharacterStyle; id: string | null; onDone: (msg?: string) => void }) {
+function CharacterForm({ initial, id, onDone }: { initial: CharacterStyle; id: string | null; onDone: (enregistre: boolean, fixture?: boolean) => void }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // Entrée et sortie diffèrent : `glasses` a une valeur par défaut dans le schéma.
@@ -74,7 +77,7 @@ function CharacterForm({ initial, id, onDone }: { initial: CharacterStyle; id: s
       onSubmit={handleSubmit((values) =>
         start(async () => {
           const res = await saveCharacter({ id, style: values });
-          if (res.ok) onDone(res.fixture ? fr.preview.notSaved : undefined);
+          if (res.ok) onDone(true, res.fixture);
           else setError(res.message);
         }),
       )}
@@ -107,7 +110,7 @@ function CharacterForm({ initial, id, onDone }: { initial: CharacterStyle; id: s
         </label>
         {error && <FieldError>{error}</FieldError>}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" size="md" onClick={() => onDone()}>
+          <Button type="button" variant="secondary" size="md" onClick={() => onDone(false)}>
             {C.cancel}
           </Button>
           <Button type="submit" size="md" disabled={pending}>
@@ -124,46 +127,69 @@ const NEW: CharacterStyle = { name: '', skin: '#e8b89b', hair: 'short', hairColo
 export function CharacterManager({ characters, limit }: { characters: CharacterRow[]; limit: number }) {
   const router = useRouter();
   const [editing, setEditing] = useState<{ id: string | null; style: CharacterStyle } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const toast = useToast();
   const full = characters.length >= limit;
 
-  const close = (msg?: string) => {
+  // La boîte se referme : l'accusé de réception passe par un toast, pas par un
+  // bandeau qui resterait sur un écran dont on a déjà changé.
+  const close = (enregistre: boolean, fixture?: boolean) => {
     setEditing(null);
-    if (msg) setNotice(msg);
+    if (enregistre) toast(fixture ? fr.preview.notSaved : C.saved, fixture ? 'warn' : 'ok');
     router.refresh();
   };
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          {Number.isFinite(limit) && (full ? t(C.limitReached, { n: limit }) : t(C.limit, { n: limit }))}{' '}
+      {/* L'en-tête est rendu ici, et non dans la page : son action ouvre la
+          boîte d'édition, qui est un état de ce composant.
+          Un seul bouton principal par écran — quand la liste est vide, c'est
+          celui de l'état vide, et l'en-tête n'en porte pas. */}
+      <PageHeader
+        title={C.title}
+        lead={C.lead}
+        action={
+          characters.length > 0 ? (
+            <Button size="md" disabled={full} onClick={() => setEditing({ id: null, style: NEW })}>
+              <Plus aria-hidden /> {C.create}
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {/* Le plafond de personnages n'existe que sur les offres qui en ont un :
+          sur Créateur et Pro, la ligne n'a rien à dire et n'apparaît pas. */}
+      {Number.isFinite(limit) && (
+        <p className="mb-6 text-sm text-muted">
+          {full ? t(C.limitReached, { n: limit }) : t(C.limit, { n: limit })}{' '}
           {full && (
             <Link href="/app/abonnement" className="font-semibold text-fg underline-offset-2 hover:underline">
               {C.upgrade}
             </Link>
           )}
         </p>
-        <Button size="md" disabled={full} onClick={() => setEditing({ id: null, style: NEW })}>
-          <Plus aria-hidden /> {C.create}
-        </Button>
-      </div>
+      )}
 
-      {notice && (
-        <p role="status" className="mb-4 rounded-xl border border-teal/30 bg-teal-soft px-3.5 py-2.5 text-sm text-teal">
-          {notice}
+      {/* Une suppression refusée reste affichée : c'est une erreur, pas un
+          accusé de réception. */}
+      {erreur && (
+        <p role="alert" className="mb-4 rounded-xl border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-sm text-warn">
+          {erreur}
         </p>
       )}
 
       {characters.length === 0 ? (
-        <div className="mx-auto mt-6 flex max-w-md flex-col items-center rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
-          <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-teal-soft text-teal">
-            <Users aria-hidden className="size-7" />
-          </span>
-          <h2 className="h3 mt-5">{C.emptyTitle}</h2>
-          <p className="mt-2 text-sm text-muted">{C.emptyText}</p>
-        </div>
+        <EmptyState
+          icon={Users}
+          title={C.emptyTitle}
+          text={C.emptyText}
+          action={
+            <Button size="md" disabled={full} onClick={() => setEditing({ id: null, style: NEW })}>
+              <Plus aria-hidden /> {C.create}
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {characters.map((ch) => {
@@ -191,7 +217,10 @@ export function CharacterManager({ characters, limit }: { characters: CharacterR
                         if (!window.confirm(t(C.deleteConfirm, { name: ch.name }))) return;
                         start(async () => {
                           const res = await deleteCharacter(ch.id);
-                          setNotice(res.ok ? (res.fixture ? fr.preview.notSaved : null) : res.message);
+                          if (res.ok) {
+                            setErreur(null);
+                            toast(res.fixture ? fr.preview.notSaved : C.deleted, res.fixture ? 'warn' : 'ok');
+                          } else setErreur(res.message);
                           router.refresh();
                         });
                       }}
