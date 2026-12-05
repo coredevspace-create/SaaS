@@ -8,13 +8,13 @@ export function PhoneMockup({ className, children }: { className?: string; child
   return (
     <div
       className={cn(
-        'relative mx-auto w-full max-w-[18rem] rounded-[2.6rem] border border-line-strong bg-fg p-2.5 dark:bg-surface',
+        'relative mx-auto w-full max-w-[18rem] rounded-[2.6rem] border border-line-strong bg-fg p-2.5',
         className,
       )}
     >
       <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] bg-surface">
         {children}
-        <div aria-hidden className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-fg dark:bg-black" />
+        <div aria-hidden className="absolute top-2.5 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-fg" />
       </div>
     </div>
   );

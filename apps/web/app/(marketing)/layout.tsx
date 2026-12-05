@@ -1,5 +1,10 @@
+import type { Viewport } from 'next';
 import { MarketingFooter } from '@/components/marketing/footer';
 import { MarketingHeader } from '@/components/marketing/header';
+
+/* Ces pages sont noires : la barre du navigateur doit l'être aussi, sinon le
+   téléphone affiche un bandeau blanc au-dessus d'un écran noir. */
+export const viewport: Viewport = { themeColor: '#0a0a0a' };
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (

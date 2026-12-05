@@ -6,7 +6,6 @@ import { DropdownMenu } from 'radix-ui';
 import { Coins, LogOut } from 'lucide-react';
 import { ADMIN_ITEMS } from '@/components/app/nav';
 import { Logo } from '@/components/logo';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { LOW_CREDITS } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -55,7 +54,6 @@ export function TopBar({ name, email, balance, isAdmin }: { name: string | null;
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <CreditBadge balance={balance} />
-          <ThemeToggle />
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
               aria-label={`${initials(etiquette)}, ${fr.app.account.toLowerCase()}`}

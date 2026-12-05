@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { StartProvider } from '@/lib/start/store';
 
 export const metadata: Metadata = {
@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   // il n'a de sens qu'avec le contexte de la landing.
   robots: { index: false, follow: false },
 };
+
+/* Ces pages sont noires : la barre du navigateur doit l'être aussi, sinon le
+   téléphone affiche un bandeau blanc au-dessus d'un écran noir. */
+export const viewport: Viewport = { themeColor: '#0a0a0a' };
 
 export default function StartLayout({ children }: { children: React.ReactNode }) {
   return (

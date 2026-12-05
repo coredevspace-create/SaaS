@@ -1,99 +1,86 @@
 @import 'tailwindcss';
 
-/* Le thème sombre suit l'attribut posé sur <html>, pas la préférence système :
-   le choix est fait par l'utilisateur (toggle dans l'app) et mémorisé. */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
-
 /* ---------------------------------------------------------------------------
-   Tokens. Les couleurs pleines sont des triplets RGB : `rgb(var(--fg) / 5%)`
-   et donc `bg-fg/5` fonctionnent. Les bordures, qui portent déjà une
-   transparence, sont des couleurs complètes.
+   DEUX UNIVERS, AUCUNE BASCULE.
+
+   · Le SaaS (connexion, bienvenue, l'app, /admin) est BLANC, et seulement
+     blanc. Il n'y a plus de bouton lune, plus de `data-theme`, plus de
+     `prefers-color-scheme` : un seul thème, défini ici sur :root.
+   · La landing, /start et le paywall restent noirs, par `.theme-cinema`
+     appliqué sur un conteneur (plus bas). Même logo, même orange, même
+     typographie des deux côtés : le passage de l'un à l'autre doit paraître
+     voulu, pas accidentel.
+
+   Les couleurs pleines sont des triplets RGB : `rgb(var(--fg) / 5%)` et donc
+   `bg-fg/5` fonctionnent. Les bordures, qui portent déjà une transparence,
+   sont des couleurs complètes.
    ------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --bg: 255 255 255;
-  --surface: 246 247 249;
-  --raised: 255 255 255;
-  --fg: 22 24 35;
-  --muted: 100 106 121;
-  --subtle: 95 96 104;
-  --line: rgb(236 238 242);
-  --line-strong: rgb(22 24 35 / 0.2);
-  /* ACCENT ORANGE, thème clair. Contrastes calculés (WCAG 2.1, seuil AA 4,5) :
-     l'orange de remplissage est trop clair pour porter du texte sur blanc
-     (#ff6b1a n'y est qu'à 2,85:1), d'où deux valeurs distinctes — une pour
-     remplir, une pour écrire. */
-  --accent: 255 107 26;       /* #ff6b1a — remplissages, identique au sombre */
-  --on-accent: 26 10 0;       /* #1a0a00 sur #ff6b1a : 6,78:1 */
-  --accent-ink: 194 65 12;    /* #c2410c — 5,18:1 sur blanc, 4,83:1 sur la surface */
-  --accent-soft: 255 244 236; /* #fff4ec — #c2410c dessus : 4,78:1 */
 
-  /* Ex-turquoise. En clair, l'ambre vif (#ffb020) tombe à 1,83:1 sur blanc :
-     c'est un ambre sombre qui porte le rôle. Distinct de --accent-ink
+  /* Surfaces. Le gris très clair sert aux sections alternées et aux champs ;
+     `raised` est le blanc des cartes posées sur ce gris. */
+  --bg: 255 255 255;          /* #ffffff */
+  --surface: 247 247 248;     /* #f7f7f8 */
+  --raised: 255 255 255;      /* #ffffff */
+
+  /* Texte. Contrastes calculés (WCAG 2.1) sur le blanc, sur la surface grise
+     et sur le fond teinté #fff4ec, dans cet ordre. */
+  --fg: 17 17 20;             /* #111114 — 18,85 / 17,61 / 17,42 */
+  --muted: 91 95 107;         /* #5b5f6b — 6,38 / 5,95 / 5,89 */
+  --subtle: 107 114 128;      /* #6b7280 — 4,83 / 4,52 / 4,47 (seuil AA 4,5) */
+
+  /* Bordures. `line` est le trait de séparation, décoratif : il n'a pas de
+     seuil à tenir. `line-strong` entoure des éléments qu'il faut pouvoir
+     DISTINGUER (champs, boutons secondaires) : 3,24 sur le blanc et 3,03 sur
+     la surface, soit le seuil de 3:1 de la règle 1.4.11. */
+  --line: rgb(232 232 236);   /* #e8e8ec */
+  --line-strong: rgb(142 142 153);  /* #8e8e99 */
+
+  /* ACCENT ORANGE, réglé pour le blanc. Deux valeurs distinctes, et c'est la
+     raison d'être de ces tokens : l'orange de remplissage #ff6b1a n'est qu'à
+     2,85:1 sur blanc — il remplit, il n'écrit pas. */
+  --accent: 255 107 26;       /* #ff6b1a — remplissages, identique à la landing */
+  --on-accent: 26 10 0;       /* #1a0a00 sur #ff6b1a : 6,78 */
+  --accent-ink: 194 65 12;    /* #c2410c — 5,18 / 4,84 / 4,78 : liens, eyebrows */
+  --accent-soft: 255 244 236; /* #fff4ec — badges, onglet actif */
+
+  /* Titres en italique dégradé. L'ambre clair de la landing (#ffb020, 1,83:1
+     sur blanc) y serait illisible : le dégradé passe à deux oranges foncés.
+     #ea580c est à 3,56:1 sur blanc — sous le seuil du texte courant, AU-DESSUS
+     du seuil 3:1 du GRAND texte, et c'est son seul emploi : les fins de titre
+     .h1 et .h2, en gras, de 30 px à 4,5 rem. Ne pas s'en servir ailleurs. */
+  --grad-from: 234 88 12;     /* #ea580c */
+  --grad-to: 194 65 12;       /* #c2410c — 5,18 sur blanc */
+
+  /* Ambre sombre : eyebrows et accents secondaires. Distinct de --accent-ink
      (rouge-orangé) à l'œil comme au calcul. */
-  --teal: 161 98 7;           /* #a16207 — 4,92:1 sur blanc, 4,59:1 sur la surface */
-  --teal-soft: 254 250 232;   /* #fefae8 — ambre dessus : 4,70:1 */
-  --gain: 14 122 67;
+  --teal: 161 98 7;           /* #a16207 — 4,92 / 4,60 / 4,55 */
+  --teal-soft: 254 250 232;   /* #fefae8 */
+  --gain: 14 122 67;          /* #0e7a43 — 5,41 / 5,05 */
   --gain-soft: 228 246 236;
-  --warn: 180 83 9;
+  --warn: 180 83 9;           /* #b45309 — 5,02 / 4,69 */
   --warn-soft: 254 243 199;
   --accent-shadow: 0 6px 18px -8px rgb(255 107 26 / 0.6);
 
-  /* Dégradé de marque : logo, avatar, onglet actif, barres de progression.
-     Mêmes deux teintes dans les deux thèmes — un dégradé ne porte pas de
-     texte, il n'a donc pas de seuil de contraste à tenir ; ce qui est écrit
-     dessus utilise --on-accent. */
+  /* Dégradé de marque : logo, avatar, barres de progression. Mêmes deux
+     teintes des deux côtés — un dégradé ne porte pas de texte, il n'a donc pas
+     de seuil à tenir ; ce qui est écrit dessus utilise --on-accent. */
   --brand-from: 255 176 32;   /* #ffb020 ambre */
   --brand-to: 255 107 26;     /* #ff6b1a orange */
 }
 
-[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: 0 0 0;
-  --surface: 17 17 20;
-  --raised: 10 10 11;
-  --fg: 255 255 255;
-  --muted: 138 139 145;
-  --subtle: 128 129 136;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
-  /* Mêmes valeurs que le thème cinéma de la landing : une seule identité
-     orange, que l'on soit déconnecté ou dans l'app. Contrastes sur le noir
-     de l'app (#000) et sa surface (#111114) : #ff8a47 = 8,98:1 et 8,06:1,
-     #ffb020 = 11,48:1 et 10,31:1. */
-  --accent: 255 107 26;
-  --accent-ink: 255 138 71;
-  --accent-soft: 42 18 6;     /* #ff8a47 dessus : 7,56:1 */
-  --on-accent: 26 10 0;
-  --teal: 255 176 32;
-  --teal-soft: 48 28 4;       /* ambre dessus : 8,88:1 */
-  --gain: 74 222 128;
-  --gain-soft: 9 42 24;
-  --warn: 251 191 36;
-  --warn-soft: 51 36 6;
-  --accent-shadow: 0 6px 22px -8px rgb(255 107 26 / 0.7);
-}
-
 /* ---------------------------------------------------------------------------
    Thème « cinéma » — landing, parcours /start et paywall.
-   Thème SCOPÉ, pas une préférence : ces pages sont sombres en permanence et
-   n'offrent aucune bascule. L'app connectée garde la sienne. On applique
-   `.theme-cinema` sur un conteneur plutôt que data-theme sur <html>, pour que
-   les deux thèmes puissent coexister sans se marcher dessus.
+   Thème SCOPÉ, pas une préférence : ces pages sont noires en permanence et
+   n'offrent aucune bascule, comme l'app est blanche en permanence. On applique
+   `.theme-cinema` sur un conteneur plutôt que sur <html>, pour que les deux
+   univers puissent coexister sans se marcher dessus.
 
    CONTRASTES VÉRIFIÉS AU CALCUL (WCAG 2.1, seuil AA 4.5 pour le texte normal).
    Un seul écart subsiste depuis le passage à l'orange (--subtle, noté plus
    bas) ; les deux autres portaient sur le cramoisi et n'ont plus lieu d'être.
    ------------------------------------------------------------------------- */
-.theme-cinema .text-gradient-live {
-  /* Orange → ambre. Les deux teintes passent AA sur les trois fonds du thème :
-     #ff6b1a = 6,95:1 / 6,47:1 / 5,78:1 et #ffb020 = 10,83:1 / 10,07:1 / 9,01:1
-     (sur #0a0a0a, #141414, #1f1f1f). Trois arrêts et non deux : le fond fait
-     200 % de large et défile en boucle ; à deux arrêts, le raccord saute. */
-  background-image: linear-gradient(90deg, #ff6b1a, #ffb020, #ff6b1a);
-  /* Voir le bloc .text-gradient-live plus bas pour le rattrapage des jambages. */
-}
-
 .theme-cinema {
   color-scheme: dark;
   --bg: 10 10 10;             /* #0a0a0a */
@@ -132,6 +119,12 @@
      eyebrows et au premier arrêt du logo. 10,83:1 sur le fond. */
   --teal: 255 176 32;         /* #ffb020 */
   --teal-soft: 48 28 4;       /* #301c04 — ambre dessus : 8,88:1 */
+
+  /* Titres en italique dégradé, version noire : orange → ambre. Les deux
+     teintes passent AA sur les trois fonds du thème — #ff6b1a = 6,95 / 6,47 /
+     5,78 et #ffb020 = 10,83 / 10,07 / 9,01 (sur #0a0a0a, #141414, #1f1f1f). */
+  --grad-from: 255 107 26;    /* #ff6b1a */
+  --grad-to: 255 176 32;      /* #ffb020 */
 
   /* Les coches de la section éditeur étaient vertes : elles passent à l'orange
      clair, même valeur que le texte d'accent. */
@@ -306,7 +299,7 @@
 
 @utility text-gradient-live {
   font-style: italic;
-  background-image: linear-gradient(90deg, rgb(var(--teal)), rgb(var(--accent-ink)), rgb(var(--teal)));
+  background-image: linear-gradient(90deg, rgb(var(--grad-from)), rgb(var(--grad-to)), rgb(var(--grad-from)));
   background-size: 200% auto;
   background-clip: text;
   -webkit-background-clip: text;

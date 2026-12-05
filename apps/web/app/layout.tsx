@@ -18,26 +18,14 @@ export const metadata: Metadata = {
     "Écris une idée d'histoire, Storybloc en fait une vidéo verticale animée en 3D, narrée et sous-titrée, prête à poster.",
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
-  ],
-};
-
-/**
- * Le thème est posé AVANT le premier rendu, par un script inline : sans lui,
- * un utilisateur en sombre verrait un flash blanc à chaque chargement. On ne
- * lit pas de cookie côté serveur pour ne pas rendre la landing dynamique.
- */
-const THEME_SCRIPT = `try{if(localStorage.getItem('sb-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`;
+/* Le SaaS est blanc, point. La barre du navigateur suit ; les pages noires
+   (landing, /start) redéclarent la leur dans leur propre layout. Il n'y a plus
+   de script de thème à injecter : sans choix à restaurer, rien ne clignote. */
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className={jakarta.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="fr" className={jakarta.variable}>
       <body>{children}</body>
     </html>
   );

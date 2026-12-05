@@ -1,7 +1,10 @@
 /**
- * Captures de vérification : chaque page à 375 et 1440 px, en clair et en sombre.
+ * Captures de vérification : chaque page à 390 et 1440 px.
  *
  *   node tests/screens.mjs [base-url] [chemin…]
+ *
+ * Il n'y a plus qu'un thème par univers — l'app est blanche, la landing est
+ * noire — donc plus de passe « clair / sombre » : une capture par largeur.
  *
  * Les animations sont figées (prefers-reduced-motion) : on vérifie l'état final,
  * et au passage que la page reste correcte pour ceux qui ont coupé les animations.
@@ -19,14 +22,13 @@ mkdirSync(OUT, { recursive: true });
 
 const base = process.argv[2] ?? 'http://localhost:3100';
 const paths = process.argv.slice(3);
-const widths = (process.env.WIDTHS ?? '375,1440').split(',').map(Number);
-const themes = (process.env.THEMES ?? 'light,dark').split(',');
+const widths = (process.env.WIDTHS ?? '390,1440').split(',').map(Number);
 const full = process.env.FULL !== '0';
 
 const browser = await chromium.launch();
 for (const path of paths) {
   for (const width of widths) {
-    for (const theme of themes) {
+    {
       const ctx = await browser.newContext({
         viewport: { width, height: width < 600 ? 812 : 900 },
         deviceScaleFactor: 1,
@@ -34,9 +36,6 @@ for (const path of paths) {
         locale: 'fr-FR',
       });
       if (process.env.COOKIES) await ctx.addCookies(JSON.parse(process.env.COOKIES));
-      await ctx.addInitScript((t) => {
-        try { localStorage.setItem('sb-theme', t); } catch {}
-      }, theme);
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
@@ -45,7 +44,7 @@ for (const path of paths) {
       const res = await page.goto(base + path, { waitUntil: 'load' });
       await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(400);
-      const name = `${path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}-${width}-${theme}.png`;
+      const name = `${path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home'}-${width}.png`;
       await page.screenshot({ path: join(OUT, name), fullPage: full });
       // Tranches lisibles d'une page longue : SEG=1
       if (process.env.SEG) {
