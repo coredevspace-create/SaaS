@@ -34,7 +34,10 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         <Card className="p-6">
           <p className="text-[13px] font-medium text-muted">{B.current}</p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-bold tracking-tight">{plan.name}</p>
+            {/* `plan` est nul pour un compte sans abonnement : « free » n'est
+                plus une offre vendue, elle n'a donc pas de carte. On le dit,
+                au lieu de faire passer Starter pour l'offre en cours. */}
+            <p className="text-2xl font-bold tracking-tight">{plan?.name ?? B.noPlan}</p>
             <Badge tone={status === 'active' ? 'gain' : status === 'past_due' ? 'warn' : 'neutral'}>{B.status[status] ?? sub?.status}</Badge>
           </div>
           {sub?.current_period_end && <p className="mt-1 text-sm text-muted">{t(B.renews, { date: dateFmt.format(new Date(sub.current_period_end)) })}</p>}
@@ -51,7 +54,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         </Card>
       </div>
 
-      <PlanPicker current={plan.id} canPay={canPay} highlight={offre} />
+      <PlanPicker current={plan?.id ?? null} canPay={canPay} highlight={offre} />
 
       <section aria-labelledby="history-title">
         <h2 id="history-title" className="h3 mb-4">

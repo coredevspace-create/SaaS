@@ -157,29 +157,6 @@
 .fade-edges::before { top: 0; background: linear-gradient(to bottom, rgb(var(--bg)), transparent); }
 .fade-edges::after { bottom: 0; background: linear-gradient(to top, rgb(var(--bg)), transparent); }
 
-/* Rangée horizontale façon streaming : on glisse, les cartes s'arrêtent net. */
-.rail {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  padding-block: 0.5rem;
-}
-.rail::-webkit-scrollbar { display: none; }
-.rail > * { scroll-snap-align: start; flex: 0 0 auto; }
-
-/* Le grossissement au survol n'a de sens qu'au pointeur fin : sur mobile il
-   se déclencherait au toucher et resterait collé. */
-@media (hover: hover) and (pointer: fine) {
-  .rail-card { transition: transform 200ms ease, box-shadow 200ms ease; }
-  .rail-card:hover { transform: scale(1.05); box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.8); z-index: 2; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rail-card:hover { transform: none; }
-}
-
 @theme inline {
   --color-bg: rgb(var(--bg));
   --color-surface: rgb(var(--surface));

@@ -59,13 +59,6 @@ export function MarketingHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0 md:gap-3">
-          <span
-            title={fr.nav.language}
-            className="hidden h-7 items-center rounded-lg border border-line bg-fg/5 px-2 text-xs font-semibold text-fg/80 sm:inline-flex"
-          >
-            <span className="sr-only">{fr.nav.language}</span>
-            <span aria-hidden>FR</span>
-          </span>
           <Link href="/connexion" className="hidden text-sm font-medium text-fg hover:underline sm:inline">
             {fr.nav.login}
           </Link>

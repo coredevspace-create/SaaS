@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, Package } from 'lucide-react';
+import {ExternalLink } from 'lucide-react';
 import { PlanCard } from '@/components/marketing/pricing';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Pills } from '@/components/ui/pills';
-import { PACK, PLANS, formatEuros, type PlanId } from '@/lib/pricing';
+import { PLANS, type PlanId } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 
 const B = fr.billing;
@@ -49,11 +48,11 @@ export function PortalButton({ canPay }: { canPay: boolean }) {
   );
 }
 
-export function PlanPicker({ current, canPay, highlight }: { current: PlanId; canPay: boolean; highlight?: string }) {
+export function PlanPicker({ current, canPay, highlight }: { current: PlanId | null; canPay: boolean; highlight?: string }) {
   const [period, setPeriod] = useState<Period>('mensuel');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const paid = PLANS.filter((p) => p.id !== 'free');
+  const paid = PLANS;
 
   const buy = async (key: string, body: object) => {
     setBusy(key);
@@ -112,15 +111,6 @@ export function PlanPicker({ current, canPay, highlight }: { current: PlanId; ca
           );
         })}
       </div>
-      <Card className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal">
-          <Package aria-hidden className="size-5" />
-        </span>
-        <p className="flex-1 text-sm text-muted">{t(fr.pricing.packText, { n: PACK.credits, m: PACK.validityMonths, v: PACK.videos60 })}</p>
-        <Button variant="secondary" size="md" disabled={!canPay || busy !== null} onClick={() => buy('pack', { kind: 'pack' })}>
-          {t(B.pack, { price: formatEuros(PACK.price) })}
-        </Button>
-      </Card>
     </section>
   );
 }

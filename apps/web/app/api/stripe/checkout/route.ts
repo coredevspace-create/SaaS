@@ -5,7 +5,7 @@ import { PAY_AGE, ageOn } from '@/lib/age';
 import { stripeConfig } from '@/lib/stripe';
 
 /**
- * Crée une session Stripe Checkout (abonnement ou pack). STUB typé : renvoie
+ * Crée une session Stripe Checkout. STUB typé : renvoie
  * une erreur explicite tant que Stripe n'est pas configuré, et 501 ensuite
  * tant que l'appel et les webhooks (§9) ne sont pas écrits.
  */

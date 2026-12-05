@@ -4,6 +4,11 @@
  * exister qu'à un seul endroit.
  */
 
+/**
+ * `free` reste une valeur de l'énumération `plan_tier` en base : un compte
+ * sans abonnement est `free`. Ce n'est simplement plus une OFFRE — elle n'est
+ * ni affichée ni vendue, et ne figure donc pas dans PLANS.
+ */
 export type PlanId = 'free' | 'starter' | 'createur' | 'pro';
 
 export interface Plan {
@@ -19,21 +24,10 @@ export interface Plan {
   tagline: string;
   features: { label: string; soon?: boolean }[];
   recommended?: boolean;
-  /** L'essai ne se renouvelle pas. */
-  oneTime?: boolean;
 }
 
+/** Les trois offres vendues. Voir PlanId pour le cas de `free`. */
 export const PLANS: Plan[] = [
-  {
-    id: 'free',
-    name: 'Essai',
-    monthly: 0,
-    credits: 1,
-    videos60: 0,
-    oneTime: true,
-    tagline: '1 vidéo de 30 s pour tester',
-    features: [{ label: '1 vidéo de 30 s' }, { label: 'Avec filigrane' }, { label: '720p' }],
-  },
   {
     id: 'starter',
     name: 'Starter',
@@ -85,14 +79,6 @@ export const PLANS: Plan[] = [
     ],
   },
 ];
-
-export const PACK = {
-  name: 'Pack ponctuel',
-  price: 15,
-  credits: 20,
-  videos60: 10,
-  validityMonths: 6,
-} as const;
 
 /** Abonnement annuel : 2 mois offerts. */
 export const ANNUAL_MONTHS_PAID = 10;
@@ -155,7 +141,12 @@ export const formatEuros = (n: number) =>
     maximumFractionDigits: n % 1 ? 2 : 0,
   }).format(n);
 
-export const planById = (id: string | null | undefined) => PLANS.find((p) => p.id === id) ?? PLANS[0]!;
+/**
+ * L'offre d'un compte. Un compte `free` — sans abonnement — n'a pas d'offre
+ * dans PLANS : la fonction rend `null`, et l'appelant affiche « aucune offre »
+ * plutôt que de faire passer Starter pour l'offre en cours.
+ */
+export const planById = (id: string | null | undefined) => PLANS.find((p) => p.id === id) ?? null;
 
 /**
  * Personnages récurrents par offre (§9 : 3 pour Starter, illimités à partir

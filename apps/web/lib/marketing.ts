@@ -88,6 +88,16 @@ const CHECKED_ON = '2026-12-02';
  * maison verte de quartier.
  */
 
+/**
+ * Douze emplacements au maximum. Trois sont remplis ; les autres attendent
+ * leurs vidéos, et c'est le propriétaire qui les fournira.
+ *
+ * Un emplacement incomplet N'APPARAÎT PAS : `EXAMPLES_PUBLIES` ne garde que
+ * les lignes qui portent un lien et un compte. Pas de carte fantôme sur une
+ * page de vente — mieux vaut trois vraies vidéos que douze cases vides.
+ */
+export const MAX_EXAMPLES = 12;
+
 export const EXAMPLES: Example[] = [
   {
     id: 'silowblox-7707801321889402144',
@@ -115,14 +125,23 @@ export const EXAMPLES: Example[] = [
   },
 ];
 
+/**
+ * Ce qui est réellement montré. Le `slice` est une garantie, pas une
+ * limitation : si quatorze lignes finissent ici un jour, le carrousel en
+ * affichera douze au lieu de s'allonger sans fin.
+ */
+export const EXAMPLES_PUBLIES = EXAMPLES.filter(
+  (e) => e.id && e.url && e.handle && e.title,
+).slice(0, MAX_EXAMPLES);
+
 /** Date de relevé affichée sous la rangée, au format français. */
 export const viewsCheckedLabel = () => {
-  const d = EXAMPLES.find((e) => e.viewsCheckedOn)?.viewsCheckedOn;
+  const d = EXAMPLES_PUBLIES.find((e) => e.viewsCheckedOn)?.viewsCheckedOn;
   return d ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d)) : null;
 };
 
 /** Vrai dès qu'au moins un exemple porte des vues réellement relevées. */
-export const hasRealViews = EXAMPLES.some((e) => typeof e.views === 'number' && e.views > 0);
+export const hasRealViews = EXAMPLES_PUBLIES.some((e) => typeof e.views === 'number' && e.views > 0);
 
 export const formatViews = (n: number) =>
   n >= 1_000_000 ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n / 1_000_000)} M vues`

@@ -1,20 +1,22 @@
 /**
- * Captures de l'éditeur pour la démo de la landing.
- *   public/examples/editeur.jpg        — bureau, 1440x900 (16:10, cadre MacFrame)
- *   public/examples/editeur-mobile.jpg — téléphone, 390x845 (9:19.5, cadre PhoneFrame)
- *   public/examples/editeur-fond.jpg   — la même, minuscule : le fond flouté
- *                                        de l'emplacement VSL (vsl-screen.tsx)
+ * Régénère le fond de l'emplacement de la vidéo de présentation.
+ *
+ *   public/examples/editeur-fond.jpg — une vue de l'éditeur, servie floutée
+ *                                      derrière le lecteur (vsl-screen.tsx)
+ *
+ * La section « L'éditeur » de la landing a été retirée : ses deux captures
+ * pleine taille (editeur.jpg, editeur-mobile.jpg) n'avaient plus d'emploi et
+ * ont été supprimées avec elle.
  *
  * Serveur en mode aperçu requis :  STORYBLOC_FIXTURES=1 tests/serve.sh
  * ORIGIN=http://127.0.0.1:3000 pour viser un autre serveur.
  *
- * Captures EN THÈME SOMBRE : posée au milieu de la landing noire, la version
- * claire faisait un trou de lumière. Le thème de l'app se lit dans
- * localStorage (clé sb-theme), d'où addInitScript avant la navigation.
+ * L'app n'a plus de thème sombre : la capture est donc claire, et c'est
+ * voulu. Elle est floutée à 14 px et couverte d'un dégradé noir à
+ * l'affichage — ce qu'on en voit, c'est une lueur, pas une image.
  *
- * JPEG et non PNG : ces deux images sont servies telles quelles par <picture>
- * (voir editor-demo.tsx), sans passer par l'optimiseur de next/image, qui ne
- * sait pas faire d'art direction. En PNG, la capture de bureau pesait 730 ko.
+ * JPEG et non PNG : l'image est servie telle quelle, sans passer par
+ * l'optimiseur de next/image. En PNG elle pesait 730 ko.
  */
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -33,53 +35,24 @@ const b = await chromium.launch();
 /** Hauteur du bandeau « mode aperçu » : la landing a sa propre mention. */
 const bandeau = (p) => p.evaluate(() => document.querySelector('[role=note]')?.getBoundingClientRect().height ?? 0);
 
-/** Bas de l'en-tête collant de l'app. */
-const enTete = (p) => p.evaluate(() => document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
-
-// --- Bureau : les trois colonnes, scène 5 sélectionnée. ---
+// --- Le fond flouté de l'emplacement VSL. ---
+// La même vue que l'éditeur, mais rendue à moitié d'échelle puis floutée à
+// 14 px et couverte d'un dégradé noir à l'affichage. Inutile d'en servir
+// 330 ko : elle est dans la première hauteur d'écran, donc téléchargée tout de
+// suite, sur téléphone compris.
 {
-  const p = await b.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, reducedMotion: 'reduce', locale: 'fr-FR' });
-  await p.addInitScript(() => { try { localStorage.setItem('sb-theme', 'dark'); } catch { /* mode privé */ } });
-  await p.goto(ORIGIN + PROJET, { waitUntil: 'load' });
-  await p.getByText(SCENE).first().click();
-  await p.waitForTimeout(600);
-  const cadre = { x: 0, y: await bandeau(p), width: 1440, height: 900 };
-  await p.screenshot({ path: join(OUT, 'editeur.jpg'), type: 'jpeg', quality: 88, clip: cadre });
-  await p.close();
-
-  // Fond de l'emplacement VSL : la même image, mais floutée à 14 px et
-  // couverte d'un dégradé noir. Inutile d'en servir 330 ko — surtout qu'elle
-  // est dans le héros, donc téléchargée tout de suite, et sur téléphone aussi.
   const q = await b.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 0.5, reducedMotion: 'reduce', locale: 'fr-FR' });
-  await q.addInitScript(() => { try { localStorage.setItem('sb-theme', 'dark'); } catch { /* mode privé */ } });
   await q.goto(ORIGIN + PROJET, { waitUntil: 'load' });
+  await q.getByText(SCENE).first().click();
   await q.waitForTimeout(600);
-  await q.screenshot({ path: join(OUT, 'editeur-fond.jpg'), type: 'jpeg', quality: 70, clip: cadre });
+  await q.screenshot({
+    path: join(OUT, 'editeur-fond.jpg'),
+    type: 'jpeg',
+    quality: 70,
+    clip: { x: 0, y: await bandeau(q), width: 1440, height: 900 },
+  });
   await q.close();
 }
 
-// --- Téléphone : l'onglet Aperçu, qui porte le 9:16 et l'identité de la scène. ---
-{
-  // 845 = 390 x 19.5/9, le format de PhoneFrame. La FENÊTRE, elle, est plus
-  // haute : la barre d'action collante (voix, « Générer ») se cale en bas de
-  // la fenêtre, donc hors du recadrage, où elle recouvrirait le sous-titre et
-  // la ligne « Scène 5 · … » — justement ce qu'on veut montrer.
-  const H = 845;
-  const ctx = await b.newContext({ viewport: { width: 390, height: 1100 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce', locale: 'fr-FR' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('sb-theme', 'dark'); } catch { /* mode privé */ } });
-  const p = await ctx.newPage();
-  await p.goto(ORIGIN + PROJET, { waitUntil: 'load' });
-  await p.getByText(SCENE).first().click();
-  await p.waitForTimeout(400);
-  await p.getByRole('radio', { name: /Aperçu/ }).click();
-  await p.waitForTimeout(700);
-  // Recadrage SOUS l'en-tête de l'app : l'îlot de PhoneFrame se pose sur les
-  // 26 premiers pixels du cadre. Posé sur l'en-tête, il coupait le badge des
-  // crédits en deux ; posé sur le fond, il fait ce qu'il fait sur un vrai
-  // téléphone, où c'est la barre d'état qui occupe cette bande.
-  await p.screenshot({ path: join(OUT, 'editeur-mobile.jpg'), type: 'jpeg', quality: 88, clip: { x: 0, y: await enTete(p), width: 390, height: H } });
-  await ctx.close();
-}
-
 await b.close();
-console.log('editeur.jpg + editeur-mobile.jpg + editeur-fond.jpg');
+console.log('editeur-fond.jpg');

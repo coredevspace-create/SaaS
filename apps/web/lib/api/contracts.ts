@@ -61,10 +61,14 @@ export const statusOut = z.object({
 export const downloadsOut = z.object({ mp4: z.string().nullable(), srt: z.string().nullable(), expiresIn: z.number() });
 
 // POST /api/stripe/checkout
-export const checkoutIn = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('subscription'), plan: z.enum(['starter', 'createur', 'pro']), period: z.enum(['mensuel', 'annuel']) }),
-  z.object({ kind: z.literal('pack') }),
-]);
+// Le pack ponctuel n'est plus vendu : plus d'écran, donc plus d'entrée au
+// contrat. Les lignes `pack` déjà écrites dans credit_ledger restent lisibles
+// (voir fr.billing.reasons) — on ne réécrit pas l'historique d'un achat.
+export const checkoutIn = z.object({
+  kind: z.literal('subscription'),
+  plan: z.enum(['starter', 'createur', 'pro']),
+  period: z.enum(['mensuel', 'annuel']),
+});
 export const checkoutOut = z.object({ url: z.url() });
 
 // POST /api/stripe/portal

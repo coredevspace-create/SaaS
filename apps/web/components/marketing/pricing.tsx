@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Check, Package } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Pills } from '@/components/ui/pills';
-import { PACK, PLANS, annualPerMonth, annualPrice, formatEuros, type Plan } from '@/lib/pricing';
+import { PLANS, annualPerMonth, annualPrice, formatEuros, type Plan } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
@@ -33,15 +33,13 @@ export function PlanCard({ plan, period, cta }: { plan: Plan; period: Period; ct
       <p className="mt-1 text-[13px] text-muted">{plan.tagline}</p>
       <p className="mt-5 flex items-baseline gap-1.5">
         <span className="text-4xl font-bold tracking-tight">{formatEuros(price)}</span>
-        {plan.monthly > 0 && <span className="text-sm text-muted">{annual ? p.period.year : p.period.month}</span>}
+        <span className="text-sm text-muted">{annual ? p.period.year : p.period.month}</span>
       </p>
       <p className="mt-1 h-5 text-[13px] text-teal">
         {annual ? t(p.perMonth, { x: formatEuros(annualPerMonth(plan)) }) : ''}
       </p>
-      <p className="mt-4 text-sm font-semibold">
-        {plan.oneTime ? t(p.creditsOnce, { n: plan.credits }) : t(p.credits, { n: plan.credits })}
-      </p>
-      {plan.videos60 > 0 && <p className="text-[13px] text-muted">{t(p.videos, { n: plan.videos60 })}</p>}
+      <p className="mt-4 text-sm font-semibold">{t(p.credits, { n: plan.credits })}</p>
+      <p className="text-[13px] text-muted">{t(p.videos, { n: plan.videos60 })}</p>
       <ul className="mt-5 mb-6 space-y-2.5 text-sm">
         {plan.features.map((f) => (
           <li key={f.label} className="flex items-start gap-2">
@@ -75,7 +73,7 @@ export function Pricing() {
         />
       </div>
 
-      <div className="mx-auto mt-12 grid max-w-7xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto mt-12 grid max-w-5xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {PLANS.map((plan) => (
           <PlanCard
             key={plan.id}
@@ -83,29 +81,13 @@ export function Pricing() {
             period={period}
             cta={
               <Button asChild variant={plan.recommended ? 'primary' : 'secondary'} size="md" className="w-full">
-                <Link href={plan.id === 'free' ? '/connexion?next=/app/nouvelle' : `/connexion?next=/app/abonnement?offre=${plan.id}`}>
-                  {plan.id === 'free' ? p.ctaFree : t(p.cta, { plan: plan.name })}
-                </Link>
+                <Link href={`/connexion?next=/app/abonnement?offre=${plan.id}`}>{t(p.cta, { plan: plan.name })}</Link>
               </Button>
             }
           />
         ))}
       </div>
 
-      <Card className="mx-auto mt-5 flex max-w-7xl flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal">
-          <Package aria-hidden className="size-5" />
-        </span>
-        <div className="flex-1">
-          <h3 className="h3">
-            {p.packTitle} · {formatEuros(PACK.price)}
-          </h3>
-          <p className="text-sm text-muted">{t(p.packText, { n: PACK.credits, m: PACK.validityMonths, v: PACK.videos60 })}</p>
-        </div>
-        <Button asChild variant="secondary" size="md" className="w-full sm:w-auto">
-          <Link href="/connexion?next=/app/abonnement?pack=1">{p.packCta}</Link>
-        </Button>
-      </Card>
 
       <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-subtle">{p.footnote}</p>
     </>

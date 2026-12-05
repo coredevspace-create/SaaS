@@ -11,30 +11,34 @@ export const fr = {
     faq: 'FAQ',
     login: 'Se connecter',
     start: 'Commencer',
-    language: 'Langue : français. Anglais et espagnol bientôt.',
     menu: 'Menu',
     close: 'Fermer le menu',
   },
   hero: {
-    titleStart: 'Crée des vidéos dans le format',
+    eyebrow: 'TikTok · Reels · Shorts',
+    titleStart: 'Une phrase. Une vidéo qui retient',
     // TODO(porte 1) — la promesse « en 10 minutes » est retirée tant que le
     // rendu n'est pas distribué. Le worker rend en local : environ 13 min pour
     // 60 s de vidéo. La remettre seulement quand RENDER_MODE=lambda sera
     // effectif et que render_time_ratios() le confirmera sur de vrais rendus.
     // Voir docs/spike-rendu.md, « Verdict de la Porte 1 ».
-    titleEnd: 'qui cartonne.',
+    titleEnd: 'jusqu’à la fin.',
     lead:
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
     secondary: 'Voir des exemples',
   },
+  vsl: {
+    title: 'Regarde comment ça marche',
+  },
+  /* Ce que ça change pour celui qui lit, pas la fiche technique. Le format,
+     les durées, le prix d'un crédit et les fichiers livrés n'ont pas disparu :
+     ils sont dans la FAQ, là où on les cherche vraiment. */
   stats: [
-    { value: '1080 × 1920', label: 'MP4 vertical, 30 images/s' },
-    { value: '30 à 120 s', label: 'par vidéo, au choix' },
-    { value: '1 crédit', label: '= 30 secondes de vidéo' },
-    // TODO(porte 1) — ancienne statistique « < 10 min de l'idée au MP4 ».
-    // Remise quand le rendu distribué la rendra vraie.
-    { value: 'MP4 + SRT', label: 'sous-titres et hashtags fournis' },
+    { value: '1 phrase', label: 'suffit pour lancer ta vidéo' },
+    { value: '0 visage', label: 'jamais besoin de te montrer' },
+    { value: '0 logiciel', label: 'ni Blender, ni montage, ni 3D' },
+    { value: '3 réseaux', label: 'prête pour TikTok, Reels et Shorts' },
   ],
   how: {
     eyebrow: 'Comment ça marche',
@@ -66,14 +70,6 @@ export const fr = {
     lead: 'Ces vidéos animées sont publiées par des créateurs. Storybloc te permet de produire ce format à partir d\'une simple idée.',
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
   },
-  editor: {
-    eyebrow: "L'éditeur",
-    titleStart: 'Tout se corrige',
-    titleEnd: 'avant le rendu.',
-    lead: "Le storyboard est découpé en scènes. Tu modifies le texte, le décor, le cadrage ou ce qui s'affiche au tableau, sans toucher à la 3D.",
-    note: "Données d'exemple",
-    points: ['Réplique modifiable scène par scène', 'Aperçu de chaque plan', 'Régénérer une scène ou la voix'],
-  },
   pricing: {
     eyebrow: 'Tarifs',
     titleStart: 'Des crédits,',
@@ -89,11 +85,7 @@ export const fr = {
     videos: '≈ {n} vidéos de 60 s',
     recommended: 'Recommandé',
     soon: 'bientôt',
-    ctaFree: "Commencer l'essai",
     cta: 'Choisir {plan}',
-    packTitle: 'Pack ponctuel',
-    packText: '{n} crédits valables {m} mois, sans abonnement. Environ {v} vidéos de 60 s.',
-    packCta: 'Acheter un pack',
     footnote: 'Prix TTC. Sans engagement, résiliable en deux clics. Les crédits mensuels non utilisés sont reportés un mois.',
   },
   faq: {
@@ -111,6 +103,14 @@ export const fr = {
       {
         q: 'À qui appartiennent les vidéos ?',
         a: "À toi. Tu es propriétaire des vidéos générées et libre de les publier où tu veux. Tu restes responsable de leur publication.",
+      },
+      {
+        q: 'Quel format de vidéo, et quelle durée ?',
+        a: "Du 1080 × 1920 — vertical plein écran — en 30 images par seconde, le format de TikTok, des Reels et des Shorts. Tu choisis la durée entre 30 et 120 secondes.",
+      },
+      {
+        q: 'Qu’est-ce que je récupère à la fin ?',
+        a: "Le fichier MP4, les sous-titres au format SRT, et une description avec des hashtags. Tu les publies où tu veux, sans rien réinstaller.",
       },
       {
         q: 'Dans quelles langues ?',
@@ -503,6 +503,7 @@ export const fr = {
   billing: {
     title: 'Abonnement',
     current: 'Ton offre',
+    noPlan: 'Aucune offre',
     balance: 'Solde',
     credits: '{n} crédits',
     renews: 'Renouvellement le {date}',
@@ -512,7 +513,6 @@ export const fr = {
     change: 'Changer d’offre',
     choose: 'Choisir {plan}',
     currentPlan: 'Offre actuelle',
-    pack: 'Acheter un pack · {price}',
     history: 'Historique des crédits',
     historyEmpty: 'Aucun mouvement pour l’instant.',
     cols: { date: 'Date', what: 'Opération', delta: 'Crédits' },
