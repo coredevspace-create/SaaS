@@ -8,7 +8,7 @@ export function MarketingFooter() {
     <footer className="border-t border-line px-4 py-14 sm:px-6">
       <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-[1.5fr_1fr_1fr]">
         <div>
-          <Logo gradientId="sb-g-foot" />
+          <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted">{f.tagline}</p>
         </div>
         <nav aria-label={f.product}>

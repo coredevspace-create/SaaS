@@ -43,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex">
           <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-4 md:flex">
             <Link href="/app" aria-label="Storybloc, mes vidéos" className="mb-6 px-2">
-              <Logo gradientId="sb-g-side" />
+              <Logo />
             </Link>
             <SideNav {...acces} />
             {/* mt-auto : le solde et le compte sont collés en bas, quelle que
@@ -59,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="min-w-0 flex-1">
             <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-bg/90 px-4 backdrop-blur md:hidden">
               <Link href="/app" aria-label="Storybloc, mes vidéos">
-                <Logo gradientId="sb-g-top" />
+                <Logo />
               </Link>
               <div className="ml-auto flex items-center gap-2">
                 <CreditBadge balance={viewer.balance} />
