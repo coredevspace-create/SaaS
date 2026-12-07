@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { StoryWall } from './story-wall';
 import { VslScreen } from './vsl-screen';
 import { ArrowIcon, Button } from '@/components/ui/button';
 import { GradientText } from '@/components/ui/gradient-text';
@@ -27,7 +26,7 @@ import { cn } from '@/lib/utils';
  * entière qu'on observe, portable compris, et c'est elle qui sait si la vidéo
  * est en train d'être lue.
  */
-export function VslSection() {
+export function VslSection({ mur }: { mur: React.ReactNode }) {
   const section = useRef<HTMLElement>(null);
   const [vue, setVue] = useState(false);
   const [lecture, setLecture] = useState(false);
@@ -52,8 +51,21 @@ export function VslSection() {
       {/* `z-0` et non `-z-10` : `body` porte un fond opaque, et tout
           z-index négatif passerait DERRIÈRE ce fond — le mur était
           parfaitement invisible, vérifié à l'image. Le contenu repasse
-          devant par `z-10`. */}
-      <StoryWall className={cn('z-0', (!vue || lecture) && 'mur-gele')} />
+          devant par `z-10`.
+
+          `content-visibility: auto` : tant que la section n'est pas à
+          l'écran, le navigateur ne calcule ni ne peint les soixante-dix
+          cartes. La taille est connue d'avance (le mur est en absolu sur
+          toute la section), donc rien ne bouge quand elles arrivent. */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-0 z-0 overflow-hidden [content-visibility:auto]',
+          (!vue || lecture) && 'mur-gele',
+        )}
+      >
+        {mur}
+      </div>
 
       {/* Les voiles qui ramènent le mur à l'état de décor : un dégradé radial
           qui l'efface autour du portable, et un fondu sur les quatre bords

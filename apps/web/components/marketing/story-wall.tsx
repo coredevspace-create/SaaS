@@ -51,9 +51,16 @@ function cartesDe(rangee: number): StoryWallCard[] {
   return Array.from({ length: PAR_RANGEE }, (_, k) => STORY_WALL[(rangee * PAR_RANGEE + k) % n]!);
 }
 
-export function StoryWall({ className }: { className?: string }) {
+/**
+ * Le mur, sans habillage : c'est la section qui le positionne, le gèle et le
+ * masque. Composant SERVEUR, passé en `children` à la section, qui est
+ * cliente. Importé directement depuis un fichier « use client », ses
+ * soixante-dix cartes partiraient dans le paquet JavaScript et seraient
+ * hydratées dans le navigateur — pour un décor qui ne reçoit aucun clic.
+ */
+export function StoryWall() {
   return (
-    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}>
+    <>
       {/* Sur téléphone, le portable prend toute la largeur : des rangées
           serrées au centre passeraient entièrement derrière lui. Elles
           s'écartent donc — mais dans une bande qui s'arrête avant le titre
@@ -76,7 +83,7 @@ export function StoryWall({ className }: { className?: string }) {
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 

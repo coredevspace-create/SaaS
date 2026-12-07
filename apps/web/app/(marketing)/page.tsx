@@ -6,6 +6,7 @@ import { HowItWorks } from '@/components/marketing/how-it-works';
 import { Pricing } from '@/components/marketing/pricing';
 import { Section, SectionHeading } from '@/components/marketing/section';
 import { Stats } from '@/components/marketing/stats';
+import { StoryWall } from '@/components/marketing/story-wall';
 import { VslSection } from '@/components/marketing/vsl-section';
 import { ArrowIcon, Button } from '@/components/ui/button';
 import { fr } from '@/messages/fr';
@@ -19,7 +20,9 @@ export default function Landing() {
           section, avec de l'air au-dessus. Un héros qui porte déjà un écran
           Mac ne tient pas dans une hauteur d'écran, et le bouton principal
           passe sous le pli. */}
-      <VslSection />
+      {/* Le mur est passé en `children` : il reste un composant serveur,
+          donc rendu une fois en HTML et jamais hydraté. */}
+      <VslSection mur={<StoryWall />} />
 
       <Stats />
       <HowItWorks />
