@@ -68,9 +68,10 @@ export const fr = {
     // texte dit ce que le produit fait — reproduire le FORMAT — et jamais
     // qu'il a produit ces vidéos-là. Ne pas réécrire sans vérifier ce point.
     lead: 'Ces vidéos animées sont publiées par des créateurs. Storybloc te permet de produire ce format à partir d\'une simple idée.',
-    // Toutes ne portent pas encore leur lien : la phrase ne promet donc pas
-    // que chacune est vérifiable, seulement celles qui ont un bouton.
-    hint: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
+    // Deux phrases, et c'est le contenu réel qui choisit (voir gallery.tsx) :
+    // la promesse « chaque vidéo » ne tient que si chaque carte porte son lien.
+    hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
+    hintPartiel: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
   },
   pricing: {
     eyebrow: 'Tarifs',

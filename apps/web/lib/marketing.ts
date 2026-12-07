@@ -81,6 +81,8 @@ export type Example = {
  * TODO(contenu) — déposer les miniatures dans public/examples/tiktok/.
  */
 const CHECKED_ON = '2026-12-02';
+/** Relevé des cinq vidéos ajoutées ensuite, donné par le propriétaire. */
+const CHECKED_ON_2 = '2026-12-07';
 
 /**
  * ⚠ CORRESPONDANCE À CONFIRMER, pour les trois premières lignes seulement.
@@ -94,9 +96,13 @@ const CHECKED_ON = '2026-12-02';
  * Repères visuels : « SOLDE 140 € » en vitrine / terrain de basket /
  * maison verte de quartier.
  *
- * Les cinq lignes suivantes n'ont PAS ce problème : elles n'ont ni lien ni
- * compte ni chiffre, donc rien à associer de travers. Elles n'affichent que
- * l'aperçu et un titre.
+ * Les cinq lignes suivantes, elles, sont sûres : le propriétaire a donné la
+ * correspondance vidéo par vidéo, après avoir rejeté l'ordre que j'avais
+ * supposé — quatre des cinq lignes auraient été fausses. Aucune voie
+ * automatique ne permet de la recalculer (oEmbed de TikTok ne rend ni titre,
+ * ni miniature, ni auteur ; le lecteur public n'affiche qu'un écran « ouvre
+ * l'application »), d'où l'identifiant qui porte le compte et l'identifiant
+ * de la vidéo : le fichier dit lui-même à quelle publication il appartient.
  */
 
 /**
@@ -136,18 +142,51 @@ export const EXAMPLES: Example[] = [
   },
 
   /*
-   * Fournies le 7 décembre 2026, sans lien, sans compte et sans chiffre de
-   * vues. Les titres ci-dessous décrivent simplement CE QU'ON VOIT à l'image,
-   * faute de connaître les vraies légendes — même règle que les trois lignes
-   * du dessus (voir le TODO de `title`). À remplacer dès que les liens
-   * TikTok seront donnés : ils apporteront la légende, le compte et le
-   * nombre de vues, et la carte retrouvera son bouton de vérification.
+   * Les cinq ajoutées le 7 décembre 2026. Liens, comptes et vues donnés par
+   * le propriétaire, correspondance comprise. Les titres, eux, décrivent
+   * toujours CE QU'ON VOIT à l'image : les vraies légendes TikTok restent à
+   * récupérer (voir le TODO de `title`).
    */
-  { id: 'oeuf-avion', title: 'L’œuf d’or dans l’avion' },
-  { id: 'facture-supermarche', title: 'La facture au supermarché' },
-  { id: 'bienvenue-mon-fils', title: 'Bienvenue, mon fils' },
-  { id: 'diaporama-classe', title: 'Le diaporama devant la classe' },
-  { id: 'planete-sans-interet', title: 'La planète sans intérêt' },
+  {
+    id: 'storyenblocs-7712747297108462881',
+    title: 'L’œuf d’or dans l’avion',
+    handle: 'storyenblocs',
+    url: 'https://www.tiktok.com/@storyenblocs/video/7712747297108462881',
+    views: 137_000,
+    viewsCheckedOn: CHECKED_ON_2,
+  },
+  {
+    id: 'bloxzorbik-7709404515958672672',
+    title: 'Le diaporama devant la classe',
+    handle: 'bloxzorbik',
+    url: 'https://www.tiktok.com/@bloxzorbik/video/7709404515958672672',
+    views: 1_300_000,
+    viewsCheckedOn: CHECKED_ON_2,
+  },
+  {
+    id: 'glimbytv-fr-7715509241087560982',
+    title: 'La planète sans intérêt',
+    handle: 'glimbytv_fr',
+    url: 'https://www.tiktok.com/@glimbytv_fr/video/7715509241087560982',
+    views: 110_000,
+    viewsCheckedOn: CHECKED_ON_2,
+  },
+  {
+    id: 'studio-mikan-off-7709123273665072417',
+    title: 'La facture au supermarché',
+    handle: 'studio.mikan_off',
+    url: 'https://www.tiktok.com/@studio.mikan_off/video/7709123273665072417',
+    views: 279_000,
+    viewsCheckedOn: CHECKED_ON_2,
+  },
+  {
+    id: 'by-merveille-7712823350485126439',
+    title: 'Bienvenue, mon fils',
+    handle: 'by.merveille',
+    url: 'https://www.tiktok.com/@by.merveille/video/7712823350485126439',
+    views: 228_000,
+    viewsCheckedOn: CHECKED_ON_2,
+  },
 ];
 
 /**
@@ -157,9 +196,16 @@ export const EXAMPLES: Example[] = [
  */
 export const EXAMPLES_PUBLIES = EXAMPLES.filter((e) => e.id && e.title).slice(0, MAX_EXAMPLES);
 
-/** Date de relevé affichée sous la rangée, au format français. */
+/**
+ * Date de relevé affichée sous la rangée, au format français.
+ *
+ * Une seule phrase pour plusieurs relevés : on affiche LE PLUS ANCIEN. Un
+ * chiffre peut donc être plus frais que la date annoncée, jamais l'inverse —
+ * c'est le seul sens dans lequel l'erreur est sans conséquence.
+ */
 export const viewsCheckedLabel = () => {
-  const d = EXAMPLES_PUBLIES.find((e) => e.viewsCheckedOn)?.viewsCheckedOn;
+  const dates = EXAMPLES_PUBLIES.filter((e) => e.views && e.viewsCheckedOn).map((e) => e.viewsCheckedOn!);
+  const d = dates.sort()[0];
   return d ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d)) : null;
 };
 

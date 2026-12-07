@@ -30,11 +30,14 @@ const enCarte = (e: Example): Carte => ({
 });
 
 export function GalleryRail() {
+  // La phrase sous la rangée suit l'état réel : « chaque vidéo est publique »
+  // n'est vrai que si aucune carte n'est encore en attente de son lien.
+  const toutesVerifiables = EXAMPLES_PUBLIES.every((e) => e.url);
   return (
     <Carousel
       cartes={EXAMPLES_PUBLIES.map(enCarte)}
       checked={viewsCheckedLabel()}
-      hint={fr.gallery.hint}
+      hint={toutesVerifiables ? fr.gallery.hint : fr.gallery.hintPartiel}
     />
   );
 }

@@ -10,12 +10,15 @@ version entière s'ouvre sur TikTok via le bouton sous le téléphone. Huit
 vidéos complètes feraient plus de 100 Mo sur une page d'accueil, pour un cadre
 de 248 px de large.
 
-Cinq d'entre elles (`oeuf-avion`, `facture-supermarche`, `bienvenue-mon-fils`,
-`diaporama-classe`, `planete-sans-interet`) ont été fournies SANS leur lien
-TikTok : leur carte n'affiche ni pastille TikTok, ni compte, ni vues, ni
-bouton. Dès que les liens seront donnés, remplir `handle`, `url`, `views` et
-`viewsCheckedOn` dans `lib/marketing.ts` — et remplacer le titre provisoire par
-la vraie légende.
+L'`<id>` vaut `<compte>-<identifiant de la vidéo>` : le fichier dit lui-même à
+quelle publication il appartient. C'est ce qui évite qu'un aperçu se retrouve
+un jour sous le compteur de vues d'une autre vidéo — TikTok ne permettant
+aucune vérification automatique, le nom du fichier est la seule trace.
+
+Une carte peut vivre sans `handle` ni `url` (le composant les traite comme
+facultatifs) : elle montre alors l'aperçu et le titre, sans pastille TikTok,
+sans compte, sans vues et sans bouton. C'est l'état d'attente d'une vidéo
+fournie avant son lien.
 
 Regénérer après un changement de source :
 
