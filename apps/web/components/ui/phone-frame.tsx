@@ -1,49 +1,57 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Cadre de téléphone façon modèle récent, en CSS pur. Aucun logo, aucune
- * marque : ce sont le rail en titane sombre, l'arête éclairée, les coins très
- * arrondis et l'îlot en pilule qui portent l'évocation.
+ * Cadre de téléphone : la photo de maquette fournie, évidée à l'écran.
  *
- * Dalle en 9/19,5, le format réel d'un téléphone actuel. Les vidéos sources
- * sont en 9/16 : `object-cover` les recadre donc d'environ 9 % de chaque côté,
- * exactement ce que fait un vrai téléphone quand on y regarde une vidéo
- * verticale. Les trois exemples ont leur sujet et leurs sous-titres centrés,
- * vérifié à l'image.
+ * Le cadre n'est plus dessiné en CSS mais découpé depuis la maquette déposée
+ * dans public/mockups/ (voir le README de ce dossier pour la provenance et la
+ * méthode). Le fichier est transparent À DEUX ENDROITS : autour de la coque,
+ * et dans la dalle. C'est ce double trou qui fait tout le travail —
+ *
+ *   · la vidéo est posée DERRIÈRE l'image, dans le rectangle de la dalle ;
+ *   · l'image, posée par-dessus, masque elle-même les coins : pas besoin que
+ *     le rayon de la vidéo tombe au pixel près sur celui de la lunette ;
+ *   · l'îlot de la caméra fait partie de l'image, donc il passe devant la
+ *     vidéo sans aucun calque supplémentaire.
+ *
+ * Les quatre pourcentages ci-dessous ne sont pas des réglages à l'œil : ils
+ * sont MESURÉS sur le fichier (dalle à 16;14, 319x694 dans une image de
+ * 352x721). Les recalculer si la maquette change, sinon la vidéo se décale
+ * sous la lunette.
  */
+const DALLE: React.CSSProperties = {
+  left: '4.545%',
+  top: '1.942%',
+  width: '90.625%',
+  height: '96.255%',
+  /* Rayon intérieur de la lunette : 38 px, exprimé en pourcentage de chaque
+     axe pour que les coins restent ronds quelle que soit la taille d'affichage
+     (un rayon en % seul donnerait des coins ovales sur une boîte 9/19,5). */
+  borderRadius: '11.91% / 5.48%',
+};
+
 export function PhoneFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('relative mx-auto w-full max-w-[15.5rem]', className)}>
-      {/* Rail en titane : le dégradé oblique éclaire l'arête haut-gauche et
-          laisse l'arête basse dans l'ombre, comme un chanfrein poli. */}
-      <div className="rounded-[2.45rem] bg-[linear-gradient(140deg,#8e9096,#3c3d41_18%,#202124_52%,#45464b_88%,#75777d)] p-[2.5px] shadow-[0_28px_64px_-24px_rgb(0_0_0/0.95)]">
-        {/* Lunette noire, fine et régulière. */}
-        <div className="rounded-[2.3rem] bg-[#0b0b0c] p-[5px]">
-          <div className="relative aspect-[9/19.5] overflow-hidden rounded-[2rem] bg-black">
-            {children}
-
-            {/* Îlot : petit et centré. Il est au-dessus du média mais sous les
-                surcouches de texte, qui sont placées plus bas dans l'écran. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute top-[9px] left-1/2 z-10 h-[17px] w-[23%] -translate-x-1/2 rounded-full bg-black"
-            />
-
-            {/* Reflet : une diagonale très douce en haut à gauche. */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(122deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.03)_22%,transparent_40%)]"
-            />
-          </div>
-        </div>
+      {/* `isolate` : les surcouches de la carte (titre, pastille, bouton de
+          son) ont leurs propres z-index. Sans contexte d'empilement ici, un
+          z-30 passerait DEVANT l'image du cadre et déborderait sur la lunette. */}
+      <div className="absolute isolate overflow-hidden bg-black" style={DALLE}>
+        {children}
       </div>
 
-      {/* Boutons latéraux : volume à gauche, alimentation à droite. Ils
-          dépassent du rail de 2 px, pas plus — au-delà, ça fait jouet. */}
-      <span aria-hidden className="absolute top-[15%] -left-[2px] h-[4.2%] w-[2.5px] rounded-l-full bg-[linear-gradient(180deg,#6d6f75,#3a3b3f)]" />
-      <span aria-hidden className="absolute top-[22%] -left-[2px] h-[7%] w-[2.5px] rounded-l-full bg-[linear-gradient(180deg,#6d6f75,#3a3b3f)]" />
-      <span aria-hidden className="absolute top-[31%] -left-[2px] h-[7%] w-[2.5px] rounded-l-full bg-[linear-gradient(180deg,#6d6f75,#3a3b3f)]" />
-      <span aria-hidden className="absolute top-[24%] -right-[2px] h-[11%] w-[2.5px] rounded-r-full bg-[linear-gradient(180deg,#6d6f75,#3a3b3f)]" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- maquette déjà
+          détourée et compressée (6 ko) : l'optimiseur Next n'a rien à y gagner
+          et la même URL est partagée par toutes les cartes du rail. */}
+      <img
+        src="/mockups/telephone.webp"
+        alt=""
+        aria-hidden
+        width={352}
+        height={721}
+        draggable={false}
+        className="pointer-events-none relative z-10 block w-full select-none"
+      />
     </div>
   );
 }

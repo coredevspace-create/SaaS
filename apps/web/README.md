@@ -44,6 +44,34 @@ L'entrée « Affiliation » n'apparaît que pour un affilié déjà accepté, et
 « Admin » que pour l'administrateur. Il n'y a plus de page publique
 `/affiliation` : le recrutement passe par la prospection.
 
+## Les appareils de la landing
+
+Les deux cadres — le portable de la VSL, les téléphones du carrousel — sont
+des maquettes découpées, pas du CSS. Le fichier est transparent autour de la
+coque ET dans la dalle : la vidéo se pose derrière, et l'image la masque
+elle-même aux bords. Provenance, méthode de découpe et mesures (les
+pourcentages codés dans les composants) : `public/mockups/README.md`.
+
+Le carrousel (`components/marketing/carousel.tsx`) tourne en rond. La rangée
+est rendue trois fois et on vit dans l'exemplaire du milieu ; dès que la carte
+active en sort, le défilement se déplace d'une longueur d'exemplaire, d'un
+coup et sans animation. La disposition étant identique avant et après, le saut
+ne se voit pas. Deux pièges, tous deux corrigés et faciles à réintroduire :
+
+- une action (« carte suivante ») doit se compter depuis la carte réellement
+  au centre, lue dans le DOM — jamais depuis l'état React, qui peut avoir un
+  exemplaire entier de retard juste après un saut ;
+- pendant un saut, les transitions du rail sont coupées (`.rail-fige`), sinon
+  toutes les cartes visibles basculent vers leur nouvelle place à l'écran.
+
+Le relief (carte centrale de face, voisines en biais) est obtenu en faisant
+pivoter le VRAI cadre, pas en collant une photo de trois quarts : une photo
+en perspective ne saurait pas suivre la lecture de la vidéo.
+
+Le son reste coupé tant que personne ne le demande. `son` n'est jamais
+l'intention, toujours l'état réel de la balise `<video>` : si le navigateur
+refuse une lecture sonore, l'appelant repasse à faux et le bouton le dit.
+
 ## Vérifier
 
 ```bash
