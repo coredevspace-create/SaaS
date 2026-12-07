@@ -38,10 +38,17 @@ export type Example = {
    * récupération automatique.
    */
   title: string;
-  /** Compte TikTok qui a publié la vidéo, sans l'arobase. */
-  handle: string;
-  /** Lien public, vérifiable par n'importe qui. */
-  url: string;
+  /**
+   * Compte TikTok qui a publié la vidéo, sans l'arobase, et son lien public.
+   *
+   * Les deux vont ENSEMBLE et sont facultatifs : une vidéo fournie sans son
+   * lien est montrée comme aperçu, sans pastille TikTok, sans compte affiché
+   * et sans bouton « voir sur TikTok ». Afficher un compte sans le lien qui
+   * permet de le vérifier serait une affirmation invérifiable sur une page de
+   * vente ; ne rien afficher n'affirme rien.
+   */
+  handle?: string;
+  url?: string;
   /**
    * Miniature verticale 9:16.
    *
@@ -76,25 +83,29 @@ export type Example = {
 const CHECKED_ON = '2026-12-02';
 
 /**
- * ⚠ CORRESPONDANCE À CONFIRMER.
+ * ⚠ CORRESPONDANCE À CONFIRMER, pour les trois premières lignes seulement.
  *
- * Les trois fichiers vidéo ont été fournis sans indication de leur URL. Je les
- * ai associés dans l'ordre de réception, ce qui n'est PAS vérifiable : rien ne
+ * Leurs fichiers vidéo ont été fournis sans indication de leur URL. Je les ai
+ * associés dans l'ordre de réception, ce qui n'est PAS vérifiable : rien ne
  * garantit que l'aperçu affiché corresponde au lien et au nombre de vues de la
  * même ligne. À confirmer avant toute mise en ligne — un aperçu associé au
  * mauvais compteur de vues est une erreur de fait sur une page de vente.
  *
  * Repères visuels : « SOLDE 140 € » en vitrine / terrain de basket /
  * maison verte de quartier.
+ *
+ * Les cinq lignes suivantes n'ont PAS ce problème : elles n'ont ni lien ni
+ * compte ni chiffre, donc rien à associer de travers. Elles n'affichent que
+ * l'aperçu et un titre.
  */
 
 /**
- * Douze emplacements au maximum. Trois sont remplis ; les autres attendent
+ * Douze emplacements au maximum. Huit sont remplis ; les autres attendent
  * leurs vidéos, et c'est le propriétaire qui les fournira.
  *
- * Un emplacement incomplet N'APPARAÎT PAS : `EXAMPLES_PUBLIES` ne garde que
- * les lignes qui portent un lien et un compte. Pas de carte fantôme sur une
- * page de vente — mieux vaut trois vraies vidéos que douze cases vides.
+ * Un emplacement sans titre ni identifiant N'APPARAÎT PAS : pas de carte
+ * fantôme sur une page de vente. Le lien, lui, n'est pas obligatoire — voir
+ * le commentaire de `handle` / `url` ci-dessus.
  */
 export const MAX_EXAMPLES = 12;
 
@@ -123,6 +134,20 @@ export const EXAMPLES: Example[] = [
     views: 1_700_000,
     viewsCheckedOn: CHECKED_ON,
   },
+
+  /*
+   * Fournies le 7 décembre 2026, sans lien, sans compte et sans chiffre de
+   * vues. Les titres ci-dessous décrivent simplement CE QU'ON VOIT à l'image,
+   * faute de connaître les vraies légendes — même règle que les trois lignes
+   * du dessus (voir le TODO de `title`). À remplacer dès que les liens
+   * TikTok seront donnés : ils apporteront la légende, le compte et le
+   * nombre de vues, et la carte retrouvera son bouton de vérification.
+   */
+  { id: 'oeuf-avion', title: 'L’œuf d’or dans l’avion' },
+  { id: 'facture-supermarche', title: 'La facture au supermarché' },
+  { id: 'bienvenue-mon-fils', title: 'Bienvenue, mon fils' },
+  { id: 'diaporama-classe', title: 'Le diaporama devant la classe' },
+  { id: 'planete-sans-interet', title: 'La planète sans intérêt' },
 ];
 
 /**
@@ -130,9 +155,7 @@ export const EXAMPLES: Example[] = [
  * limitation : si quatorze lignes finissent ici un jour, le carrousel en
  * affichera douze au lieu de s'allonger sans fin.
  */
-export const EXAMPLES_PUBLIES = EXAMPLES.filter(
-  (e) => e.id && e.url && e.handle && e.title,
-).slice(0, MAX_EXAMPLES);
+export const EXAMPLES_PUBLIES = EXAMPLES.filter((e) => e.id && e.title).slice(0, MAX_EXAMPLES);
 
 /** Date de relevé affichée sous la rangée, au format français. */
 export const viewsCheckedLabel = () => {

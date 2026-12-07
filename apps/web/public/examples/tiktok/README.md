@@ -5,9 +5,17 @@ Aperçus des vidéos d'exemple de la landing.
 
 L'`<id>` reprend celui de l'entrée dans `lib/marketing.ts`.
 
-Ce sont des APERÇUS, pas les vidéos complètes : la version entière s'ouvre sur
-TikTok via le bouton sous chaque téléphone. Trois vidéos complètes feraient
-18 Mo sur une page d'accueil, pour un cadre de 272 px de large.
+Ce sont des APERÇUS, pas les vidéos complètes : quand le lien est connu, la
+version entière s'ouvre sur TikTok via le bouton sous le téléphone. Huit
+vidéos complètes feraient plus de 100 Mo sur une page d'accueil, pour un cadre
+de 248 px de large.
+
+Cinq d'entre elles (`oeuf-avion`, `facture-supermarche`, `bienvenue-mon-fils`,
+`diaporama-classe`, `planete-sans-interet`) ont été fournies SANS leur lien
+TikTok : leur carte n'affiche ni pastille TikTok, ni compte, ni vues, ni
+bouton. Dès que les liens seront donnés, remplir `handle`, `url`, `views` et
+`viewsCheckedOn` dans `lib/marketing.ts` — et remplacer le titre provisoire par
+la vraie légende.
 
 Regénérer après un changement de source :
 

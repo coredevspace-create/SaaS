@@ -64,11 +64,13 @@ export const fr = {
     eyebrow: 'Exemples',
     titleStart: 'Le format qui fait',
     titleEnd: 'des millions de vues.',
-    // Ces trois vidéos sont l'œuvre de leurs créateurs, pas de Storybloc. Le
+    // Ces vidéos sont l'œuvre de leurs créateurs, pas de Storybloc. Le
     // texte dit ce que le produit fait — reproduire le FORMAT — et jamais
     // qu'il a produit ces vidéos-là. Ne pas réécrire sans vérifier ce point.
     lead: 'Ces vidéos animées sont publiées par des créateurs. Storybloc te permet de produire ce format à partir d\'une simple idée.',
-    hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
+    // Toutes ne portent pas encore leur lien : la phrase ne promet donc pas
+    // que chacune est vérifiable, seulement celles qui ont un bouton.
+    hint: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
   },
   pricing: {
     eyebrow: 'Tarifs',

@@ -11,8 +11,10 @@ import { cn } from '@/lib/utils';
 export interface Carte {
   id: string;
   title: string;
-  handle: string;
-  url: string;
+  /** Compte et lien publics — absents tant que la vidéo n'a pas été reliée à
+   *  sa publication. La carte montre alors l'aperçu, et rien d'autre. */
+  handle?: string;
+  url?: string;
   views?: number;
   poster: string | null;
   preview: string | null;
@@ -171,18 +173,25 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                 />
                 <span aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
 
-                <span className="pointer-events-none absolute top-[34px] left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
-                  <TikTokGlyph className="size-3" /> TikTok
-                </span>
+                {/* La pastille « TikTok » n'est posée que sur une carte qui
+                    porte le lien : elle annonce où la vidéo est publiée, et
+                    cette annonce doit être vérifiable d'un clic. */}
+                {c.url && (
+                  <span className="pointer-events-none absolute top-[34px] left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
+                    <TikTokGlyph className="size-3" /> TikTok
+                  </span>
+                )}
 
                 <span className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3.5">
                   <span className="block text-[14px] leading-tight font-semibold text-white">{c.title}</span>
-                  <span className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-white/75">
-                    <span>@{c.handle}</span>
-                    {typeof c.views === 'number' && c.views > 0 && (
-                      <span className="font-semibold text-white">{formatViews(c.views)}</span>
-                    )}
-                  </span>
+                  {(c.handle || (typeof c.views === 'number' && c.views > 0)) && (
+                    <span className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-white/75">
+                      <span>{c.handle ? `@${c.handle}` : ''}</span>
+                      {typeof c.views === 'number' && c.views > 0 && (
+                        <span className="font-semibold text-white">{formatViews(c.views)}</span>
+                      )}
+                    </span>
+                  )}
                 </span>
               </PhoneFrame>
 
@@ -191,19 +200,27 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                   `relative` n'est pas décoratif — le <span class="sr-only">
                   est en position absolue, et sans ancêtre positionné il se
                   calerait hors du rail, qui ne clippe pas les éléments
-                  absolus malgré son overflow-x. */}
-              <a
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                tabIndex={i === actif ? 0 : -1}
-                className="relative mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-[13.5px] font-semibold transition-colors hover:border-line-strong hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-              >
-                <TikTokGlyph className="size-3.5" />
-                Voir la vidéo sur TikTok
-                <ExternalLink aria-hidden className="size-3.5 opacity-60" />
-                <span className="sr-only"> ({c.title}, nouvel onglet)</span>
-              </a>
+                  absolus malgré son overflow-x.
+
+                  Sans lien, pas de bouton : un bouton inerte ou un lien vers
+                  nulle part vaut moins que rien. La hauteur est conservée
+                  (h-11 + mt-4) pour que les téléphones restent alignés. */}
+              {c.url ? (
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  tabIndex={i === actif ? 0 : -1}
+                  className="relative mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-[13.5px] font-semibold transition-colors hover:border-line-strong hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <TikTokGlyph className="size-3.5" />
+                  Voir la vidéo sur TikTok
+                  <ExternalLink aria-hidden className="size-3.5 opacity-60" />
+                  <span className="sr-only"> ({c.title}, nouvel onglet)</span>
+                </a>
+              ) : (
+                <span aria-hidden className="mt-4 block h-11" />
+              )}
             </li>
           ))}
         </ul>
