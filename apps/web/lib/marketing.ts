@@ -67,6 +67,15 @@ export type Example = {
    */
   views?: number;
   viewsCheckedOn?: string;
+  /**
+   * L'aperçu de public/examples/tiktok/ porte une piste audio.
+   *
+   * Faux partout aujourd'hui : la recette d'encodage les produit SANS son,
+   * pour qu'ils restent légers. Tant que c'est le cas, le carrousel
+   * n'affiche aucune commande de son — un bouton muet vaut moins que pas de
+   * bouton. Réencoder un aperçu avec sa piste, puis passer ce champ à vrai.
+   */
+  audio?: boolean;
 };
 
 /**
@@ -216,3 +225,80 @@ export const formatViews = (n: number) =>
   n >= 1_000_000 ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n / 1_000_000)} M vues`
   : n >= 1_000 ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(n / 1_000)} k vues`
   : `${new Intl.NumberFormat('fr-FR').format(n)} vues`;
+
+/* ===========================================================================
+ * Le mur d'histoires, derrière la maquette de la vidéo de présentation.
+ *
+ * Ce sont des IDÉES, pas des publications : un titre, un genre, une durée et
+ * les initiales des personnages. Volontairement aucun nombre de vues, aucun
+ * « j'aime », aucun euro gagné — ces chiffres-là, on ne les a pas, et un mur
+ * de faux compteurs sur une page de vente est une pratique commerciale
+ * trompeuse en même temps qu'un aveu : quand c'est vrai, on met le lien.
+ * Ce que le mur doit donner à voir, c'est la VARIÉTÉ de ce qu'on peut
+ * raconter, et ça, ce sont les titres qui le font.
+ *
+ * Le mur est décoratif (`aria-hidden`) : il n'est pas lu, pas atteignable au
+ * clavier, et aucune information n'existe uniquement ici.
+ * ======================================================================== */
+
+export type StoryGenre = 'Drôle' | 'Émouvante' | 'Mystère' | 'Révélation' | 'Leçon de vie';
+
+export type StoryWallCard = {
+  title: string;
+  genre: StoryGenre;
+  /** Durée visée de la vidéo, telle qu'affichée. */
+  duree: string;
+  /** Initiales des personnages, 2 ou 3. Pas de nom complet : une initiale
+   *  n'évoque personne de réel. */
+  perso: string[];
+  /**
+   * Miniature 9:16 facultative.
+   *
+   * Seules les lignes qui reprennent le titre d'une vidéo RÉELLEMENT publiée
+   * portent son affiche : coller l'affiche d'une vraie vidéo sur une idée
+   * inventée, ce serait faire passer l'une pour l'autre. Les autres lignes
+   * affichent un dégradé sombre, et c'est très bien.
+   */
+  poster?: string;
+};
+
+const T = '/examples/tiktok';
+
+export const STORY_WALL: StoryWallCard[] = [
+  // Les huit premières reprennent les vidéos déjà publiées, avec leur affiche.
+  { title: 'La veste à 140 €', genre: 'Leçon de vie', duree: '60 s', perso: ['L', 'M'], poster: `${T}/silowblox-7707801321889402144.jpg` },
+  { title: 'Le match de basket', genre: 'Émouvante', duree: '60 s', perso: ['T', 'K', 'S'], poster: `${T}/tikcast-7709833716222151969.jpg` },
+  { title: 'La maison verte', genre: 'Mystère', duree: '75 s', perso: ['N', 'R'], poster: `${T}/tikcast-7707977458124901664.jpg` },
+  { title: 'Le petit frère du quartier', genre: 'Émouvante', duree: '60 s', perso: ['Y', 'A', 'D'], poster: `${T}/storyenblocs-7712747297108462881.jpg` },
+  { title: 'Le diaporama devant la classe', genre: 'Drôle', duree: '45 s', perso: ['C', 'J'], poster: `${T}/bloxzorbik-7709404515958672672.jpg` },
+  { title: 'La planète sans intérêt', genre: 'Révélation', duree: '75 s', perso: ['P', 'V'], poster: `${T}/glimbytv-fr-7715509241087560982.jpg` },
+  { title: 'La facture au supermarché', genre: 'Leçon de vie', duree: '60 s', perso: ['M', 'E'], poster: `${T}/studio-mikan-off-7709123273665072417.jpg` },
+  { title: 'Bienvenue, mon fils', genre: 'Émouvante', duree: '90 s', perso: ['H', 'B'], poster: `${T}/by-merveille-7712823350485126439.jpg` },
+
+  // Et une vingtaine d'idées, pour montrer l'étendue de ce qu'on peut raconter.
+  { title: 'Le cheval imaginaire', genre: 'Émouvante', duree: '60 s', perso: ['L', 'G'] },
+  { title: 'Le prof qui savait tout', genre: 'Drôle', duree: '45 s', perso: ['F', 'O', 'Z'] },
+  { title: 'La lettre jamais envoyée', genre: 'Émouvante', duree: '75 s', perso: ['A', 'R'] },
+  { title: 'Le voisin du dessus', genre: 'Mystère', duree: '60 s', perso: ['S', 'W'] },
+  { title: 'Trois minutes avant le train', genre: 'Révélation', duree: '60 s', perso: ['I', 'D', 'C'] },
+  { title: "L'ascenseur bloqué au septième", genre: 'Drôle', duree: '45 s', perso: ['B', 'N'] },
+  { title: 'La dernière place du parking', genre: 'Drôle', duree: '45 s', perso: ['K', 'U'] },
+  { title: 'Ce que le chien avait compris', genre: 'Émouvante', duree: '60 s', perso: ['E', 'T'] },
+  { title: 'Le carnet trouvé dans le bus', genre: 'Mystère', duree: '75 s', perso: ['V', 'J', 'M'] },
+  { title: 'Mon grand-père et sa boîte à outils', genre: 'Leçon de vie', duree: '90 s', perso: ['G', 'P'] },
+  { title: 'Le jour où la cantine a fermé', genre: 'Drôle', duree: '45 s', perso: ['O', 'L', 'H'] },
+  { title: "L'inconnu qui a payé mon café", genre: 'Leçon de vie', duree: '60 s', perso: ['C', 'A'] },
+  { title: 'La porte qui ne menait nulle part', genre: 'Mystère', duree: '75 s', perso: ['R', 'Y'] },
+  { title: 'Deux frères et un seul vélo', genre: 'Émouvante', duree: '60 s', perso: ['D', 'S', 'N'] },
+  { title: 'Le concierge qui connaissait tout le monde', genre: 'Leçon de vie', duree: '75 s', perso: ['Z', 'B'] },
+  { title: "Ce qu'il y avait dans le grenier", genre: 'Mystère', duree: '90 s', perso: ['M', 'F'] },
+  { title: 'Le pari du dernier jour de collège', genre: 'Drôle', duree: '60 s', perso: ['T', 'I', 'E'] },
+  { title: 'La vieille dame et son balcon', genre: 'Émouvante', duree: '75 s', perso: ['J', 'U'] },
+  { title: 'Pourquoi personne ne regardait en haut', genre: 'Révélation', duree: '60 s', perso: ['W', 'K'] },
+  { title: 'Le mensonge qui a tenu dix ans', genre: 'Révélation', duree: '90 s', perso: ['P', 'C', 'L'] },
+  { title: 'Un euro dans la machine à café', genre: 'Drôle', duree: '45 s', perso: ['H', 'V'] },
+  { title: 'La photo que personne ne voulait voir', genre: 'Mystère', duree: '75 s', perso: ['N', 'G'] },
+  { title: 'Le match perdu qui a tout changé', genre: 'Leçon de vie', duree: '60 s', perso: ['A', 'Z', 'B'] },
+  { title: "L'anniversaire oublié de mon père", genre: 'Émouvante', duree: '75 s', perso: ['S', 'O'] },
+  { title: 'Le raccourci que tout le monde évitait', genre: 'Mystère', duree: '60 s', perso: ['E', 'D'] },
+];

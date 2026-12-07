@@ -19,18 +19,21 @@ import { cn } from '@/lib/utils';
  * d'accueil est insupportable, et les navigateurs refusent de toute façon la
  * lecture automatique sonore.
  *
- * Et de toute manière il n'y a rien à entendre : les fichiers d'aperçu de
- * public/examples/tiktok/ sont encodés SANS piste audio (voir le README de ce
- * dossier). Un bouton de son y serait un bouton mort — il a été essayé, puis
- * retiré pour cette raison. Remettre le son suppose d'abord de réencoder les
- * huit aperçus avec leur piste.
+ * Et de toute manière il n'y a aujourd'hui rien à entendre : les fichiers
+ * d'aperçu de public/examples/tiktok/ sont encodés SANS piste audio (voir le
+ * README de ce dossier). Le carrousel ne propose donc aucune commande de son
+ * — un bouton mort vaut moins que pas de bouton. `son` existe pour le jour où
+ * les aperçus seront réencodés avec leur piste : il suffira alors de passer
+ * `audio: true` sur la ligne concernée dans lib/marketing.ts.
  */
-export function ExampleMedia({ poster, preview, title, actif }: {
+export function ExampleMedia({ poster, preview, title, actif, son = false }: {
   poster: string | null;
   preview: string | null;
   title: string;
   /** Cette carte est au centre et la section est à l'écran. */
   actif: boolean;
+  /** Le son a été demandé pour CETTE carte. Sans piste audio, sans effet. */
+  son?: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [joue, setJoue] = useState(false);
@@ -39,9 +42,13 @@ export function ExampleMedia({ poster, preview, title, actif }: {
   // joue, par ses événements. Une promesse `play()` tenue ne garantit pas que
   // l'image soit là, et un `pause()` peut venir du navigateur (onglet caché,
   // économie de batterie) sans passer par ici.
+  //
+  // `muted` est posé sur la balise et pas en attribut JSX : React ne remet pas
+  // à jour cette propriété-là de façon fiable une fois l'élément monté.
   useEffect(() => {
     const v = video.current;
     if (!v || !preview) return;
+    v.muted = !(actif && son);
     if (actif) {
       v.play().catch(() => {
         /* lecture refusée (économie de données, batterie) : l'affiche reste */
@@ -50,7 +57,7 @@ export function ExampleMedia({ poster, preview, title, actif }: {
       v.pause();
       v.currentTime = 0;
     }
-  }, [actif, preview]);
+  }, [actif, son, preview]);
 
   return (
     <div className="absolute inset-0">

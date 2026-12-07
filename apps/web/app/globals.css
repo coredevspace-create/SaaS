@@ -317,14 +317,6 @@
  * Maquettes d'appareils
  * ------------------------------------------------------------------------- */
 
-/* Le carrousel « gèle » ses transitions le temps d'un saut de boucle. À cet
-   instant chaque carte change de voisinage d'un coup : laisser les
-   transitions courir ferait basculer toutes les cartes visibles à l'écran,
-   alors que la disposition, elle, n'a pas bougé d'un pixel. */
-.rail-fige > li {
-  transition: none !important;
-}
-
 /* Le portable se redresse en entrant dans la vue : la dalle part légèrement
    basculée en arrière et vient se mettre d'aplomb au fil du défilement.
    Entièrement en CSS, attaché au défilement — donc rien à charger, rien à
@@ -349,5 +341,57 @@
       animation-timeline: view();
       animation-range: entry 0% entry 75%;
     }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Mur d'histoires, derrière la maquette de la vidéo de présentation
+ * ------------------------------------------------------------------------- */
+
+/* Le contenu de chaque rangée est dupliqué EXACTEMENT une fois : à -50 %, la
+   seconde copie se retrouve pile là où était la première, et la boucle ne se
+   voit pas. D'où l'écart entre cartes porté par une marge sur la carte et non
+   par un `gap` sur la rangée : avec un `gap`, 2n cartes ne font que 2n-1
+   écarts, et -50 % tombe à un demi-écart près — un petit saut à chaque tour. */
+@keyframes mur-defile {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.mur-piste {
+  display: flex;
+  width: max-content;
+  animation: mur-defile var(--duree, 80s) linear infinite;
+  animation-direction: var(--sens, normal);
+  will-change: transform;
+}
+
+/* Hors écran, ou vidéo en cours de lecture : on arrête les rangées. Rien ne
+   justifie de faire tourner cinq animations derrière une vidéo qu'on regarde,
+   ni sous une section qu'on a dépassée. `animation-play-state` suspend sans
+   remettre à zéro : la rangée repart d'où elle s'était arrêtée. */
+.mur-gele .mur-piste {
+  animation-play-state: paused;
+}
+
+/* Sur téléphone, plus lentement : les cartes y sont plus petites, et à vitesse
+   égale un petit objet paraît filer. Le facteur s'applique à la durée déclarée
+   en ligne, pour n'avoir qu'un seul réglage par rangée. */
+@media (max-width: 639px) {
+  .mur-piste {
+    animation-duration: calc(var(--duree, 80s) * 1.45);
+  }
+}
+
+/* Battement du bouton de lecture : très lent, et seulement sur l'ombre et
+   l'échelle — pas sur l'opacité, pour ne pas faire clignoter le bouton. */
+@keyframes pouls-lecture {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 34px -8px rgb(255 107 26 / 0.55); }
+  50% { transform: scale(1.055); box-shadow: 0 16px 48px -6px rgb(255 107 26 / 0.85); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pouls-lecture {
+    animation: pouls-lecture 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   }
 }

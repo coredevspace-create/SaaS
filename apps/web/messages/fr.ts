@@ -29,7 +29,18 @@ export const fr = {
     secondary: 'Voir des exemples',
   },
   vsl: {
-    title: 'Regarde comment ça marche',
+    titleStart: 'Regarde comment une phrase',
+    titleEnd: 'devient une vidéo.',
+    /** Sous le bouton de lecture, dans l'écran. La durée doit correspondre à
+     *  la vraie vidéo : à corriger en même temps que VSL.src. */
+    cue: 'Voir la démo · 1 min',
+    /** Clic sur le bouton alors qu'aucune vidéo n'est encore déposée. Une
+     *  note, pas une erreur : il n'y a rien de cassé, juste rien à lire. */
+    bientot: 'Vidéo bientôt disponible',
+    cta: 'Créer ma première vidéo',
+    /** Deux promesses, et les deux sont tenues par les tarifs actuels : voir
+     *  `pricing.footnote` et la FAQ « puis-je résilier ». */
+    rassurance: 'Sans engagement · Résiliable en deux clics',
   },
   /* Ce que ça change pour celui qui lit, pas la fiche technique. Le format,
      les durées, le prix d'un crédit et les fichiers livrés n'ont pas disparu :
@@ -72,6 +83,10 @@ export const fr = {
     // la promesse « chaque vidéo » ne tient que si chaque carte porte son lien.
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
     hintPartiel: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
+    // N'apparaissent que si l'aperçu porte vraiment une piste audio
+    // (`audio: true` dans lib/marketing.ts). Aujourd'hui aucun ne l'a.
+    sonActiver: 'Activer le son',
+    sonCouper: 'Couper le son',
   },
   pricing: {
     eyebrow: 'Tarifs',

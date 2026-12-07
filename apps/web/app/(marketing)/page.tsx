@@ -6,7 +6,7 @@ import { HowItWorks } from '@/components/marketing/how-it-works';
 import { Pricing } from '@/components/marketing/pricing';
 import { Section, SectionHeading } from '@/components/marketing/section';
 import { Stats } from '@/components/marketing/stats';
-import { VslScreen } from '@/components/marketing/vsl-screen';
+import { VslSection } from '@/components/marketing/vsl-section';
 import { ArrowIcon, Button } from '@/components/ui/button';
 import { fr } from '@/messages/fr';
 
@@ -19,19 +19,17 @@ export default function Landing() {
           section, avec de l'air au-dessus. Un héros qui porte déjà un écran
           Mac ne tient pas dans une hauteur d'écran, et le bouton principal
           passe sous le pli. */}
-      <section aria-labelledby="vsl-title" className="px-4 pt-10 pb-20 sm:px-6 sm:pt-16 sm:pb-28">
-        <h2 id="vsl-title" className="h2 text-center text-balance">
-          {fr.vsl.title}
-        </h2>
-        <div className="mx-auto mt-10 max-w-4xl px-2 sm:mt-14">
-          <VslScreen />
-        </div>
-      </section>
+      <VslSection />
 
       <Stats />
       <HowItWorks />
 
-      <section id="exemples" aria-labelledby="exemples-title" className="scroll-mt-16 py-20 sm:py-28">
+      {/* `overflow-x: clip` et pas `hidden` : `hidden` ferait de la section un
+          conteneur de défilement, ce qui casserait le `scroll-mt` de l'ancre
+          et le `position: sticky` d'un éventuel parent. `clip` rogne sans
+          rien rendre défilable — c'est ce qui empêche les téléphones des
+          bords d'allonger la page. */}
+      <section id="exemples" aria-labelledby="exemples-title" className="scroll-mt-16 overflow-x-clip py-20 sm:py-28">
         <SectionHeading
           id="exemples-title"
           eyebrow={fr.gallery.eyebrow}

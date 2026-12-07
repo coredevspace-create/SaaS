@@ -25,6 +25,7 @@ const enCarte = (e: Example): Carte => ({
   handle: e.handle,
   url: e.url,
   views: e.views,
+  audio: e.audio,
   poster: e.poster ?? asset(`/examples/tiktok/${e.id}.jpg`),
   preview: asset(`/examples/tiktok/${e.id}.mp4`),
 });
