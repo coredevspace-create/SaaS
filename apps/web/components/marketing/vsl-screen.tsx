@@ -2,7 +2,6 @@
 import { useRef, useState } from 'react';
 import { Play } from 'lucide-react';
 import { LaptopFrame } from '@/components/ui/laptop-frame';
-import { BoutonSon } from '@/components/ui/bouton-son';
 import { VSL } from '@/lib/marketing';
 
 /**
@@ -12,11 +11,12 @@ import { VSL } from '@/lib/marketing';
  * Le jour où la VSL existe, il suffit de renseigner VSL.src dans
  * lib/marketing.ts : rien d'autre à toucher.
  *
- * Le son : une VSL est une vidéo qu'on vient écouter. Le lecteur démarre donc
- * AVEC le son quand c'est la personne qui appuie sur lecture — le geste
+ * Le son : une VSL est une vidéo qu'on vient écouter, et le lecteur démarre
+ * donc AVEC le son quand c'est la personne qui appuie sur lecture — le geste
  * l'autorise. Si le navigateur refuse quand même (économie de données,
- * onglet en arrière-plan), on repart en silencieux et le bouton le dit : il
- * affiche l'état réel de la balise, jamais l'état espéré.
+ * onglet en arrière-plan), on repart en silencieux plutôt que de ne rien
+ * lire. Il n'y a pas de bouton de son : les commandes natives de la balise
+ * apparaissent dès la lecture lancée et savent déjà le faire.
  */
 export function VslScreen({
   src = VSL.src,
@@ -25,27 +25,17 @@ export function VslScreen({
 }: { src?: string; poster?: string; className?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [son, setSon] = useState(false);
 
   const lire = () => {
     const v = video.current;
     if (!v) return;
     v.muted = false;
-    setSon(true);
     v.play().catch(() => {
       v.muted = true;
-      setSon(false);
       v.play().catch(() => {
-        /* lecture refusée : l'affiche reste, le bouton aussi */
+        /* lecture refusée : l'affiche reste */
       });
     });
-  };
-
-  const basculerSon = () => {
-    const v = video.current;
-    if (!v) return;
-    v.muted = son;
-    setSon(!son);
   };
 
   return (
@@ -57,6 +47,7 @@ export function VslScreen({
             className="size-full object-cover"
             src={src}
             poster={poster || undefined}
+            controls={playing}
             muted
             playsInline
             preload="none"
@@ -64,7 +55,6 @@ export function VslScreen({
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
           />
-          {playing && <BoutonSon son={son} onClick={basculerSon} className="top-3 right-3" />}
           {!playing && (
             <button
               type="button"

@@ -72,9 +72,6 @@ export const fr = {
     // la promesse « chaque vidéo » ne tient que si chaque carte porte son lien.
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
     hintPartiel: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
-    // Les deux libellés du bouton son, partagés avec le lecteur de la VSL.
-    sonActiver: 'Activer le son',
-    sonCouper: 'Couper le son',
   },
   pricing: {
     eyebrow: 'Tarifs',

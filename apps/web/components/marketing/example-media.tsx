@@ -15,21 +15,22 @@ import { cn } from '@/lib/utils';
  * une quarantaine de kilo-octets par carte. Le fichier d'aperçu n'est demandé
  * qu'au moment où sa carte arrive au centre.
  *
- * Le son est coupé par défaut et ne s'ouvre que si la personne l'a demandé au
- * bouton. Un navigateur peut refuser une lecture sonore même après un clic
- * (onglet en arrière-plan, économie de données) : dans ce cas on repart en
- * silencieux et `onSonRefuse` prévient le carrousel, pour que le bouton
- * affiche l'état réel et non l'état espéré.
+ * Son coupé, toujours : une vidéo qui démarre avec le son sur une page
+ * d'accueil est insupportable, et les navigateurs refusent de toute façon la
+ * lecture automatique sonore.
+ *
+ * Et de toute manière il n'y a rien à entendre : les fichiers d'aperçu de
+ * public/examples/tiktok/ sont encodés SANS piste audio (voir le README de ce
+ * dossier). Un bouton de son y serait un bouton mort — il a été essayé, puis
+ * retiré pour cette raison. Remettre le son suppose d'abord de réencoder les
+ * huit aperçus avec leur piste.
  */
-export function ExampleMedia({ poster, preview, title, actif, son, onSonRefuse }: {
+export function ExampleMedia({ poster, preview, title, actif }: {
   poster: string | null;
   preview: string | null;
   title: string;
   /** Cette carte est au centre et la section est à l'écran. */
   actif: boolean;
-  /** Le son est demandé. N'a d'effet que sur la carte active. */
-  son: boolean;
-  onSonRefuse: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [joue, setJoue] = useState(false);
@@ -38,27 +39,18 @@ export function ExampleMedia({ poster, preview, title, actif, son, onSonRefuse }
   // joue, par ses événements. Une promesse `play()` tenue ne garantit pas que
   // l'image soit là, et un `pause()` peut venir du navigateur (onglet caché,
   // économie de batterie) sans passer par ici.
-  //
-  // `muted` est posé sur la balise, pas en attribut JSX : React ne remet pas
-  // à jour cette propriété-là de façon fiable une fois l'élément monté.
   useEffect(() => {
     const v = video.current;
     if (!v || !preview) return;
-    v.muted = !(actif && son);
     if (actif) {
       v.play().catch(() => {
-        // Refus : si c'était à cause du son, on retente sans. Sinon
-        // l'affiche reste, ce qui est un repli correct.
-        if (v.muted) return;
-        v.muted = true;
-        onSonRefuse();
-        v.play().catch(() => {});
+        /* lecture refusée (économie de données, batterie) : l'affiche reste */
       });
     } else {
       v.pause();
       v.currentTime = 0;
     }
-  }, [actif, son, preview, onSonRefuse]);
+  }, [actif, preview]);
 
   return (
     <div className="absolute inset-0">

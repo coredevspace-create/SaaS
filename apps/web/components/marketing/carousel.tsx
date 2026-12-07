@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { BoutonSon } from '@/components/ui/bouton-son';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { ExampleMedia } from './example-media';
 import { formatViews } from '@/lib/marketing';
@@ -91,8 +90,8 @@ function pose(d: number): React.CSSProperties {
  * Ce que la mécanique doit tenir, dans l'ordre d'importance :
  *   · le doigt et le trackpad font foi — tout passe par le défilement natif
  *     avec `scroll-snap`, les flèches ne font que le piloter ;
- *   · une seule vidéo joue, celle du centre ;
- *   · le son reste coupé tant que personne ne l'a demandé ;
+ *   · une seule vidéo joue, celle du centre, son coupé — les fichiers
+ *     d'aperçu n'ont de toute façon pas de piste audio ;
  *   · rien ne joue tant que la section n'est pas à l'écran, ni si la personne
  *     a demandé moins d'animations.
  *
@@ -118,10 +117,7 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
      d'une image. */
   const [actif, setActif] = useState(0);
   const [visible, setVisible] = useState(false);
-  const [son, setSon] = useState(false);
   const [bornes, setBornes] = useState({ debut: true, fin: false });
-
-  const sonRefuse = useCallback(() => setSon(false), []);
 
   /* Quelle carte est au centre, lue dans le DOM et SANS passer par l'état.
      C'est la seule source de vérité pour agir : `actif` est un état React, il
@@ -301,8 +297,6 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                     preview={c.preview}
                     title={c.title}
                     actif={visible && centre}
-                    son={son}
-                    onSonRefuse={sonRefuse}
                   />
                   <span aria-hidden className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
 
@@ -313,25 +307,6 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                     <span className="pointer-events-none absolute top-[34px] left-2.5 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase backdrop-blur">
                       <TikTokGlyph className="size-3" /> TikTok
                     </span>
-                  )}
-
-                  {/* Le son, en haut de l'écran, sous l'îlot de la caméra.
-                      Sur une carte qui n'est pas au centre, le bouton l'y
-                      amène d'abord : c'est elle qu'on veut entendre. */}
-                  {c.preview && (
-                    <BoutonSon
-                      son={son && centre}
-                      tabIndex={centre ? 0 : -1}
-                      onClick={() => {
-                        if (!centre) {
-                          allerA(i);
-                          setSon(true);
-                        } else {
-                          setSon(!son);
-                        }
-                      }}
-                      className="top-[34px] right-2.5"
-                    />
                   )}
 
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3.5">

@@ -46,11 +46,13 @@ L'entrée « Affiliation » n'apparaît que pour un affilié déjà accepté, et
 
 ## Les appareils de la landing
 
-Les deux cadres — le portable de la VSL, les téléphones du carrousel — sont
-des maquettes découpées, pas du CSS. Le fichier est transparent autour de la
-coque ET dans la dalle : la vidéo se pose derrière, et l'image la masque
-elle-même aux bords. Provenance, méthode de découpe et mesures (les
-pourcentages codés dans les composants) : `public/mockups/README.md`.
+Le portable de la VSL est une maquette découpée (`public/mockups/`), les
+téléphones du carrousel restent dessinés en CSS — la maquette photo a été
+essayée pour eux aussi, le rendu était moins bon. Le fichier du portable est
+transparent autour de la coque ET dans la dalle : la vidéo se pose derrière,
+et l'image la masque elle-même aux bords. Provenance, méthode de découpe et
+mesures (les pourcentages codés dans le composant) :
+`public/mockups/README.md`.
 
 Le carrousel (`components/marketing/carousel.tsx`) tourne en rond. La rangée
 est rendue trois fois et on vit dans l'exemplaire du milieu ; dès que la carte
@@ -68,9 +70,11 @@ Le relief (carte centrale de face, voisines en biais) est obtenu en faisant
 pivoter le VRAI cadre, pas en collant une photo de trois quarts : une photo
 en perspective ne saurait pas suivre la lecture de la vidéo.
 
-Le son reste coupé tant que personne ne le demande. `son` n'est jamais
-l'intention, toujours l'état réel de la balise `<video>` : si le navigateur
-refuse une lecture sonore, l'appelant repasse à faux et le bouton le dit.
+Le son des aperçus : il n'y en a pas. Les huit fichiers de
+`public/examples/tiktok/` sont encodés sans piste audio, pour qu'ils restent
+légers. Un bouton de son a été ajouté puis retiré pour cette raison — c'était
+un bouton mort. Le remettre suppose d'abord de réencoder les aperçus avec
+leur piste.
 
 ## Vérifier
 

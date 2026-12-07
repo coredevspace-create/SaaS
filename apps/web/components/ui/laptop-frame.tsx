@@ -1,9 +1,15 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Châssis d'ordinateur portable : la photo de maquette fournie, évidée à
- * l'écran. Même principe que PhoneFrame (voir ce fichier pour le détail) —
- * la vidéo est posée derrière l'image, qui la masque elle-même aux bords.
+ * Châssis d'ordinateur portable : la photo de maquette fournie, détourée et
+ * évidée à l'écran. La vidéo est posée DERRIÈRE l'image ; l'image la masque
+ * elle-même aux bords, donc aucun rayon à faire tomber au pixel près.
+ *
+ * Le détourage ne se fait pas au seuil mais par démêlage de couleur — le fond
+ * d'origine est rose, la machine est neutre, ce qui permet de calculer
+ * l'opacité exacte de chaque pixel de bord. Un seuil laissait un liseré rose
+ * sur l'arête du capot et sous la base. Méthode complète dans le README de
+ * public/mockups/.
  *
  * La dalle est très légèrement trapézoïdale sur la photo (466 px de large en
  * haut, 457 en bas). On place quand même la vidéo dans un rectangle : l'écart
@@ -11,15 +17,15 @@ import { cn } from '@/lib/utils';
  * reproduire la perspective en CSS coûterait un `matrix3d` impossible à
  * régler, pour un gain invisible.
  *
- * Largeur d'affichage : la source fait 626 px de large. Au-delà, le clavier
- * devient mou. `max-w-[39rem]` (624 px) est donc la taille naturelle, et
- * c'est la valeur par défaut.
+ * Largeur d'affichage : la source fait 646 px de large. Au-delà, le clavier
+ * devient mou. `max-w-[40rem]` est donc sa taille naturelle, et c'est la
+ * valeur par défaut.
  */
 const DALLE: React.CSSProperties = {
-  left: '12.460%',
-  top: '4.502%',
-  width: '74.601%',
-  height: '69.431%',
+  left: '14.861%',
+  top: '4.398%',
+  width: '72.291%',
+  height: '67.824%',
   /* Les coins de la dalle sont quasi droits sur la photo ; 6 px de rayon
      suffisent à empêcher un angle vif de pointer hors de la lunette. */
   borderRadius: '1.3% / 2.1%',
@@ -27,13 +33,13 @@ const DALLE: React.CSSProperties = {
 
 export function LaptopFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('relative mx-auto w-full max-w-[39rem]', className)}>
-      {/* Flaque de lumière sous la machine : une ombre noire ne se verrait pas
-          sur une page noire, c'est donc une lueur chaude très faible qui pose
-          l'objet au sol. */}
+    <div className={cn('relative mx-auto w-full max-w-[40rem]', className)}>
+      {/* Flaque de lumière sous la machine : l'ombre portée de la photo est
+          neutre et ne se voit pas sur une page noire, c'est donc une lueur
+          chaude très faible qui pose l'objet au sol. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-[8%] -bottom-6 h-16 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(255,107,26,0.22),transparent_70%)] blur-xl"
+        className="pointer-events-none absolute inset-x-[10%] -bottom-4 h-14 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(255,107,26,0.2),transparent_70%)] blur-xl"
       />
 
       <div className="absolute isolate overflow-hidden bg-black" style={DALLE}>
@@ -47,13 +53,13 @@ export function LaptopFrame({ children, className }: { children: React.ReactNode
       </div>
 
       {/* eslint-disable-next-line @next/next/no-img-element -- maquette déjà
-          détourée et compressée (26 ko) : l'optimiseur Next n'a rien à y gagner. */}
+          détourée et compressée : l'optimiseur Next n'a rien à y gagner. */}
       <img
         src="/mockups/portable.webp"
         alt=""
         aria-hidden
-        width={626}
-        height={422}
+        width={646}
+        height={432}
         draggable={false}
         className="pointer-events-none relative z-10 block w-full select-none"
       />
