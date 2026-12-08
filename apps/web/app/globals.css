@@ -347,45 +347,39 @@
 /* ---------------------------------------------------------------------------
  * Carrousel des vidéos
  *
- * La transition est ici, et pas en classes utilitaires, parce qu'elle doit
- * pouvoir être coupée et rétablie EN PLEIN GESTE, dans la même image, sans
- * attendre un rendu React : le composant ajoute et retire `.rail-tire`
- * directement sur la rangée. Faire ça par l'état, c'est se retrouver avec une
- * carte qui part en transition de 400 ms à chaque mouvement de doigt — ou,
- * pire, qui reste collée là où le doigt l'a laissée.
+ * La mécanique est celle d'Embla ; ce qui est ici, c'est la géométrie et le
+ * curseur.
  *
- * La courbe est volontairement très sortante (presque toute la distance est
- * parcourue dans le premier tiers, puis ça se pose) : c'est elle qui donne la
- * sensation d'un objet lourd qu'on lâche, plutôt que d'une valeur qu'on
- * interpole. La durée, elle, est écrite par le composant selon le chemin qui
- * reste à parcourir.
+ * `--tel` est la largeur du téléphone, `--pas` celle d'une diapositive. Le
+ * pas est volontairement un peu PLUS ÉTROIT que le téléphone : les voisins
+ * empiètent alors légèrement, ce qui comble le vide que le `scale(0.86)`
+ * creuse entre eux. Les deux sont des variables parce que le composant en a
+ * besoin des deux côtés — la diapositive est dimensionnée par `--pas`, le
+ * téléphone qu'elle contient par `--tel`.
  * ------------------------------------------------------------------------- */
-.rail > li {
-  transition:
-    transform var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1),
-    opacity var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1);
+.carrousel {
+  --tel: min(70vw, 17rem);
+  --pas: calc(var(--tel) * 0.93);
+  cursor: grab;
 }
 
-/* Les surcouches (titre, halo) suivent la même horloge : leur opacité est
-   pilotée par `--net`, qui change d'un coup quand le changement vient d'un
-   clic ou d'une flèche, et en continu quand il vient du doigt. */
-.rail > li .voile {
-  transition: opacity var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1);
+@media (min-width: 640px) {
+  .carrousel {
+    --tel: 15.5rem;
+  }
 }
 
-/* Pendant le geste : plus aucune transition. La position vient du doigt, et
-   une transition par-dessus ne ferait qu'ajouter du retard. */
-.rail-tire > li,
-.rail-tire > li .voile {
-  transition: none;
-}
-
-.rail-tire {
+/* Classe posée par le composant sur les événements `pointerDown` /
+   `pointerUp` d'Embla, pas par l'état React : c'est pendant le geste. */
+.carrousel.tient {
   cursor: grabbing;
 }
 
-.rail {
-  cursor: grab;
+/* Aucune transition sur le nœud animé. Son échelle et son opacité sont
+   réécrites à chaque image depuis la position réelle du carrousel : une
+   transition par-dessus ne ferait qu'ajouter du retard sur le doigt. */
+.carrousel .tween {
+  transition: none;
 }
 
 /* ---------------------------------------------------------------------------

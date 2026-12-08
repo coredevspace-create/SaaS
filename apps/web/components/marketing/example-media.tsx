@@ -11,9 +11,15 @@ import { cn } from '@/lib/utils';
  * carte à la fois le reçoit — celle du centre. C'est ce qui garantit qu'une
  * seule vidéo joue, quel que soit le nombre de cartes à l'écran.
  *
- * `preload="none"` : la page d'accueil ne télécharge que les affiches, soit
- * une quarantaine de kilo-octets par carte. Le fichier d'aperçu n'est demandé
- * qu'au moment où sa carte arrive au centre.
+ * Préchargement : la page d'accueil ne télécharge que les affiches, soit une
+ * quarantaine de kilo-octets par carte. Les voisines immédiates du centre
+ * reçoivent `preload="metadata"` — quelques kilo-octets d'en-tête, de quoi
+ * démarrer sans attendre quand elles arrivent ; au-delà, `none`.
+ *
+ * La balise <video> reste MONTÉE et garde son `src` d'un bout à l'autre. On
+ * ne fait que `play()` et `pause()`. Démonter la vidéo ou changer sa source
+ * en plein glissement, c'est jeter le décodeur et tout recharger au moment
+ * précis où la page a besoin de tout son souffle pour animer.
  *
  * Son coupé, toujours : une vidéo qui démarre avec le son sur une page
  * d'accueil est insupportable, et les navigateurs refusent de toute façon la
@@ -26,7 +32,7 @@ import { cn } from '@/lib/utils';
  * les aperçus seront réencodés avec leur piste : il suffira alors de passer
  * `audio: true` sur la ligne concernée dans lib/marketing.ts.
  */
-export function ExampleMedia({ poster, preview, title, actif, son = false }: {
+export function ExampleMedia({ poster, preview, title, actif, son = false, precharge = 'none' }: {
   poster: string | null;
   preview: string | null;
   title: string;
@@ -34,6 +40,15 @@ export function ExampleMedia({ poster, preview, title, actif, son = false }: {
   actif: boolean;
   /** Le son a été demandé pour CETTE carte. Sans piste audio, sans effet. */
   son?: boolean;
+  /**
+   * Ce que le navigateur a le droit d'aller chercher d'avance.
+   *
+   * `metadata` sur les voisines immédiates : quelques kilo-octets d'en-tête,
+   * de quoi démarrer sans attendre quand elles arrivent au centre.
+   * `none` au-delà — il n'y a aucune raison de télécharger huit vidéos pour
+   * en regarder une.
+   */
+  precharge?: 'none' | 'metadata';
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [joue, setJoue] = useState(false);
@@ -59,6 +74,18 @@ export function ExampleMedia({ poster, preview, title, actif, son = false }: {
     }
   }, [actif, son, preview]);
 
+  /* `preload` est posé à la main, pour la même raison que `muted` : React ne
+     réapplique pas de façon fiable un attribut de média déjà monté. Et c'est
+     bien un attribut qu'on veut faire évoluer — la balise, elle, ne bouge
+     plus : on ne démonte jamais une vidéo et on ne touche jamais à son `src`
+     pendant un glissement. Remplacer une source, c'est jeter le décodeur et
+     tout recharger, exactement au moment où la page a besoin de ses
+     ressources pour animer. */
+  useEffect(() => {
+    const v = video.current;
+    if (v && v.preload !== precharge) v.preload = precharge;
+  }, [precharge]);
+
   return (
     <div className="absolute inset-0">
       {poster ? (
@@ -74,7 +101,7 @@ export function ExampleMedia({ poster, preview, title, actif, son = false }: {
           muted
           loop
           playsInline
-          preload="none"
+          preload={precharge}
           aria-hidden
           onPlaying={() => setJoue(true)}
           onPause={() => setJoue(false)}
