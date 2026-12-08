@@ -83,10 +83,10 @@ export const fr = {
     // la promesse « chaque vidéo » ne tient que si chaque carte porte son lien.
     hint: 'Chaque vidéo est publique : ouvre-la pour vérifier.',
     hintPartiel: 'Les vidéos qui portent un lien sont publiques : ouvre-les pour vérifier.',
-    // N'apparaissent que si l'aperçu porte vraiment une piste audio
-    // (`audio: true` dans lib/marketing.ts). Aujourd'hui aucun ne l'a.
-    sonActiver: 'Activer le son',
-    sonCouper: 'Couper le son',
+    // Le libellé posé en haut de chaque téléphone. Il dit ce que la carte
+    // EST — un exemple de ce que le format produit — et rien de plus : pas
+    // une promesse de résultat, pas un chiffre.
+    etiquette: 'Exemple viral',
   },
   pricing: {
     eyebrow: 'Tarifs',

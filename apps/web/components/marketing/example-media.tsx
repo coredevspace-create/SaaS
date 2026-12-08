@@ -21,25 +21,20 @@ import { cn } from '@/lib/utils';
  * en plein glissement, c'est jeter le décodeur et tout recharger au moment
  * précis où la page a besoin de tout son souffle pour animer.
  *
- * Son coupé, toujours : une vidéo qui démarre avec le son sur une page
- * d'accueil est insupportable, et les navigateurs refusent de toute façon la
- * lecture automatique sonore.
- *
- * Et de toute manière il n'y a aujourd'hui rien à entendre : les fichiers
- * d'aperçu de public/examples/tiktok/ sont encodés SANS piste audio (voir le
- * README de ce dossier). Le carrousel ne propose donc aucune commande de son
- * — un bouton mort vaut moins que pas de bouton. `son` existe pour le jour où
- * les aperçus seront réencodés avec leur piste : il suffira alors de passer
- * `audio: true` sur la ligne concernée dans lib/marketing.ts.
+ * Son coupé, toujours, et il n'y a aucune commande pour le rétablir : une
+ * vidéo qui démarre avec le son sur une page d'accueil est insupportable, les
+ * navigateurs refusent de toute façon la lecture automatique sonore, et les
+ * fichiers d'aperçu de public/examples/tiktok/ sont de surcroît encodés SANS
+ * piste audio (voir le README de ce dossier). Un bouton de son vaudrait moins
+ * que pas de bouton. Le jour où un aperçu sera réencodé avec sa piste, c'est
+ * un choix à reprendre ENTIÈREMENT — pas un drapeau à rallumer.
  */
-export function ExampleMedia({ poster, preview, title, actif, son = false, precharge = 'none' }: {
+export function ExampleMedia({ poster, preview, title, actif, precharge = 'none' }: {
   poster: string | null;
   preview: string | null;
   title: string;
   /** Cette carte est au centre et la section est à l'écran. */
   actif: boolean;
-  /** Le son a été demandé pour CETTE carte. Sans piste audio, sans effet. */
-  son?: boolean;
   /**
    * Ce que le navigateur a le droit d'aller chercher d'avance.
    *
@@ -52,18 +47,21 @@ export function ExampleMedia({ poster, preview, title, actif, son = false, prech
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [joue, setJoue] = useState(false);
+  /** La barre de progression, pilotée à la main (voir plus bas). */
+  const barre = useRef<HTMLSpanElement>(null);
 
   // L'effet ne fait que demander ; c'est la vidéo elle-même qui dit si elle
   // joue, par ses événements. Une promesse `play()` tenue ne garantit pas que
   // l'image soit là, et un `pause()` peut venir du navigateur (onglet caché,
   // économie de batterie) sans passer par ici.
   //
-  // `muted` est posé sur la balise et pas en attribut JSX : React ne remet pas
-  // à jour cette propriété-là de façon fiable une fois l'élément monté.
+  // `muted` est posé sur la balise ET en attribut JSX : React ne remet pas à
+  // jour cette propriété-là de façon fiable une fois l'élément monté, et une
+  // vidéo d'accueil qui sort du son est un accident qu'on ne veut pas.
   useEffect(() => {
     const v = video.current;
     if (!v || !preview) return;
-    v.muted = !(actif && son);
+    v.muted = true;
     if (actif) {
       v.play().catch(() => {
         /* lecture refusée (économie de données, batterie) : l'affiche reste */
@@ -71,8 +69,41 @@ export function ExampleMedia({ poster, preview, title, actif, son = false, prech
     } else {
       v.pause();
       v.currentTime = 0;
+      /* La barre revient à zéro avec la vidéo : sans cela, une carte qu'on
+         quitte garde l'avancement de sa dernière lecture. */
+      if (barre.current) barre.current.style.scale = '0 1';
     }
-  }, [actif, son, preview]);
+  }, [actif, preview]);
+
+  /* LA BARRE DE PROGRESSION.
+     Elle avance avec la lecture, et elle le fait SANS passer par React : sa
+     largeur est écrite directement dans le DOM, image par image, tant que la
+     vidéo joue. Un état React rafraîchi soixante fois par seconde ferait
+     rendre toute la carte à chaque image, et le carrousel partage le même
+     fil — c'est exactement ce qu'on a passé la refonte précédente à
+     supprimer.
+     `timeupdate` ne suffit pas : le navigateur ne l'émet que trois ou quatre
+     fois par seconde, et la barre avancerait par à-coups visibles.
+
+     On écrit `style.scale` et PAS `style.transform` : en Tailwind v4, la
+     classe `scale-x-0` ne compile plus vers `transform`, mais vers la
+     propriété indépendante `scale: 0 1`. Les deux se multiplient — un
+     `transform: scaleX(0.4)` posé à côté d'un `scale: 0 1` donne toujours
+     zéro, et la barre reste invisible. Vérifié dans le navigateur :
+     `getComputedStyle(barre).scale` vaut bien « 0 1 ». */
+  useEffect(() => {
+    const v = video.current;
+    const b = barre.current;
+    if (!v || !b || !joue) return;
+    let id = 0;
+    const suivre = () => {
+      const d = v.duration;
+      if (d > 0) b.style.scale = `${(v.currentTime / d).toFixed(4)} 1`;
+      id = requestAnimationFrame(suivre);
+    };
+    id = requestAnimationFrame(suivre);
+    return () => cancelAnimationFrame(id);
+  }, [joue]);
 
   /* `preload` est posé à la main, pour la même raison que `muted` : React ne
      réapplique pas de façon fiable un attribut de média déjà monté. Et c'est
@@ -121,6 +152,18 @@ export function ExampleMedia({ poster, preview, title, actif, son = false, prech
           )}
         >
           <Play className="size-5 translate-x-[1px]" fill="currentColor" />
+        </span>
+      )}
+
+      {/* La barre de progression, tout en bas, à l'intérieur de l'écran.
+          `scaleX` et pas `width` : une largeur qui change relance la mise en
+          page à chaque image, une mise à l'échelle non. */}
+      {preview && (
+        <span aria-hidden className="absolute inset-x-0 bottom-0 z-30 block h-[2px] bg-white/25">
+          <span
+            ref={barre}
+            className="block size-full origin-left scale-x-0 bg-white/90 will-change-[scale]"
+          />
         </span>
       )}
     </div>

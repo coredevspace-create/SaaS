@@ -341,6 +341,25 @@
    voit pas. D'où l'écart entre cartes porté par une marge sur la carte et non
    par un `gap` sur la rangée : avec un `gap`, 2n cartes ne font que 2n-1
    écarts, et -50 % tombe à un demi-écart près — un petit saut à chaque tour. */
+/* ---------------------------------------------------------------------------
+   L'interface posée sur les vidéos d'exemple (components/marketing/phone-ui).
+   Deux animations, et elles ne tournent que sur le téléphone central.
+   ------------------------------------------------------------------------- */
+
+/* Le disque du son. */
+@keyframes tourne {
+  to { transform: rotate(360deg); }
+}
+
+/* Le titre du son qui défile. Le texte est dupliqué dans le composant, et la
+   piste se décale de la MOITIÉ de sa largeur : la seconde copie arrive donc
+   exactement là où la première est partie, sans saut. Même raisonnement que
+   `mur-defile` plus bas. */
+@keyframes defile-son {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
 @keyframes mur-defile {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

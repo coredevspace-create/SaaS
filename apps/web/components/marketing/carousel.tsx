@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
 import type { UseEmblaCarouselType } from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight, ExternalLink, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { ExampleMedia } from './example-media';
+import { PhoneUi } from './phone-ui';
 import { formatViews } from '@/lib/marketing';
 import { fr } from '@/messages/fr';
 import { cn } from '@/lib/utils';
@@ -28,8 +29,17 @@ export interface Carte {
   handle?: string;
   url?: string;
   views?: number;
-  /** L'aperçu porte une piste audio. Faux pour tous aujourd'hui. */
-  audio?: boolean;
+  /* Les compteurs de la publication, tels que relevés. Aucun n'est inventé :
+     une valeur absente laisse l'icône seule, sans nombre. */
+  likes?: number;
+  comments?: number;
+  saves?: number;
+  shares?: number;
+  /** La légende réellement publiée. Distincte de `title`, qui décrit ce que
+   *  l'on voit à l'écran. */
+  caption?: string;
+  /** « titre · auteur » du son, tel qu'affiché sous la publication. */
+  sound?: string;
   poster: string | null;
   preview: string | null;
 }
@@ -134,7 +144,7 @@ const ARRIVEE = 6;
  *     image, depuis sa distance au centre, et écrites directement dans le
  *     DOM. Aucun rendu React pendant le glissement : un rendu par mouvement
  *     de doigt ne tient pas soixante images par seconde, et ça s'accroche ;
- *   · une seule vidéo joue, celle du centre, son coupé, et on n'en change
+ *   · une seule vidéo joue, celle du centre, muette, et on n'en change
  *     qu'à l'ARRIVÉE du téléphone — jamais en plein geste, où décoder une
  *     nouvelle vidéo pendant qu'on anime se voit tout de suite ;
  *   · les balises <video> restent montées et gardent leur `src` : on ne fait
@@ -167,10 +177,8 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
   const [pose, setPose] = useState(0);
   const dernierPose = useRef(0);
   const [visible, setVisible] = useState(false);
-  const [son, setSon] = useState(false);
 
   const courant = cartes[pose];
-  const sonDispo = Boolean(courant?.audio && courant?.preview);
 
   /* ---- L'effet continu ----------------------------------------------------
      Repris de l'exemple officiel « tween scale » d'Embla : on part du
@@ -322,18 +330,11 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
     return () => obs.disconnect();
   }, [emblaApi]);
 
-  const allerA = useCallback(
-    (i: number) => {
-      setSon(false);
-      emblaApi?.scrollTo(i);
-    },
-    [emblaApi],
-  );
+  const allerA = useCallback((i: number) => emblaApi?.scrollTo(i), [emblaApi]);
 
   const clavier = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    setSon(false);
     if (e.key === 'ArrowRight') emblaApi?.scrollNext();
     else emblaApi?.scrollPrev();
   };
@@ -397,18 +398,18 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                     className="pointer-events-none absolute -inset-10 -z-10 bg-[radial-gradient(closest-side,rgb(255_107_26/0.17),rgb(255_107_26/0.10)_32%,rgb(255_107_26/0.04)_58%,transparent_78%)]"
                   />
 
-                  {/* Au centre, le seul geste utile est la coupure du son — et
-                      il n'existe que si l'aperçu porte vraiment une piste
-                      audio. Sinon la carte centrale n'est pas un bouton : un
-                      bouton désactivé annoncé « Activer le son » promettrait
-                      une commande qui n'existe pas.
+                  {/* Une voisine est un bouton : on la touche, elle vient au
+                      centre. Celle du centre n'en est pas un — il n'y a plus
+                      rien à y déclencher depuis que le bouton du son a été
+                      retiré, et un bouton qui ne fait rien ment sur ce qu'il
+                      promet.
 
                       Un glissement ne déclenche jamais ce clic : Embla écoute
                       `click` en phase de capture sur la fenêtre et l'annule
                       quand le pointeur a bougé. */}
                   <Enveloppe
-                    action={!centre ? () => allerA(i) : sonDispo ? () => setSon((v) => !v) : null}
-                    etiquette={centre ? (son ? fr.gallery.sonCouper : fr.gallery.sonActiver) : `Voir « ${c.title} »`}
+                    action={!centre ? () => allerA(i) : null}
+                    etiquette={`Voir « ${c.title} »`}
                   >
                     <PhoneFrame className="max-w-none">
                       <ExampleMedia
@@ -416,54 +417,48 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
                         preview={c.preview}
                         title={c.title}
                         actif={visible && centre}
-                        son={son && sonDispo}
                         precharge={d <= 1 ? 'metadata' : 'none'}
                       />
 
-                      {/* Titre, compte et vues : seulement au centre. Sur les
-                          voisines, un texte réduit et à demi effacé ne se lit
-                          pas — il fait du bruit. L'opacité suit `--net` : il
-                          s'efface au fil du geste. */}
-                      <span
-                        aria-hidden={!centre}
-                        style={{ opacity: 'var(--net)' }}
-                        className="pointer-events-none absolute inset-0 z-20"
-                      >
-                        <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
+                      {/* L'interface par-dessus la vidéo. Elle N'A PAS
+                          d'opacité propre : elle vit dans le calque du
+                          téléphone et s'efface donc exactement avec lui.
+                          C'est ce qu'on veut — une vidéo voisine reste une
+                          vidéo, pas une image nue.
 
-                        {/* La pastille « TikTok » n'est posée que sur une carte
-                            qui porte le lien : elle annonce où la vidéo est
-                            publiée, et cette annonce doit être vérifiable d'un
-                            clic. Elle est sous l'îlot de la caméra, jamais
-                            dessus. */}
-                        {c.url && (
-                          <span className="absolute top-[34px] left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white uppercase">
-                            <TikTokGlyph className="size-3" /> TikTok
-                          </span>
-                        )}
+                          `caption` est la vraie légende publiée. Tant qu'elle
+                          n'a pas été relevée, on retombe sur `title`, qui
+                          décrit ce qu'on voit à l'image. C'est une
+                          description, pas une citation : rien n'y est
+                          présenté comme les mots du créateur. */}
+                      <PhoneUi
+                        centre={centre}
+                        etiquette={fr.gallery.etiquette}
+                        infos={{
+                          handle: c.handle,
+                          likes: c.likes,
+                          comments: c.comments,
+                          saves: c.saves,
+                          shares: c.shares,
+                          caption: c.caption ?? c.title,
+                          sound: c.sound,
+                        }}
+                      />
 
-                        {sonDispo && centre && (
-                          <span className="absolute top-[34px] right-2.5 grid size-8 place-items-center rounded-full bg-black/70 text-white">
-                            {son ? (
-                              <Volume2 aria-hidden className="size-4" />
-                            ) : (
-                              <VolumeX aria-hidden className="size-4" />
-                            )}
-                          </span>
-                        )}
-
-                        <span className="absolute inset-x-0 bottom-0 p-3.5 text-left">
-                          <span className="block text-[14px] leading-tight font-semibold text-white">{c.title}</span>
-                          {(c.handle || (typeof c.views === 'number' && c.views > 0)) && (
-                            <span className="mt-1 flex items-center justify-between gap-2 text-[12.5px] text-white/75">
-                              <span>{c.handle ? `@${c.handle}` : ''}</span>
-                              {typeof c.views === 'number' && c.views > 0 && (
-                                <span className="font-semibold text-white">{formatViews(c.views)}</span>
-                              )}
-                            </span>
-                          )}
+                      {/* Les vues ne font pas partie de l'interface d'une
+                          application : c'est NOTRE relevé, et la section tout
+                          entière repose dessus (« le format qui fait des
+                          millions de vues »). Elles ont donc leur propre
+                          pastille, en haut à droite, et la date du relevé est
+                          rappelée sous la rangée. */}
+                      {typeof c.views === 'number' && c.views > 0 && (
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute top-[34px] right-2.5 z-20 inline-flex items-center rounded-full bg-black/55 px-2 py-1 text-[10px] font-bold tracking-wide text-white uppercase"
+                        >
+                          {formatViews(c.views)}
                         </span>
-                      </span>
+                      )}
                     </PhoneFrame>
                   </Enveloppe>
                 </div>
@@ -479,20 +474,8 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
           échapper au fondu des bords et au masque. Masquées sur téléphone, où
           l'on fait glisser. */}
       <div className="pointer-events-none absolute inset-y-0 left-1/2 z-20 hidden w-[calc(15.5rem+6.5rem)] -translate-x-1/2 items-center justify-between sm:flex">
-        <Fleche
-          cote="gauche"
-          onClick={() => {
-            setSon(false);
-            emblaApi?.scrollPrev();
-          }}
-        />
-        <Fleche
-          cote="droite"
-          onClick={() => {
-            setSon(false);
-            emblaApi?.scrollNext();
-          }}
-        />
+        <Fleche cote="gauche" onClick={() => emblaApi?.scrollPrev()} />
+        <Fleche cote="droite" onClick={() => emblaApi?.scrollNext()} />
       </div>
 
       {/* Un seul bouton, sous le téléphone central, qui suit la vidéo

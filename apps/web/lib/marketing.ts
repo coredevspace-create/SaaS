@@ -68,14 +68,37 @@ export type Example = {
   views?: number;
   viewsCheckedOn?: string;
   /**
-   * L'aperçu de public/examples/tiktok/ porte une piste audio.
+   * COMPTEURS D'ENGAGEMENT, relevés à la main comme les vues.
    *
-   * Faux partout aujourd'hui : la recette d'encodage les produit SANS son,
-   * pour qu'ils restent légers. Tant que c'est le cas, le carrousel
-   * n'affiche aucune commande de son — un bouton muet vaut moins que pas de
-   * bouton. Réencoder un aperçu avec sa piste, puis passer ce champ à vrai.
+   * Chacun est facultatif et le reste tant que le chiffre n'a pas été relevé :
+   * l'interface affiche alors l'icône SEULE, sans nombre. C'est la seule
+   * attitude tenable — un compteur inventé sur une page de vente est une
+   * pratique commerciale trompeuse, et n'importe quel visiteur peut le
+   * vérifier en ouvrant le lien affiché juste en dessous.
+   *
+   * Pas de date de relevé propre : ils sont relevés en même temps que les
+   * vues, donc `viewsCheckedOn` les date aussi.
    */
-  audio?: boolean;
+  likes?: number;
+  comments?: number;
+  saves?: number;
+  shares?: number;
+
+  /**
+   * La VRAIE légende publiée sous la vidéo, telle qu'elle apparaît sur TikTok,
+   * mots-dièse compris. Distincte de `title`, qui décrit ce qu'on voit à
+   * l'image pour les besoins de la page.
+   *
+   * Vide tant qu'elle n'a pas été relevée : l'interface n'affiche alors aucune
+   * ligne de légende plutôt qu'un texte de remplissage.
+   */
+  caption?: string;
+
+  /**
+   * Le son utilisé, tel qu'affiché sur la publication (« titre · auteur »,
+   * ou « son original · @compte »). Vide tant qu'il n'a pas été relevé.
+   */
+  sound?: string;
 };
 
 /**
@@ -220,6 +243,22 @@ export const viewsCheckedLabel = () => {
 
 /** Vrai dès qu'au moins un exemple porte des vues réellement relevées. */
 export const hasRealViews = EXAMPLES_PUBLIES.some((e) => typeof e.views === 'number' && e.views > 0);
+
+/**
+ * Format court français d'un compteur : « 1,2 M », « 87,4 k », « 930 ».
+ *
+ * Une décimale au plus, et l'espace insécable avant l'unité vient de
+ * l'écriture française (`\u202f`, espace fine insécable) : « 1,2 M » ne doit
+ * jamais se couper entre le nombre et son multiplicateur en fin de ligne.
+ */
+export const formatCompact = (n: number) => {
+  const nb = (v: number, d: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d }).format(v);
+  /* Le seuil des millions est à 999 950 et non à 1 000 000 : au-dessus,
+     l'arrondi à une décimale rendrait « 1 000 k ». */
+  if (n >= 999_950) return `${nb(n / 1_000_000, 1)}\u202fM`;
+  if (n >= 1_000) return `${nb(n / 1_000, 1)}\u202fk`;
+  return nb(n, 0);
+};
 
 export const formatViews = (n: number) =>
   n >= 1_000_000 ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n / 1_000_000)} M vues`
