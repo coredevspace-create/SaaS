@@ -6,6 +6,7 @@ import { Logo } from '@/components/logo';
 import { SideNav, TabBar } from '@/components/app/nav';
 import { AccountMenu, CreditBadge, SidebarFooter } from '@/components/app/top-bar';
 import { PreviewBanner } from '@/components/app/preview-banner';
+import { LegalFooter } from '@/components/app/legal-footer';
 import { Toasts } from '@/components/ui/toast';
 import { getAffiliate } from '@/lib/data/affiliation';
 import { getViewer } from '@/lib/data/viewer';
@@ -67,9 +68,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </div>
             </header>
 
-            <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-8 md:pt-10 md:pb-14">
+            <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pt-6 pb-10 sm:px-8 md:pt-10">
               {children}
             </main>
+
+            {/* Les mentions légales doivent rester accessibles depuis
+                l'application, pas seulement depuis la landing (LCEN,
+                article 19 : accès « facile, direct et permanent »). */}
+            <LegalFooter />
           </div>
         </div>
 
