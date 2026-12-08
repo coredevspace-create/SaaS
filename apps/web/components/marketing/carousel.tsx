@@ -94,10 +94,30 @@ function etat(d: number) {
  *  sans voler la vedette au central. */
 const PAS = 0.93;
 
-/** Largeur d'une diapositive en rem sur grand écran, pour borner la largeur
- *  de la fenêtre : Embla désactive la boucle si la somme des diapositives ne
- *  couvre pas la fenêtre, et on se retrouverait avec un carrousel à butées. */
+/** Largeur d'une diapositive en rem sur grand écran. */
 const PAS_REM = 15.5 * PAS;
+
+/**
+ * Combien de diapositives la fenêtre peut montrer, au plus.
+ *
+ * C'est ce qui rend la boucle vraiment sans fin, et c'est contre-intuitif :
+ * il faut une fenêtre PLUS ÉTROITE que la rangée, pas plus large.
+ *
+ * Embla ne duplique pas les cartes. Pour donner l'illusion de l'infini, il
+ * déplace les diapositives d'un bout à l'autre au fil du défilement. Il ne
+ * peut déplacer que ce qui est sorti de la fenêtre : si la fenêtre avale
+ * presque toute la rangée, il ne reste rien à déplacer, et on arrive au
+ * bout pour de bon. Mesuré sur un écran de 1920 px avec la borne
+ * précédente — huit diapositives moins un cheveu — la rangée ne couvrait
+ * plus que de −349 px à +124 px autour du centre : un grand vide à droite.
+ *
+ * Cinq, c'est trois diapositives de réserve avec les huit vidéos actuelles.
+ * Vérifié plein à 768, 1024, 1280, 1440, 1728, 1920 et 2560 px. On ne perd
+ * rien à l'image — au-delà de la deuxième voisine l'opacité est déjà nulle —
+ * et on y gagne : moins de téléphones à composer à chaque image, mesuré à
+ * 46 i/s contre 37 avec une fenêtre de six, sur trois tours en 1440 px.
+ */
+const FENETRE_MAX = 5;
 
 /** À combien de pixels de sa place un téléphone est « arrivé », pour l'œil. */
 const ARRIVEE = 6;
@@ -332,12 +352,11 @@ export function Carousel({ cartes, checked, hint }: { cartes: Carte[]; checked: 
     <div className="relative">
       {/* La fenêtre d'Embla. `overflow: hidden` est une exigence de la
           bibliothèque, et accessoirement la garantie qu'aucun téléphone ne
-          sorte allonger la page. Sa largeur est bornée au total des
-          diapositives : en dessous, Embla désactive la boucle et le carrousel
-          se retrouve avec des butées. */}
+          sorte allonger la page. Sa largeur est bornée pour que la boucle
+          ait toujours de la matière à déplacer — voir FENETRE_MAX. */}
       <div
         ref={emblaRef}
-        style={{ maxWidth: `${(n - 0.2) * PAS_REM}rem` }}
+        style={{ maxWidth: `${Math.min(FENETRE_MAX, Math.max(1, n - 2)) * PAS_REM}rem` }}
         className={cn(
           'carrousel mx-auto overflow-hidden',
           '[mask-image:linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)]',
