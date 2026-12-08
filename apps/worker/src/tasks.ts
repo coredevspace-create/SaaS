@@ -25,13 +25,14 @@ import { toSrt } from './srt.ts';
 import { stageScript, structureUserScript, writeScript } from './steps.ts';
 import type { Storage } from './storage.ts';
 import { narrationText } from './timeline.ts';
-import type { Narration } from './voice.ts';
+import { VoiceError, type Narration } from './voice.ts';
 
 export interface Deps {
   db: Db;
   storage: Storage;
   send: Send;
-  synthesize: (text: string) => Promise<Narration>;
+  /** `voiceId` : la voix choisie par l'utilisateur (`projects.voice`). */
+  synthesize: (text: string, voiceId?: string) => Promise<Narration>;
   renderVideo: RenderVideo;
   log?: (msg: string) => void;
 }
@@ -46,6 +47,7 @@ export class FinalError extends Error {}
 /** Passager (réseau, surcharge, 5xx) ou définitif ? */
 export function isRetryable(e: unknown): boolean {
   if (e instanceof FinalError || e instanceof RefusalError || e instanceof InvalidOutputError) return false;
+  if (e instanceof VoiceError) return !e.final;
   if (e instanceof Anthropic.APIError) return e.status === undefined || e.status === 408 || e.status === 409 || e.status === 429 || e.status >= 500;
   return true;
 }
@@ -53,6 +55,7 @@ export function isRetryable(e: unknown): boolean {
 /** Message montré à l'utilisateur pour une erreur qui n'en porte pas un. */
 export function userMessage(e: unknown, kind: TaskRow['kind']): string {
   if (e instanceof FinalError) return e.message;
+  if (e instanceof VoiceError) return e.message;
   if (e instanceof RefusalError) return 'Cette histoire ne peut pas être traitée. Reformule ton idée.';
   return kind === 'render'
     ? 'Le rendu a échoué. Tes crédits ont été rendus ; tu peux relancer.'
@@ -161,8 +164,8 @@ function timeShots(specs: ShotSpec[], words: Word[] | null): TimelineShot[] {
   });
 }
 
-async function synthAndStore(d: Deps, projectId: string, script: Pick<Script, 'lines'>) {
-  const n = await d.synthesize(narrationText(script as Script));
+async function synthAndStore(d: Deps, projectId: string, script: Pick<Script, 'lines'>, voiceId: string) {
+  const n = await d.synthesize(narrationText(script as Script), voiceId);
   const ref = `audio/${projectId}/${Date.now()}.mp3`;
   await d.storage.put(ref, n.audio, 'audio/mpeg');
   return { narration: n, ref };
@@ -210,7 +213,7 @@ async function storyboard(t: TaskRow, d: Deps) {
   const staged = await stageScript(s.script, input, opts);
 
   // 3. Voix et timings, puis timeline.
-  const { narration, ref } = await synthAndStore(d, p.id, s.script);
+  const { narration, ref } = await synthAndStore(d, p.id, s.script, p.voice);
   const shots = timeShots(staged.specs, narration.words);
 
   const roles = new Map(s.script.characters.map((ch) => [ch.ref, ch.role]));
@@ -291,7 +294,7 @@ async function voice(t: TaskRow, d: Deps) {
   const p = await project(d.db, t.project_id);
   const script = await latestScript(d.db, p.id);
   const shots = await shotSpecs(d.db, p.id);
-  const { narration, ref } = await synthAndStore(d, p.id, script);
+  const { narration, ref } = await synthAndStore(d, p.id, script, p.voice);
   const timed = timeShots(
     shots.map((s) => s.spec),
     narration.words,

@@ -3,10 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Clock, Coins, Pause, Play, Sparkles, Wand2 } from 'lucide-react';
+import { Clock, Coins, Sparkles, Wand2 } from 'lucide-react';
 import {
   CAPTION_STYLES,
   CAPTION_STYLE_INFO,
@@ -15,7 +15,6 @@ import {
   SET_INFO,
   TONES,
   TONE_LABELS,
-  VOICES,
   newProjectSchema,
   type NewProject,
   type RenderConfig,
@@ -25,6 +24,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
+import { SelecteurVoix } from '@/components/voices/selecteur';
+import type { Voix } from '@/lib/voices/types';
 import { creditsFor } from '@/lib/pricing';
 import { estimateRender, type RatioStats } from '@/lib/estimate';
 import type { CharacterRow } from '@/lib/supabase/types';
@@ -35,7 +36,6 @@ import { createProject } from './actions';
 /** Vignettes des décors : images d'un vrai rendu. */
 const SET_THUMBS: Record<string, string> = { classroom_day: '/examples/large.jpg' };
 const SET_NAMES: Record<string, string> = { classroom_day: 'Salle de classe' };
-const VOICE_SAMPLES: Record<string, string> = { N6vE6dp4ouYqQlMCBL5j: '/voices/guillaume.mp3' };
 
 function Fieldset({ legend, hint, children, className }: { legend: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -65,42 +65,13 @@ function CaptionPreview({ style }: { style: (typeof CAPTION_STYLES)[number] }) {
   );
 }
 
-function VoiceCard({ voice, inputProps }: { voice: (typeof VOICES)[number]; inputProps: React.ComponentProps<'input'> }) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const c = fr.create;
-  const toggle = (e: React.MouseEvent) => {
-    e.preventDefault(); // ne pas cocher la carte en cliquant sur lecture
-    const a = audio.current;
-    if (!a) return;
-    if (a.paused) a.play().then(() => setPlaying(true)).catch(() => {});
-    else a.pause();
-  };
-  return (
-    <ChoiceCard inputProps={inputProps} className="flex items-center gap-3 p-3.5">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? c.stop : t(c.listen, { name: voice.name })}
-        className="relative z-10 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-accent"
-      >
-        {playing ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4 translate-x-px" fill="currentColor" />}
-      </button>
-      <span className="min-w-0">
-        <span className="block text-[15px] font-semibold">{voice.name}</span>
-        <span className="block text-[13px] text-muted">{voice.description}</span>
-      </span>
-      <audio ref={audio} src={VOICE_SAMPLES[voice.id]} preload="none" onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
-    </ChoiceCard>
-  );
-}
-
 export function NewVideoForm({
   balance,
   ratios = null,
   renderConfig,
   plan,
   characters,
+  voix,
   defaultIdea = '',
 }: {
   balance: number;
@@ -108,6 +79,8 @@ export function NewVideoForm({
   renderConfig?: RenderConfig;
   plan: string;
   characters: CharacterRow[];
+  /** Le catalogue, lu en base par la page. Vide = aucune voix active. */
+  voix: Voix[];
   /** « Faire une variante » : l'idée d'une vidéo existante. */
   defaultIdea?: string;
 }) {
@@ -131,7 +104,7 @@ export function NewVideoForm({
       script: '',
       durationS: 60,
       tone: 'drole',
-      voice: VOICES[0].id,
+      voice: voix[0]?.id ?? '',
       set: null,
       captionStyle: 'reference',
       quality: false,
@@ -232,12 +205,9 @@ export function NewVideoForm({
           </Fieldset>
         </div>
 
-        <Fieldset legend={c.voice} hint={c.voiceMore}>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {VOICES.map((v) => (
-              <VoiceCard key={v.id} voice={v} inputProps={{ ...register('voice'), value: v.id, checked: voice === v.id, onChange: () => setValue('voice', v.id) }} />
-            ))}
-          </div>
+        <Fieldset legend={c.voice} hint={voix.length > 0 ? c.voiceMore : undefined}>
+          <SelecteurVoix voix={voix} valeur={voice} onChange={(id) => setValue('voice', id, { shouldValidate: true })} />
+          {errors.voice && <FieldError>{errors.voice.message}</FieldError>}
         </Fieldset>
 
         <Fieldset legend={c.set} hint={c.setMore}>

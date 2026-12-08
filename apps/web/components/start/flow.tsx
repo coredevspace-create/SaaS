@@ -2,11 +2,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
-import { Camera, Compass, Music2, MonitorPlay, Pause, Play, Wand2 } from 'lucide-react';
+import { Camera, Compass, Music2, MonitorPlay, Wand2 } from 'lucide-react';
 import {
   PLATFORMS, PLATFORM_LABELS, RENDERED_SETS, SETS, SET_INFO, SET_LABELS,
-  TONES, TONE_LABELS, VOICES, DURATIONS_S,
+  TONES, TONE_LABELS, DURATIONS_S,
   startAnswersCompleteSchema, type Platform, type StartStep, type Tone,
 } from '@storybloc/shared';
 import { Button, ArrowIcon } from '@/components/ui/button';
@@ -14,6 +13,8 @@ import { creditsFor } from '@/lib/pricing';
 import { useStart } from '@/lib/start/store';
 import { EVENTS, track } from '@/lib/start/track';
 import { cn } from '@/lib/utils';
+import { SelecteurVoix } from '@/components/voices/selecteur';
+import type { Voix } from '@/lib/voices/types';
 import { OptionCard, StartFooterNote, StepFrame, VisualCard } from './chrome';
 
 const PLATFORM_ICONS: Record<Platform, React.ReactNode> = {
@@ -35,7 +36,7 @@ const IDEA_EXAMPLES = [
   "Mon voisin de table copiait sur moi. Il a eu une meilleure note.",
 ];
 
-export function StartFlow({ step }: { step: StartStep }) {
+export function StartFlow({ step, voix }: { step: StartStep; voix: Voix[] }) {
   const router = useRouter();
   const { answers, set, ready } = useStart();
   const go = (s: StartStep) => router.push(`/start?etape=${s}`);
@@ -159,18 +160,12 @@ export function StartFlow({ step }: { step: StartStep }) {
             </Button>
           }
         >
-          <div role="radiogroup" aria-label="Voix" className="grid gap-2.5">
-            {VOICES.map((v) => (
-              <VoiceOption
-                key={v.id}
-                id={v.id}
-                name={v.name}
-                description={v.description}
-                selected={answers.voice === v.id}
-                onSelect={() => pick('voice', v.id)}
-              />
-            ))}
-          </div>
+          <SelecteurVoix
+            voix={voix}
+            valeur={answers.voice ?? null}
+            onChange={(id) => pick('voice', id)}
+            colonnes={1}
+          />
         </StepFrame>
       );
 
@@ -178,7 +173,7 @@ export function StartFlow({ step }: { step: StartStep }) {
       return <IdeaStep step={step} onNext={() => go('recap')} />;
 
     case 'recap':
-      return <Recap onEdit={go} />;
+      return <Recap onEdit={go} voix={voix} />;
   }
 }
 
@@ -201,47 +196,6 @@ function Accueil({ onStart }: { onStart: () => void }) {
         J'ai déjà un compte
       </Link>
       <div className="mt-8"><StartFooterNote /></div>
-    </div>
-  );
-}
-
-function VoiceOption({ id, name, description, selected, onSelect }: {
-  id: string; name: string; description: string; selected: boolean; onSelect: () => void;
-}) {
-  const audio = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  // Sans extrait déposé dans public/voices/, le bouton se désactive de
-  // lui-même au premier échec de lecture, plutôt que de rester muet.
-  const [available, setAvailable] = useState(true);
-
-  return (
-    <div className={cn('flex items-center gap-3 rounded-xl border p-3.5', selected ? 'border-accent bg-accent/10' : 'border-line bg-surface')}>
-      <button
-        type="button"
-        disabled={!available}
-        aria-label={`Écouter un extrait de la voix ${name}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          const a = audio.current;
-          if (!a) return;
-          if (playing) { a.pause(); setPlaying(false); return; }
-          a.play().then(() => setPlaying(true)).catch(() => setAvailable(false));
-        }}
-        className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
-          available ? 'bg-accent text-on-accent' : 'cursor-not-allowed bg-surface text-subtle',
-        )}
-      >
-        {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden fill="currentColor" />}
-      </button>
-      <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className="min-w-0 flex-1 text-left">
-        <span className="block text-[15px] font-semibold">{name}</span>
-        <span className="mt-0.5 block text-[13px] text-muted">
-          {available ? description : `${description} · extrait bientôt disponible`}
-        </span>
-      </button>
-      <span aria-hidden className={cn('size-5 shrink-0 rounded-full border-2', selected ? 'border-accent bg-accent' : 'border-white/25')} />
-      <audio ref={audio} src={`/voices/${id}.mp3`} preload="none" onEnded={() => setPlaying(false)} />
     </div>
   );
 }
@@ -306,19 +260,19 @@ function IdeaStep({ step, onNext }: { step: StartStep; onNext: () => void }) {
   );
 }
 
-function Recap({ onEdit }: { onEdit: (s: StartStep) => void }) {
+function Recap({ onEdit, voix }: { onEdit: (s: StartStep) => void; voix: Voix[] }) {
   const router = useRouter();
   const { answers } = useStart();
   const ok = startAnswersCompleteSchema.safeParse(answers).success;
   const cost = answers.durationS ? creditsFor(answers.durationS) : 0;
-  const voice = VOICES.find((v) => v.id === answers.voice);
+  const voice = voix.find((v) => v.id === answers.voice);
 
   const rows: { step: StartStep; label: string; value: string }[] = [
     { step: 'plateforme', label: 'Plateforme', value: answers.platform ? PLATFORM_LABELS[answers.platform] : '—' },
     { step: 'ton', label: 'Ton', value: answers.tone ? TONE_LABELS[answers.tone] : '—' },
     { step: 'decor', label: 'Décor', value: answers.set === null ? "Laisse l'IA choisir" : answers.set ? SET_LABELS[answers.set as keyof typeof SET_LABELS] : '—' },
     { step: 'duree', label: 'Durée', value: answers.durationS ? `${answers.durationS} s` : '—' },
-    { step: 'voix', label: 'Voix', value: voice?.name ?? '—' },
+    { step: 'voix', label: 'Voix', value: voice?.nom ?? '—' },
     { step: 'idee', label: answers.mode === 'script' ? 'Script' : 'Idée', value: (answers.mode === 'script' ? answers.script : answers.idea)?.slice(0, 60) ?? '—' },
   ];
 

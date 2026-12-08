@@ -26,6 +26,8 @@ export type ProspectStatus =
   | 'refuse'
   | 'sans_reponse';
 export type ContactChannel = 'tiktok' | 'instagram' | 'email' | 'autre';
+export type VoiceGender = 'homme' | 'femme' | 'neutre';
+export type VoiceAge = 'jeune' | 'adulte' | 'age';
 export type ProspectEventKind = 'created' | 'status' | 'contact' | 'note' | 'enrichment' | 'affiliate';
 type Json = string | number | boolean | null | { [k: string]: Json | undefined } | Json[];
 
@@ -320,6 +322,25 @@ export type AffiliateStats = {
   total_cents: number;
 };
 
+/** Le catalogue des voix (migration 20261208000001). */
+export type VoiceRow = {
+  id: string;
+  elevenlabs_id: string;
+  name: string;
+  gender: VoiceGender;
+  age_bracket: VoiceAge;
+  description: string | null;
+  language: string;
+  active: boolean;
+  position: number;
+  sample_path: string | null;
+  sample_text: string | null;
+  sample_model: string | null;
+  sample_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -342,6 +363,7 @@ export type Database = {
       affiliate_payouts: Table<AffiliatePayoutRow, 'affiliate_id' | 'amount_cents'>;
       prospects: Table<ProspectRow, 'tiktok_handle'>;
       prospect_events: Table<ProspectEventRow, 'prospect_id' | 'kind'>;
+      voices: Table<VoiceRow, 'elevenlabs_id' | 'name' | 'gender' | 'age_bracket'>;
     };
     Views: Record<string, never>;
     Functions: {

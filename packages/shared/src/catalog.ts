@@ -199,15 +199,17 @@ export const CAPTION_STYLE_INFO: Record<CaptionStyleId, { label: string; descrip
 };
 
 /**
- * Voix disponibles. Une seule est configurée dans le pipeline aujourd'hui
- * (le §4 en demande 6) : n'ajouter ici qu'une voix réellement branchée.
+ * Identifiant de voix.
+ *
+ * Le catalogue des voix n'est PLUS écrit ici. Il vit dans la table `voices`,
+ * administrable depuis /admin/voix sans déploiement : ajouter une voix est un
+ * geste d'administration, pas une livraison de code.
+ *
+ * Ce qui reste du côté du code, c'est la FORME d'un identifiant ElevenLabs —
+ * de quoi rejeter une saisie absurde avant d'aller en base, sans prétendre
+ * savoir quelles voix existent. La vraie question (« cette voix est-elle au
+ * catalogue, et active ? ») se pose côté serveur, contre la base, au moment de
+ * créer le projet : voir `voixActive()` dans apps/web/lib/data/voices.ts. Un
+ * schéma Zod ne peut pas y répondre, il ne lit pas la base.
  */
-export const VOICES = [
-  {
-    id: 'N6vE6dp4ouYqQlMCBL5j',
-    name: 'Guillaume',
-    description: 'Narration posée, ton intime',
-    provider: 'elevenlabs',
-  },
-] as const;
-export type VoiceId = (typeof VOICES)[number]['id'];
+export const VOICE_ID_RE = /^[A-Za-z0-9]{10,64}$/;

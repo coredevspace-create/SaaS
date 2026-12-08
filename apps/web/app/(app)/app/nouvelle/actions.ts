@@ -3,6 +3,7 @@
 import { newProjectSchema } from '@storybloc/shared';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureMode } from '@/lib/supabase/env';
+import { voixActive } from '@/lib/data/voices';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; message: string };
 
@@ -19,6 +20,14 @@ export async function createProject(input: unknown): Promise<CreateResult> {
   const parsed = newProjectSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'formulaire invalide' };
   const v = parsed.data;
+
+  /* La voix n'est plus un `z.enum` : le catalogue vit en base, administrable
+     sans déploiement. C'est donc ICI qu'on vérifie qu'elle existe et qu'elle
+     est active — un schéma Zod ne lit pas la base, et la liste envoyée par le
+     navigateur n'engage personne. */
+  if (!(await voixActive(v.voice))) {
+    return { ok: false, message: 'Cette voix n’est plus disponible. Choisis-en une autre.' };
+  }
 
   // Aperçu : aucune écriture, on enchaîne sur un brouillon d'exemple.
   if (isFixtureMode()) return { ok: true, id: 'p-voisin' };

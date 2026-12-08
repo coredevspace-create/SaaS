@@ -22,7 +22,7 @@ const deps = {
   db,
   storage: storageFromEnv(),
   send: anthropicSend(),
-  synthesize: (text: string) => synthesize(text),
+  synthesize: (text: string, voiceId?: string) => synthesize(text, { voiceId }),
   renderVideo,
   log: (m: string) => console.log(new Date().toISOString(), m),
 };

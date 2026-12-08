@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAPTION_STYLES, RENDERED_SETS, TONES, VOICES } from './catalog.ts';
+import { CAPTION_STYLES, RENDERED_SETS, TONES, VOICE_ID_RE } from './catalog.ts';
 import { DURATIONS_S } from './script.ts';
 
 /**
@@ -29,7 +29,7 @@ export const startAnswersSchema = z.object({
   /** null = laisser l'IA choisir. `undefined` = pas encore répondu. */
   set: z.enum(RENDERED_SETS as unknown as [string, ...string[]]).nullable().optional(),
   durationS: z.union(DURATIONS_S.map((d) => z.literal(d)) as unknown as [z.ZodLiteral<30>, z.ZodLiteral<60>, z.ZodLiteral<90>, z.ZodLiteral<120>]).optional(),
-  voice: z.enum(VOICES.map((v) => v.id) as [string, ...string[]]).optional(),
+  voice: z.string().trim().regex(VOICE_ID_RE).optional(),
   mode: z.enum(['idea', 'script']).optional(),
   idea: z.string().trim().max(600).optional(),
   script: z.string().trim().max(4000).optional(),

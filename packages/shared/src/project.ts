@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CAPTION_STYLES, RENDERED_SETS, VOICES } from './catalog.ts';
+import { CAPTION_STYLES, RENDERED_SETS, VOICE_ID_RE } from './catalog.ts';
 import { projectInputSchema } from './script.ts';
 
 /**
@@ -14,7 +14,9 @@ export const newProjectSchema = projectInputSchema
     idea: z.string().trim().max(600, 'idée trop longue (3 phrases max)'),
     /** Script fourni par l'utilisateur, en mode « j'ai déjà mon script ». */
     script: z.string().trim().max(4000, 'script trop long').optional(),
-    voice: z.enum(VOICES.map((v) => v.id) as [string, ...string[]]),
+    /** Identifiant ElevenLabs. L'existence et l'activité de la voix sont
+     *  vérifiées en base par l'action serveur, pas ici (cf. VOICE_ID_RE). */
+    voice: z.string().trim().regex(VOICE_ID_RE, 'voix invalide'),
     /** null = laisser l'IA choisir. */
     set: z.enum(RENDERED_SETS as unknown as [string, ...string[]]).nullable(),
     captionStyle: z.enum(CAPTION_STYLES),
