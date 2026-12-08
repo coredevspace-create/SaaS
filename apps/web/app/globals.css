@@ -345,6 +345,50 @@
 }
 
 /* ---------------------------------------------------------------------------
+ * Carrousel des vidéos
+ *
+ * La transition est ici, et pas en classes utilitaires, parce qu'elle doit
+ * pouvoir être coupée et rétablie EN PLEIN GESTE, dans la même image, sans
+ * attendre un rendu React : le composant ajoute et retire `.rail-tire`
+ * directement sur la rangée. Faire ça par l'état, c'est se retrouver avec une
+ * carte qui part en transition de 400 ms à chaque mouvement de doigt — ou,
+ * pire, qui reste collée là où le doigt l'a laissée.
+ *
+ * La courbe est volontairement très sortante (presque toute la distance est
+ * parcourue dans le premier tiers, puis ça se pose) : c'est elle qui donne la
+ * sensation d'un objet lourd qu'on lâche, plutôt que d'une valeur qu'on
+ * interpole. La durée, elle, est écrite par le composant selon le chemin qui
+ * reste à parcourir.
+ * ------------------------------------------------------------------------- */
+.rail > li {
+  transition:
+    transform var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1),
+    opacity var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Les surcouches (titre, halo) suivent la même horloge : leur opacité est
+   pilotée par `--net`, qui change d'un coup quand le changement vient d'un
+   clic ou d'une flèche, et en continu quand il vient du doigt. */
+.rail > li .voile {
+  transition: opacity var(--rail-duree, 420ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Pendant le geste : plus aucune transition. La position vient du doigt, et
+   une transition par-dessus ne ferait qu'ajouter du retard. */
+.rail-tire > li,
+.rail-tire > li .voile {
+  transition: none;
+}
+
+.rail-tire {
+  cursor: grabbing;
+}
+
+.rail {
+  cursor: grab;
+}
+
+/* ---------------------------------------------------------------------------
  * Mur d'histoires, derrière la maquette de la vidéo de présentation
  * ------------------------------------------------------------------------- */
 
