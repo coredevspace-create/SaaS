@@ -23,7 +23,8 @@ import { cn } from '@/lib/utils';
 const PAR_RANGEE = 7;
 
 /**
- * Les rangées, de haut en bas.
+ * Les rangées, de haut en bas. Les cartes sont CLAIRES, comme la page : ce
+ * sont des fiches d'histoires posées sur le bureau, pas des écrans.
  *
  * Les durées sont volontairement toutes différentes et sans rapport simple
  * entre elles : à durées égales ou doubles, les rangées se resynchronisent
@@ -89,25 +90,25 @@ export function StoryWall() {
 
 function CarteMur({ carte }: { carte: StoryWallCard }) {
   return (
-    <div className="mr-3 flex w-[12rem] shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#141414] p-2 sm:w-[13.75rem]">
+    <div className="mr-3 flex w-[12rem] shrink-0 items-center gap-2.5 rounded-xl border border-line bg-raised p-2 shadow-[0_1px_2px_rgb(17_17_20/0.04),0_6px_16px_-10px_rgb(17_17_20/0.18)] sm:w-[13.75rem]">
       {/* Vignette 9:16, comme la vidéo qui en sortirait. Une image légère et
           rien d'autre : surtout pas une vidéo — cinq rangées de vidéos qui
           défilent, c'est une page qui chauffe pour un décor. */}
-      <div className="relative h-[46px] w-[26px] shrink-0 overflow-hidden rounded-md bg-[#1f1f1f]">
+      <div className="relative h-[46px] w-[26px] shrink-0 overflow-hidden rounded-md bg-surface">
         {carte.poster && (
           <Image src={carte.poster} alt="" width={58} height={104} loading="lazy" className="size-full object-cover" />
         )}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11.5px] leading-tight font-semibold text-white/90">{carte.title}</p>
+        <p className="truncate text-[11.5px] leading-tight font-semibold text-fg">{carte.title}</p>
         {/* `whitespace-nowrap` : sans lui, « 60 s » se coupait en deux lignes
             quand la pastille de genre était longue. */}
         <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
           <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-[9px] font-semibold text-accent-ink">
             {carte.genre}
           </span>
-          <span className="shrink-0 text-[9.5px] text-white/40">{carte.duree}</span>
+          <span className="shrink-0 text-[9.5px] text-subtle">{carte.duree}</span>
         </p>
       </div>
 
@@ -118,7 +119,7 @@ function CarteMur({ carte }: { carte: StoryWallCard }) {
         {carte.perso.map((p, i) => (
           <span
             key={i}
-            className="grid size-[18px] place-items-center rounded-full border border-[#141414] bg-[#2d2d2d] text-[8.5px] font-semibold text-white/65"
+            className="grid size-[18px] place-items-center rounded-full border border-raised bg-surface text-[8.5px] font-semibold text-muted"
           >
             {p}
           </span>

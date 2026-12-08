@@ -34,12 +34,14 @@ const DALLE: React.CSSProperties = {
 export function LaptopFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('relative mx-auto w-full max-w-[40rem]', className)}>
-      {/* Flaque de lumière sous la machine : l'ombre portée de la photo est
-          neutre et ne se voit pas sur une page noire, c'est donc une lueur
-          chaude très faible qui pose l'objet au sol. */}
+      {/* Flaque d'ombre sous la machine. La photo porte bien une ombre, mais
+          elle est faible et s'arrête au bord du détourage : sur blanc, la
+          machine paraissait découpée et collée. Cette ellipse floue la POSE.
+          Une pointe de chaleur reste dans la couleur — c'est le même orange
+          que le reste de la page, très dilué, pas un gris neutre. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-[10%] -bottom-4 h-14 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(255,107,26,0.2),transparent_70%)] blur-xl"
+        className="pointer-events-none absolute inset-x-[8%] -bottom-5 h-16 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgb(68_48_38/0.26),rgb(68_48_38/0.10)_45%,transparent_72%)] blur-xl"
       />
 
       <div className="absolute isolate overflow-hidden bg-black" style={DALLE}>
@@ -61,7 +63,7 @@ export function LaptopFrame({ children, className }: { children: React.ReactNode
         width={646}
         height={432}
         draggable={false}
-        className="pointer-events-none relative z-10 block w-full select-none"
+        className="pointer-events-none relative z-10 block w-full select-none [filter:drop-shadow(0_18px_28px_rgb(17_17_20/0.18))]"
       />
     </div>
   );

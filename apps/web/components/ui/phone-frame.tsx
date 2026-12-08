@@ -16,7 +16,7 @@ export function PhoneFrame({ children, className }: { children: React.ReactNode;
     <div className={cn('relative mx-auto w-full max-w-[15.5rem]', className)}>
       {/* Rail en titane : le dégradé oblique éclaire l'arête haut-gauche et
           laisse l'arête basse dans l'ombre, comme un chanfrein poli. */}
-      <div className="rounded-[2.45rem] bg-[linear-gradient(140deg,#8e9096,#3c3d41_18%,#202124_52%,#45464b_88%,#75777d)] p-[2.5px] shadow-[0_28px_64px_-24px_rgb(0_0_0/0.95)]">
+      <div className="rounded-[2.45rem] bg-[linear-gradient(140deg,#8e9096,#3c3d41_18%,#202124_52%,#45464b_88%,#75777d)] p-[2.5px] shadow-objet">
         {/* Lunette noire, fine et régulière. */}
         <div className="rounded-[2.3rem] bg-[#0b0b0c] p-[5px]">
           <div className="relative aspect-[9/19.5] overflow-hidden rounded-[2rem] bg-black">

@@ -19,7 +19,7 @@ function StepPlaceholder({ step }: { step: number }) {
       aria-hidden
       className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_90%_at_50%_0%,rgb(var(--raised)),rgb(var(--bg)))]"
     >
-      <span className="text-5xl font-bold text-white/10 tabular-nums">0{step}</span>
+      <span className="text-5xl font-bold text-fg/10 tabular-nums">0{step}</span>
     </div>
   );
 }

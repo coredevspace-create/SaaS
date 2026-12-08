@@ -115,7 +115,10 @@ export function Pills<T extends string>({
               className={cn(
                 'relative inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-40',
                 size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-sm',
-                active ? 'text-white' : 'text-fg/75 hover:text-fg',
+                /* Sur le remplissage orange, c'est --on-accent (#1a0a00,
+                   6,78:1) et jamais le blanc, qui n'y est qu'à 2,84:1 —
+                   relevé par l'audit `color-contrast`. */
+                active ? 'text-on-accent' : 'text-fg/75 hover:text-fg',
               )}
             >
               {/* Avant la mesure (premier rendu serveur), fond plein sur l'option active. */}

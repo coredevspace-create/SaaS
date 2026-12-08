@@ -191,7 +191,7 @@ export function Paywall({ signedIn }: { signedIn: boolean }) {
             </p>
           )}
 
-          <Button size="cinema" className="mt-3 w-full" disabled={!waived || busy} onClick={submit}>
+          <Button size="xl" className="mt-3 w-full" disabled={!waived || busy} onClick={submit}>
             {busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
             {busy ? 'Un instant…' : signedIn ? 'Continuer' : 'Continuer'} {!busy && <ArrowIcon />}
           </Button>

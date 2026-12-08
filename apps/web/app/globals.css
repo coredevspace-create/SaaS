@@ -3,13 +3,16 @@
 /* ---------------------------------------------------------------------------
    DEUX UNIVERS, AUCUNE BASCULE.
 
-   · Le SaaS (connexion, bienvenue, l'app, /admin) est BLANC, et seulement
-     blanc. Il n'y a plus de bouton lune, plus de `data-theme`, plus de
-     `prefers-color-scheme` : un seul thème, défini ici sur :root.
-   · La landing, /start et le paywall restent noirs, par `.theme-cinema`
-     appliqué sur un conteneur (plus bas). Même logo, même orange, même
-     typographie des deux côtés : le passage de l'un à l'autre doit paraître
-     voulu, pas accidentel.
+   UN SEUL THÈME, BLANC, PARTOUT.
+
+   La landing, /start, le paywall et l'app connectée partagent désormais le
+   même jeu de couleurs : plus de bouton lune, plus de `data-theme`, plus de
+   `prefers-color-scheme`, et plus de thème « cinéma » noir sur la landing.
+   Tout est défini ici, sur :root.
+
+   Ce qui reste sombre, ce sont les OBJETS : le MacBook et les téléphones des
+   maquettes. Un téléphone est noir dans la vraie vie ; il le reste sur fond
+   blanc, posé avec une ombre douce.
 
    Les couleurs pleines sont des triplets RGB : `rgb(var(--fg) / 5%)` et donc
    `bg-fg/5` fonctionnent. Les bordures, qui portent déjà une transparence,
@@ -24,11 +27,16 @@
   --surface: 247 247 248;     /* #f7f7f8 */
   --raised: 255 255 255;      /* #ffffff */
 
-  /* Texte. Contrastes calculés (WCAG 2.1) sur le blanc, sur la surface grise
-     et sur le fond teinté #fff4ec, dans cet ordre. */
+  /* Texte. Contrastes calculés (WCAG 2.1, seuil AA 4,5 pour le texte courant)
+     sur le blanc, sur la surface grise #f7f7f8 et sur le fond teinté #fff4ec,
+     dans cet ordre. Les trois valeurs sont recalculées à chaque changement de
+     teinte ; aucune n'est reprise de mémoire.
+
+     --subtle était à #6b7280, soit 4,47 sur le fond teinté : sous le seuil
+     d'un cheveu. Assombri d'un cran à #697080, qui passe sur les trois. */
   --fg: 17 17 20;             /* #111114 — 18,85 / 17,61 / 17,42 */
   --muted: 91 95 107;         /* #5b5f6b — 6,38 / 5,95 / 5,89 */
-  --subtle: 107 114 128;      /* #6b7280 — 4,83 / 4,52 / 4,47 (seuil AA 4,5) */
+  --subtle: 105 112 128;      /* #697080 — 4,96 / 4,64 / 4,59 */
 
   /* Bordures. `line` est le trait de séparation, décoratif : il n'a pas de
      seuil à tenir. `line-strong` entoure des éléments qu'il faut pouvoir
@@ -47,9 +55,12 @@
 
   /* Titres en italique dégradé. L'ambre clair de la landing (#ffb020, 1,83:1
      sur blanc) y serait illisible : le dégradé passe à deux oranges foncés.
-     #ea580c est à 3,56:1 sur blanc — sous le seuil du texte courant, AU-DESSUS
-     du seuil 3:1 du GRAND texte, et c'est son seul emploi : les fins de titre
-     .h1 et .h2, en gras, de 30 px à 4,5 rem. Ne pas s'en servir ailleurs. */
+     #ea580c est à 3,56 / 3,32 / 3,29 — sous le seuil 4,5 du texte courant,
+     au-dessus du seuil 3:1 que la règle 1.4.3 applique au GRAND texte, et
+     c'est son seul emploi : les fins de titre .h1 et .h2, en gras, de 30 px à
+     4,5 rem. Ne pas s'en servir ailleurs. Le second arrêt, #c2410c, est à
+     5,18 / 4,84 / 4,78 : c'est lui qui porte la fin du mot, là où les
+     jambages descendent. */
   --grad-from: 234 88 12;     /* #ea580c */
   --grad-to: 194 65 12;       /* #c2410c — 5,18 sur blanc */
 
@@ -62,6 +73,17 @@
   --warn: 180 83 9;           /* #b45309 — 5,02 / 4,69 */
   --warn-soft: 254 243 199;
   --accent-shadow: 0 6px 18px -8px rgb(255 107 26 / 0.6);
+  /* Survol des grands boutons. Sur noir c'était une lueur ; sur blanc une
+     lueur ne se voit pas — c'est l'ombre qui se creuse et le liseré qui
+     apparaît. Le remplissage, lui, ne bouge pas : il porte le contraste du
+     libellé (#1a0a00 sur #ff6b1a, 6,78:1) et l'éclaircir le dégraderait. */
+  --accent-glow: 0 0 0 1px rgb(234 88 12 / 0.35), 0 12px 26px -10px rgb(255 107 26 / 0.65);
+
+  /* OMBRE DES MAQUETTES. Le MacBook et les téléphones restent noirs : ce sont
+     des objets, pas des surfaces de l'interface. Sur blanc il leur faut une
+     ombre portée douce pour qu'ils soient POSÉS et non collés. Deux couches,
+     comme une vraie ombre : un contact court et net, une diffusion longue. */
+  --ombre-objet: 0 2px 6px -2px rgb(17 17 20 / 0.12), 0 24px 48px -20px rgb(17 17 20 / 0.35);
 
   /* Dégradé de marque : logo, avatar, barres de progression. Mêmes deux
      teintes des deux côtés — un dégradé ne porte pas de texte, il n'a donc pas
@@ -70,80 +92,7 @@
   --brand-to: 255 107 26;     /* #ff6b1a orange */
 }
 
-/* ---------------------------------------------------------------------------
-   Thème « cinéma » — landing, parcours /start et paywall.
-   Thème SCOPÉ, pas une préférence : ces pages sont noires en permanence et
-   n'offrent aucune bascule, comme l'app est blanche en permanence. On applique
-   `.theme-cinema` sur un conteneur plutôt que sur <html>, pour que les deux
-   univers puissent coexister sans se marcher dessus.
-
-   CONTRASTES VÉRIFIÉS AU CALCUL (WCAG 2.1, seuil AA 4.5 pour le texte normal).
-   Un seul écart subsiste depuis le passage à l'orange (--subtle, noté plus
-   bas) ; les deux autres portaient sur le cramoisi et n'ont plus lieu d'être.
-   ------------------------------------------------------------------------- */
-.theme-cinema {
-  color-scheme: dark;
-  --bg: 10 10 10;             /* #0a0a0a */
-  --surface: 20 20 20;        /* #141414 */
-  --raised: 31 31 31;         /* #1f1f1f */
-  --fg: 255 255 255;          /* 19,8:1 sur le fond */
-  --muted: 179 179 179;       /* #b3b3b3 — 9,4:1 */
-
-  /* ÉCART 1 : #808080 demandé donne 4,17:1 sur la surface relevée (#1f1f1f),
-     sous le seuil AA de 4,5. Éclairci d'un cran à #8f8f8f (5,10:1), ce qui
-     passe sur les trois fonds et reste visuellement « discret ». */
-  --subtle: 143 143 143;
-
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.16);
-
-  /* ACCENT ORANGE. Contrastes calculés (WCAG 2.1) ; contrairement au cramoisi
-     qu'il remplace, aucune valeur de la spécification n'a eu besoin d'être
-     ajustée : les trois écarts notés ici auparavant ont disparu avec la teinte.
-
-     Remplissage des boutons, bouton lecture, barre de progression, sélection. */
-  --accent: 255 107 26;       /* #ff6b1a */
-
-  /* Texte POSÉ sur l'orange : #1a0a00 donne 6,78:1. Le blanc n'y serait qu'à
-     2,85:1, très en dessous du seuil AA de 4,5 — d'où ce token plutôt qu'un
-     `text-white` en dur dans les composants. */
-  --on-accent: 26 10 0;       /* #1a0a00 */
-
-  /* Texte orange SUR fond noir (liens, eyebrows, chiffres mis en avant) :
-     8,46:1 sur le fond, 7,88:1 sur la surface, 7,05:1 sur le relevé. */
-  --accent-ink: 255 138 71;   /* #ff8a47 */
-
-  --accent-soft: 42 18 6;     /* #2a1206 — #ff8a47 dessus : 7,56:1 */
-
-  /* Plus aucun turquoise sur ces pages : --teal porte l'ambre, qui sert aux
-     eyebrows et au premier arrêt du logo. 10,83:1 sur le fond. */
-  --teal: 255 176 32;         /* #ffb020 */
-  --teal-soft: 48 28 4;       /* #301c04 — ambre dessus : 8,88:1 */
-
-  /* Titres en italique dégradé, version noire : orange → ambre. Les deux
-     teintes passent AA sur les trois fonds du thème — #ff6b1a = 6,95 / 6,47 /
-     5,78 et #ffb020 = 10,83 / 10,07 / 9,01 (sur #0a0a0a, #141414, #1f1f1f). */
-  --grad-from: 255 107 26;    /* #ff6b1a */
-  --grad-to: 255 176 32;      /* #ffb020 */
-
-  /* Les coches de la section éditeur étaient vertes : elles passent à l'orange
-     clair, même valeur que le texte d'accent. */
-  --gain: 255 138 71;
-  --gain-soft: 42 18 6;
-
-  --warn: 251 191 36;
-  --warn-soft: 51 36 6;
-
-  /* Au survol, le remplissage ne bouge pas : c'est la LUEUR qui s'allume, à
-     45 %. Changer le remplissage ferait varier le contraste du libellé. */
-  --accent-glow: 0 0 0 1px rgb(255 138 71 / 0.45), 0 8px 30px -6px rgb(255 107 26 / 0.45);
-  --accent-shadow: 0 6px 22px -10px rgb(255 107 26 / 0.75);
-
-  background-color: rgb(var(--bg));
-  color: rgb(var(--fg));
-}
-
-/* Fondu vers le noir en haut et en bas d'une section : l'affiche se dissout
+/* Fondu vers le fond en haut et en bas d'une section : l'affiche se dissout
    dans la page au lieu de s'arrêter net. */
 .fade-edges::before,
 .fade-edges::after {
@@ -181,6 +130,7 @@
 
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --shadow-accent: var(--accent-shadow);
+  --shadow-objet: var(--ombre-objet);
 
   --animate-gradient-pan: gradient-pan 8s linear infinite;
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;

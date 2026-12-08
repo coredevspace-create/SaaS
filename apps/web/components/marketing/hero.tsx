@@ -33,12 +33,12 @@ export function Hero() {
         <p className="lead mx-auto mt-6 max-w-2xl text-pretty">{h.lead}</p>
 
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-          <Button asChild size="cinema" className="w-full sm:w-auto">
+          <Button asChild size="xl" className="w-full sm:w-auto">
             <Link href="/start">
               {h.cta} <ArrowIcon />
             </Link>
           </Button>
-          <Button asChild variant="secondary" size="cinema" className="w-full sm:w-auto">
+          <Button asChild variant="secondary" size="xl" className="w-full sm:w-auto">
             <a href="#exemples">{h.secondary}</a>
           </Button>
         </div>

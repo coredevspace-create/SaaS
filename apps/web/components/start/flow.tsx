@@ -128,7 +128,7 @@ export function StartFlow({ step }: { step: StartStep }) {
           title="Quelle durée ?"
           subtitle="1 crédit vaut 30 secondes de vidéo."
           footer={
-            <Button size="cinema" className="w-full" disabled={!answers.durationS} onClick={() => go('voix')}>
+            <Button size="xl" className="w-full" disabled={!answers.durationS} onClick={() => go('voix')}>
               Continuer <ArrowIcon />
             </Button>
           }
@@ -154,7 +154,7 @@ export function StartFlow({ step }: { step: StartStep }) {
           title="Quelle voix ?"
           subtitle="Elle racontera ton histoire à la première personne."
           footer={
-            <Button size="cinema" className="w-full" disabled={!answers.voice} onClick={() => go('idee')}>
+            <Button size="xl" className="w-full" disabled={!answers.voice} onClick={() => go('idee')}>
               Continuer <ArrowIcon />
             </Button>
           }
@@ -194,7 +194,7 @@ function Accueil({ onStart }: { onStart: () => void }) {
       <p className="mx-auto mt-4 max-w-sm text-[15px] text-muted">
         6 questions, puis on prépare ta vidéo.
       </p>
-      <Button size="cinema" className="mt-9 w-full" onClick={onStart}>
+      <Button size="xl" className="mt-9 w-full" onClick={onStart}>
         Commencer <ArrowIcon />
       </Button>
       <Link href="/connexion" className="mt-5 text-[14px] text-muted underline underline-offset-4 hover:text-fg">
@@ -229,7 +229,7 @@ function VoiceOption({ id, name, description, selected, onSelect }: {
         }}
         className={cn(
           'grid size-10 shrink-0 place-items-center rounded-full transition-colors',
-          available ? 'bg-accent text-on-accent' : 'cursor-not-allowed bg-white/5 text-subtle',
+          available ? 'bg-accent text-on-accent' : 'cursor-not-allowed bg-surface text-subtle',
         )}
       >
         {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden fill="currentColor" />}
@@ -260,7 +260,7 @@ function IdeaStep({ step, onNext }: { step: StartStep; onNext: () => void }) {
       subtitle={mode === 'idea' ? '1 à 3 phrases : ce qui se passe, et comment ça finit.' : 'Colle ton script tel quel, on le découpe en scènes.'}
       footer={
         <>
-          <Button size="cinema" className="w-full" disabled={value.trim().length < min} onClick={onNext}>
+          <Button size="xl" className="w-full" disabled={value.trim().length < min} onClick={onNext}>
             Continuer <ArrowIcon />
           </Button>
           <StartFooterNote />
@@ -329,7 +329,7 @@ function Recap({ onEdit }: { onEdit: (s: StartStep) => void }) {
       subtitle="Tu pourras tout corriger dans le storyboard avant le rendu."
       footer={
         <>
-          <Button size="cinema" className="w-full" disabled={!ok} onClick={() => router.push('/start/offre')}>
+          <Button size="xl" className="w-full" disabled={!ok} onClick={() => router.push('/start/offre')}>
             Générer ma vidéo <ArrowIcon />
           </Button>
           {!ok && <p className="mt-2 text-center text-[12.5px] text-subtle">Il manque une réponse : touche une ligne pour la compléter.</p>}

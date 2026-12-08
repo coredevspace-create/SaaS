@@ -61,7 +61,7 @@ export default function Landing() {
 
       <Section className="relative overflow-hidden border-t border-line text-center">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute top-0 left-1/2 size-[34rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(254,44,85,0.10),transparent_65%)] blur-3xl" />
+          <div className="absolute top-0 left-1/2 size-[34rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(255_107_26/0.10),transparent_65%)] blur-3xl" />
         </div>
         <SectionHeading titleStart={fr.finalCta.titleStart} titleEnd={fr.finalCta.titleEnd} lead={fr.finalCta.lead} />
         <Button asChild className="mt-8">

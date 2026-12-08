@@ -47,7 +47,7 @@ export function StepFrame({
             <ChevronLeft aria-hidden className="size-5" />
           </button>
           <div
-            className="h-1 flex-1 overflow-hidden rounded-full bg-white/10"
+            className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -152,9 +152,13 @@ export function VisualCard({
       )}
     >
       <span className="relative block aspect-[4/5] w-full bg-surface">{children}</span>
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-3 text-[14px] font-semibold">
+      {/* Le libellé est posé SUR l'image, pas sur la page : il reste donc
+          blanc sur son dégradé noir, maintenant que la page est blanche.
+          Sans couleur explicite il héritait de --fg, devenu noir — du noir
+          sur du noir. */}
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-3 text-[14px] font-semibold text-white">
         {label}
-        {soon && <span className="ml-1.5 text-[12px] font-medium text-subtle">Bientôt</span>}
+        {soon && <span className="ml-1.5 text-[12px] font-medium text-white/70">Bientôt</span>}
       </span>
       {selected && (
         <span aria-hidden className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-accent text-[13px] font-bold text-on-accent">✓</span>

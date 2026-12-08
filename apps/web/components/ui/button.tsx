@@ -17,11 +17,11 @@ export const buttonVariants = cva(
       },
       size: {
         lg: 'h-12 rounded-xl px-8 text-[15px]',
-        /* Boutons de la landing sombre : 52 px, coins modérés, lueur au survol.
-           Le remplissage ne change PAS au survol : il porte le contraste du
-           libellé (#1a0a00 sur #ff6b1a, 6,78:1) et l'éclaircir le dégraderait.
-           C'est donc la lueur qui marque l'état. */
-        cinema: 'h-[52px] rounded-md px-8 text-base hover:shadow-[var(--accent-glow)]',
+        /* Grands boutons de la landing et du parcours /start : 52 px, coins
+           modérés. Le remplissage ne change PAS au survol — il porte le
+           contraste du libellé — c'est l'ombre qui marque l'état, définie
+           par --accent-glow dans globals.css. */
+        xl: 'h-[52px] rounded-md px-8 text-base hover:shadow-[var(--accent-glow)]',
         md: 'h-10 rounded-xl px-5 text-sm',
         sm: 'h-9 rounded-lg px-3.5 text-sm',
         icon: 'size-9 rounded-lg',
