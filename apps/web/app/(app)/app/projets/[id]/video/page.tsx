@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { CircleCheck, Download, FileText, Shuffle, TriangleAlert } from 'lucide-react';
+import { CircleCheck, Download, FileText, Shuffle, Trash2, TriangleAlert } from 'lucide-react';
 import { CopyButton } from '@/components/app/copy-button';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PhoneMockup } from '@/components/ui/phone-mockup';
 import { refundFor } from '@/lib/data/ledger';
 import { getProject } from '@/lib/data/projects';
+import { RETENTION_DAYS, expiresAt, formatDate, isExpiringSoon } from '@/lib/retention/regle';
 import { signedUrl } from '@/lib/storage';
 import { fr, t } from '@/messages/fr';
 
@@ -48,6 +49,37 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
     );
   }
   if (job.stage !== 'done') redirect(`/app/projets/${id}/rendu`);
+
+  /* Les fichiers purgés après 90 jours : l'écran le dit, au lieu de proposer
+     trois boutons de téléchargement qui renverraient une erreur. L'histoire
+     et son script, eux, sont toujours là — c'est ce que les conditions
+     d'utilisation promettent. */
+  const expire = Boolean(detail.project.files_expired_at);
+  const dateExpiration = formatDate(expiresAt(detail.project.created_at));
+  const bientot = !expire && isExpiringSoon(detail.project.created_at);
+
+  if (expire) {
+    return (
+      <Card className="mx-auto mt-8 max-w-md p-7 text-center">
+        <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-surface text-muted">
+          <Trash2 aria-hidden className="size-6" />
+        </span>
+        <h1 className="h3 mt-4">{v.expiredTitle}</h1>
+        <p className="mt-1 text-sm font-medium">{detail.title}</p>
+        <p className="mt-3 text-sm text-muted">{t(v.expiredText, { n: RETENTION_DAYS })}</p>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button asChild size="md">
+            <Link href={variantHref}>
+              <Shuffle aria-hidden /> {v.variant}
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="md">
+            <Link href={`/app/projets/${id}`}>{v.retry}</Link>
+          </Button>
+        </div>
+      </Card>
+    );
+  }
 
   // Signées côté serveur, APRÈS la lecture RLS du projet (getProject).
   const [play, mp4, srt] = await Promise.all([signedUrl(job.output_url), signedUrl(job.output_url, true), signedUrl(job.srt_url, true)]);
@@ -91,7 +123,21 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
             </Link>
           </Button>
         </div>
-        <p className="-mt-3 text-xs text-subtle">{v.linkNote}</p>
+        <p className="-mt-3 text-xs text-subtle">
+          {/* Quand le bandeau d'échéance est affiché juste en dessous, il dit
+              déjà la date : la répéter ici n'ajoute rien et dilue l'alerte. */}
+          {v.linkNote}
+          {!bientot && <> · {t(v.availableUntil, { date: dateExpiration })}</>}
+        </p>
+
+        {/* À sept jours de l'échéance, la ligne discrète ne suffit plus :
+            c'est le moment où il faut vraiment télécharger. */}
+        {bientot && (
+          <div role="status" className="rounded-xl border border-warn/40 bg-warn-soft px-4 py-3">
+            <p className="text-sm font-semibold text-warn">{t(v.expiringTitle, { date: dateExpiration })}</p>
+            <p className="mt-1 text-sm text-warn/90">{t(v.expiringText, { n: RETENTION_DAYS })}</p>
+          </div>
+        )}
 
         {description && (
           <Card className="p-5">

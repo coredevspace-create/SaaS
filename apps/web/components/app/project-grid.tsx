@@ -3,11 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Clapperboard, Plus } from 'lucide-react';
+import { Clapperboard, Trash2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Pills } from '@/components/ui/pills';
 import { EmptyState } from './empty-state';
 import { IN_PROGRESS } from '@/lib/status';
+import { daysLeft, expiresAt, formatDate, isExpiringSoon } from '@/lib/retention/regle';
 import { fr, t } from '@/messages/fr';
 import type { ProjectCard } from '@/lib/data/projects';
 import { StatusBadge } from './status-badge';
@@ -31,6 +32,35 @@ const hrefOf = (c: ProjectCard) =>
       ? `/app/projets/${c.id}/video`
       : `/app/projets/${c.id}`;
 
+/**
+ * La ligne de conservation, sous chaque vidéo rendue.
+ *
+ * Trois états, et pas un de plus : les fichiers sont partis, l'échéance est
+ * proche, l'échéance est lointaine. Elle n'apparaît QUE sur une vidéo prête :
+ * un brouillon n'a pas de fichier à perdre, et afficher une date de
+ * suppression dessus ne ferait qu'inquiéter sans raison.
+ */
+function Retention({ c }: { c: ProjectCard }) {
+  if (c.status !== 'ready') return null;
+  if (c.filesExpired) {
+    return <p className="mt-0.5 text-[12.5px] font-medium text-subtle">{fr.dashboard.filesGone}</p>;
+  }
+  const proche = isExpiringSoon(c.createdAt);
+  if (proche) {
+    const n = daysLeft(c.createdAt);
+    return (
+      <p className="mt-0.5 text-[12.5px] font-semibold text-warn">
+        {n <= 1 ? fr.dashboard.expiringSoonOne : t(fr.dashboard.expiringSoon, { n })}
+      </p>
+    );
+  }
+  return (
+    <p className="mt-0.5 text-[12.5px] text-subtle">
+      {t(fr.dashboard.availableUntil, { date: formatDate(expiresAt(c.createdAt)) })}
+    </p>
+  );
+}
+
 function Card({ c }: { c: ProjectCard }) {
   const running = IN_PROGRESS.includes(c.status);
   return (
@@ -40,9 +70,12 @@ function Card({ c }: { c: ProjectCard }) {
           {c.thumbnail ? (
             <Image src={c.thumbnail} alt="" fill sizes="(max-width: 640px) 50vw, 220px" className="object-cover" />
           ) : (
+            /* « Pas encore d'image » serait faux sur un projet purgé : l'image
+               a existé, elle a été supprimée au bout de quatre-vingt-dix jours.
+               Deux absences différentes, deux phrases différentes. */
             <div className="flex size-full flex-col items-center justify-center gap-2 bg-[linear-gradient(160deg,rgb(var(--brand-from)/0.10),rgb(var(--brand-to)/0.10))] text-muted">
-              <Clapperboard aria-hidden className="size-6" />
-              <span className="text-xs">{fr.dashboard.noThumb}</span>
+              {c.filesExpired ? <Trash2 aria-hidden className="size-6" /> : <Clapperboard aria-hidden className="size-6" />}
+              <span className="px-2 text-center text-xs">{c.filesExpired ? fr.dashboard.thumbGone : fr.dashboard.noThumb}</span>
             </div>
           )}
           <StatusBadge status={c.status} className="absolute top-2.5 left-2.5 bg-raised/95 backdrop-blur" />
@@ -56,6 +89,7 @@ function Card({ c }: { c: ProjectCard }) {
         <p className="mt-0.5 text-[12.5px] text-muted">
           {dateFmt.format(new Date(c.createdAt))} · {t(fr.dashboard.seconds, { n: c.durationS })}
         </p>
+        <Retention c={c} />
       </Link>
     </li>
   );

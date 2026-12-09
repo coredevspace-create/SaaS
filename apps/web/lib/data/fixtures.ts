@@ -45,7 +45,17 @@ export const FIXTURE_VIEWER: Viewer = {
   fixture: true,
 };
 
-const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day', quality: false, regenerations: 0, cast_styles: {} };
+/**
+ * Relatif à MAINTENANT, et non à une date fixe comme `day()`.
+ *
+ * Les états d'expiration se calculent par rapport au jour où l'écran est
+ * affiché : avec une date figée, les deux projets ci-dessous changeraient
+ * d'état tout seuls au fil des semaines et les captures ne montreraient plus
+ * ce qu'elles sont censées montrer.
+ */
+const ilYa = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+
+const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day', quality: false, regenerations: 0, cast_styles: {}, files_expired_at: null, expiry_warned_at: null };
 
 export const FIXTURE_PROJECTS: ProjectRow[] = [
   { ...base, regenerations: 1, cast_styles: timeline.cast, id: 'p-cheval', title: 'Le cheval imaginaire', idea: "Un élève ment en disant qu'il a un cheval, et toute la classe finit par le croire.", duration_s: 30, tone: 'drole', status: 'ready', created_at: day(0) },
@@ -54,6 +64,10 @@ export const FIXTURE_PROJECTS: ProjectRow[] = [
   { ...base, id: 'p-devoir', title: 'Le devoir oublié', idea: "J'ai inventé une excuse incroyable pour un devoir oublié, et la prof l'a vérifiée.", duration_s: 90, tone: 'revelation', status: 'failed', created_at: day(2) },
   { ...base, id: 'p-voisin', title: null, idea: 'Mon voisin de table parle à son stylo pendant les contrôles.', duration_s: 30, tone: 'mystere', status: 'draft', created_at: day(4) },
   { ...base, id: 'p-meteo', title: 'Le jour de neige', idea: 'Le seul jour de neige de l’année, j’étais malade.', duration_s: 60, tone: 'lecon_de_vie', status: 'ready', created_at: day(6) },
+  /* Les deux états d'expiration, pour qu'on puisse les voir en mode aperçu
+     sans attendre quatre-vingt-dix jours. */
+  { ...base, id: 'p-echeance', title: 'Le pari du préau', idea: 'J’ai parié que je pouvais traverser le préau les yeux fermés.', duration_s: 30, tone: 'drole', status: 'ready', created_at: ilYa(85), expiry_warned_at: ilYa(0) },
+  { ...base, id: 'p-expire', title: 'La rentrée en retard', idea: 'Je suis arrivé un jour en avance à la rentrée, tout seul dans la cour.', duration_s: 60, tone: 'emouvant', status: 'ready', created_at: ilYa(95), expiry_warned_at: ilYa(12), files_expired_at: ilYa(5) },
 ];
 
 const job = (id: string, project_id: string, stage: RenderJobRow['stage'], progress: number, extra: Partial<RenderJobRow> = {}): RenderJobRow => ({
@@ -66,6 +80,10 @@ export const FIXTURE_JOBS: RenderJobRow[] = [
   job('j-cantine', 'p-cantine', 'shots', 46),
   job('j-devoir', 'p-devoir', 'failed', 62, { credits_charged: 3, error: 'Le rendu a échoué sur la scène 7.', finished_at: day(2) }),
   job('j-meteo', 'p-meteo', 'done', 100, { thumbnail_url: '/examples/texte-flottant.jpg', output_url: '/examples/cheval-imaginaire.mp4', cost_eur: 0.42, finished_at: day(6) }),
+  job('j-echeance', 'p-echeance', 'done', 100, { output_url: '/examples/cheval-imaginaire.mp4', thumbnail_url: '/examples/ecran-reve.jpg', cost_eur: 0.29, finished_at: ilYa(85) }),
+  /* Rendu terminé, colonnes vidées par le balayage : c'est exactement l'état
+     d'un projet purgé. */
+  job('j-expire', 'p-expire', 'done', 100, { cost_eur: 0.33, finished_at: ilYa(95) }),
 ];
 
 export const FIXTURE_THUMBS: Record<string, string> = { 'p-photo': '/examples/gros-plan.jpg', 'p-cantine': '/examples/plan-large.jpg' };

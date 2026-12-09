@@ -121,6 +121,10 @@ export type ProjectRow = {
   regenerations: number;
   /** Apparence des personnages de cette vidéo, par ref — migration 4. */
   cast_styles: Json;
+  /** Date de purge des fichiers (90 jours). Null = ils sont encore là. */
+  files_expired_at: string | null;
+  /** Date de l'avertissement J-7, posé une seule fois. */
+  expiry_warned_at: string | null;
   created_at: string;
 };
 export type ScriptRow = {

@@ -144,7 +144,7 @@ export const fr = {
       },
       {
         q: 'Mes vidéos sont-elles conservées ?',
-        a: '90 jours après leur création, puis supprimées automatiquement, sauf celles que tu as mises en favori. Pense à les télécharger.',
+        a: '90 jours après leur création. Passé ce délai, la vidéo, la voix et les aperçus sont supprimés automatiquement ; l’histoire et son script restent dans ton espace. Un email te prévient sept jours avant — pense à télécharger tes vidéos.',
       },
       {
         q: 'Faut-il savoir animer ?',
@@ -320,6 +320,12 @@ export const fr = {
     emptyFilter: 'Aucune vidéo dans cette catégorie.',
     seconds: '{n} s',
     noThumb: 'Pas encore d’image',
+    // Conservation des fichiers (90 jours).
+    availableUntil: 'Disponible jusqu’au {date}',
+    expiringSoon: 'Plus que {n} jours — télécharge-la',
+    expiringSoonOne: 'Dernier jour — télécharge-la',
+    filesGone: 'Fichiers supprimés',
+    thumbGone: 'Vidéo supprimée',
   },
   create: {
     title: 'Nouvelle vidéo',
@@ -487,6 +493,14 @@ export const fr = {
     refundPending: 'Tes crédits te seront rendus automatiquement.',
     retry: 'Revoir le storyboard',
     unavailable: 'La vidéo n’est plus disponible au téléchargement.',
+    // Conservation des fichiers (90 jours).
+    availableUntil: 'Disponible jusqu’au {date}',
+    expiringTitle: 'Cette vidéo sera supprimée le {date}',
+    expiringText:
+      'Les vidéos sont conservées {n} jours après leur création. Télécharge-la avant cette date : ensuite, l’histoire et son script resteront ici, mais la vidéo, la voix et les aperçus seront effacés.',
+    expiredTitle: 'Les fichiers de cette vidéo ont été supprimés',
+    expiredText:
+      'Elle avait plus de {n} jours. L’histoire et son script restent consultables, et tu peux en relancer une variante.',
   },
   characters: {
     title: 'Personnages',

@@ -19,6 +19,8 @@ export interface ProjectCard {
   status: DisplayStatus;
   progress: number;
   thumbnail: string | null;
+  /** Fichiers purgés après 90 jours. L'histoire, elle, reste lisible. */
+  filesExpired: boolean;
 }
 
 const titleOf = (p: ProjectRow) => p.title?.trim() || p.idea.slice(0, 60) + (p.idea.length > 60 ? '…' : '');
@@ -42,6 +44,7 @@ function toCard(p: ProjectRow, j: RenderJobRow | undefined, thumb?: string | nul
     status: displayStatus(p.status, j?.stage),
     progress: Number(j?.progress ?? 0),
     thumbnail: j?.thumbnail_url ?? thumb ?? null,
+    filesExpired: Boolean(p.files_expired_at),
   };
 }
 

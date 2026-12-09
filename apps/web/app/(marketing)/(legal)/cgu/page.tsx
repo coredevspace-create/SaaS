@@ -195,10 +195,12 @@ export default function Page() {
 
       <Section titre="Conservation des vidéos">
         <P>
-          Les vidéos produites sont conservées 90 jours à compter de leur création, puis supprimées
-          automatiquement — à l’exception de celles que l’utilisateur a mises en favori. Il appartient
-          à l’utilisateur de télécharger ses fichiers. Les durées de conservation détaillées figurent
-          dans la{' '}
+          Les vidéos produites sont conservées 90 jours à compter de leur création. Passé ce délai,
+          le fichier vidéo, la narration, les aperçus et les sous-titres sont supprimés
+          automatiquement ; l’histoire et son script restent consultables dans l’espace de
+          l’utilisateur. Un message d’avertissement est envoyé sept jours avant l’échéance. Il
+          appartient à l’utilisateur de télécharger ses fichiers avant cette date. Les durées de
+          conservation détaillées figurent dans la{' '}
           <Link href="/confidentialite" className={lienClasse}>
             politique de confidentialité
           </Link>

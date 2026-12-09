@@ -240,8 +240,9 @@ export default function Page() {
           </Item>
           <Item>
             <strong className="text-fg">Vidéos rendues</strong> — 90 jours à compter de leur
-            création, sauf celles mises en favori. Il appartient à chacun de télécharger ses
-            fichiers.
+            création. Le fichier vidéo, la narration, les aperçus et les sous-titres sont ensuite
+            supprimés ; l’histoire et son script sont conservés avec le compte. Un email
+            d’avertissement est envoyé sept jours avant l’échéance.
           </Item>
           <Item>
             <strong className="text-fg">Factures et pièces comptables</strong> — 10 ans, comme
