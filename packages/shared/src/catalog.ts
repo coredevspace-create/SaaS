@@ -14,30 +14,6 @@ export const SETS = [
   'street_day',
 ] as const;
 
-/**
- * Décors que le moteur sait RÉELLEMENT dessiner aujourd'hui.
- *
- * `SETS` est la cible ; ceci est l'état du moteur. Tant que les deux diffèrent,
- * c'est cette liste qui doit être proposée à l'utilisateur et donnée à Claude
- * dans son prompt — sinon une scène « chambre de nuit » se rend silencieusement
- * en salle de classe, ce qui est pire qu'une erreur franche.
- *
- * Retirer un décor d'ici dès que son composant existe dans packages/renderer.
- */
-export const IMPLEMENTED_SETS = ['classroom_day'] as const;
-export type ImplementedSet = (typeof IMPLEMENTED_SETS)[number];
-
-export const isImplementedSet = (s: string): s is ImplementedSet =>
-  (IMPLEMENTED_SETS as readonly string[]).includes(s);
-
-/** Libellés affichables, pour l'interface et les messages d'erreur. */
-export const SET_LABELS: Record<Set, string> = {
-  classroom_day: 'Salle de classe',
-  bedroom_night: 'Chambre de nuit',
-  corridor: 'Couloir',
-  street_day: 'Rue',
-};
-
 export const POSES = [
   'standing',
   'seated',
