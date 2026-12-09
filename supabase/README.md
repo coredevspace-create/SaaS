@@ -1,6 +1,70 @@
 # Base de données
 
-Huit migrations, et une suite de tests qui tourne sur un Postgres jetable.
+Treize migrations, et deux suites de tests qui tournent sur un Postgres jetable.
+
+## Appliquer les migrations en production
+
+**Les migrations ne se collent plus à la main.** Elles sont poussées par
+`.github/workflows/migrations.yml` (`supabase db push`) à chaque push sur la
+branche de production qui touche `supabase/migrations/`.
+
+C'est la réponse à une panne réelle : appliquées une par une dans l'éditeur
+SQL, certaines sont passées et d'autres non. La production avait l'affiliation
+et le CRM mais pas la table `voices`, et `/admin/voix` répondait « Could not
+find the table 'public.voices' in the schema cache ».
+
+### Une seule fois, pour rattraper la production
+
+| | Fichier | Ce qu'il fait |
+| --- | --- | --- |
+| 1 | `etat-migrations.sql` | **Lit seulement.** Dit, migration par migration, si elle est déjà passée, en testant l'existence de l'objet qu'elle crée |
+| 2 | `apply-pending.sql` | Amène n'importe quel état intermédiaire au schéma courant. Rejouable, dans une transaction, ne supprime aucune donnée |
+| 3 | `marquer-historique.sql` | Enregistre les 13 migrations dans `supabase_migrations.schema_migrations`, pour que `db push` ne les rejoue pas |
+
+Les trois se collent dans l'éditeur SQL de Supabase, dans cet ordre. Sans le
+troisième, le premier passage du workflow échoue sur « type plan_tier already
+exists » — son étape « garde-fou » l'arrête avant d'avoir touché la base et dit
+quoi faire.
+
+`apply-all.sql` et `build-apply-all.sh` ont été supprimés. Ils concaténaient les
+migrations en un fichier à coller dans l'éditeur SQL — et c'est très
+probablement par là que la production a dérivé : la dernière version engagée
+s'arrêtait à `import_abonnements`, cinq migrations avant la fin. Un fichier qui
+dit « schéma complet » et qui ne l'est plus est pire que pas de fichier. Son
+successeur, `apply-pending.sql`, est rejouable et vérifié contre les migrations
+à chaque exécution de la suite de tests, donc il ne peut pas prendre du retard
+en silence.
+
+### Les trois secrets GitHub
+
+`Settings → Secrets and variables → Actions → New repository secret` :
+
+| Secret | Où le trouver |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com/dashboard/account/tokens → Generate new token |
+| `SUPABASE_PROJECT_ID` | Project Settings → General → Reference ID (20 lettres) |
+| `SUPABASE_DB_PASSWORD` | Le mot de passe de la base, choisi à la création du projet. Oublié : Project Settings → Database → Reset database password |
+
+Aucun des trois n'est écrit dans le dépôt : il est public.
+
+### Vérifier que le rattrapage tient
+
+```bash
+PGDIR=/var/lib/postgresql/spike ./supabase/tests/apply-pending.sh
+```
+
+Rejoue `apply-pending.sql` sur un Postgres jetable depuis sept états de départ
+— base vide, schéma initial seul, tout sauf les 7 derniers jours, l'état
+probable de la production, un état en dents de scie, le catalogue sans ses
+personnages, tout déjà appliqué — puis compare le schéma obtenu **dump à dump**
+à celui qu'on obtient en rejouant les 13 migrations dans l'ordre, et vérifie
+qu'une seconde exécution ne change plus rien.
+
+C'est aussi le garde-fou contre la dérive : le jour où une migration est
+ajoutée sans être reportée dans `apply-pending.sql`, la comparaison tombe.
+Contre-épreuve faite : en retirant une seule ligne d'`apply-pending.sql` (un
+index partiel), quatre des sept états passent au rouge en nommant l'index
+manquant.
 
 ## Lancer les tests
 

@@ -1,0 +1,12 @@
+# Marqueur de projet pour la CLI Supabase.
+#
+# Volontairement minimal : seul `supabase db push` tourne sur ce dépôt (voir
+# .github/workflows/migrations.yml), et il n'a besoin que du dossier
+# supabase/migrations/ et du rattachement fait par `supabase link
+# --project-ref`. Les dizaines de réglages qu'écrit `supabase init` ne
+# concernent que la pile locale (Docker, ports, Studio, Auth, Storage) : les
+# poser ici ne décrirait pas le projet hébergé et finirait par mentir.
+#
+# L'identifiant du projet HÉBERGÉ n'est pas écrit ici : le dépôt est public.
+# Il est passé par le secret GitHub SUPABASE_PROJECT_ID.
+project_id = "storybloc"

@@ -1,60 +1,74 @@
--- ============================================================================
--- Storybloc — schéma complet, à coller dans l'éditeur SQL de Supabase.
+-- ===========================================================================
+-- Storybloc — RATTRAPAGE DE SCHÉMA, REJOUABLE
 --
 --   Dashboard → SQL Editor → New query → coller → Run
 --
--- Généré depuis supabase/migrations/ ; ne pas modifier ce fichier à la main,
--- regénérer avec : supabase/build-apply-all.sh
+-- À QUOI ÇA SERT. Les migrations ont été appliquées à la main, de façon
+-- incomplète : certaines sont passées, d'autres non, et personne ne sait
+-- lesquelles. Ce script amène N'IMPORTE QUEL état intermédiaire au schéma
+-- courant du dépôt, sans qu'on ait besoin de savoir où on en est.
 --
--- Le schéma `auth`, la fonction auth.uid() et les rôles anon / authenticated /
+-- CE QU'IL NE FAIT JAMAIS. Il ne supprime aucune table, aucune colonne,
+-- aucune donnée. Chaque création est gardée (`if not exists`, `or replace`,
+-- `drop policy if exists` avant `create policy`). Les deux seuls `drop` sont
+-- un index remplacé par un meilleur (prospects_handle_uniq) et une contrainte
+-- de vérification réécrite avec plus de valeurs permises
+-- (moderation_logs_surface_check) : les deux étaient déjà dans les migrations.
+--
+-- TOUT OU RIEN. Le script est dans une transaction : s'il échoue en route,
+-- la base reste exactement comme avant. `alter type … add value` est permis
+-- dans une transaction depuis PostgreSQL 12 (vérifié sur 16.15), à condition
+-- de ne pas utiliser la valeur ajoutée avant le commit — ce qu'on ne fait pas.
+--
+-- COMMENT IL EST VÉRIFIÉ. supabase/tests/apply-pending.sh le rejoue sur un
+-- PostgreSQL jetable depuis sept états de départ : base vide, schéma initial
+-- seul, tout sauf les migrations des 7 derniers jours, l'état probable de la
+-- production, un état en dents de scie (des fichiers posés dans le désordre,
+-- comme à la main dans l'éditeur SQL), le catalogue sans ses personnages, et
+-- tout déjà appliqué. Après chacun, il compare le schéma obtenu — dump à
+-- dump — à celui qu'on obtient en rejouant les 13 migrations dans l'ordre, et
+-- vérifie qu'une SECONDE exécution ne change plus rien.
+--
+-- L'ORDRE DES SECTIONS SUIT L'ORDRE DES MIGRATIONS, fichier par fichier :
+-- c'est ce qui permet de relire ce script en face de supabase/migrations/ et
+-- de voir qu'il ne s'en écarte pas. Les commentaires qui expliquent POURQUOI
+-- chaque objet existe sont dans les migrations ; ils ne sont pas recopiés ici.
+--
+-- Le schéma `auth`, auth.uid() et les rôles anon / authenticated /
 -- service_role sont fournis par Supabase : ils ne sont pas créés ici.
---
--- Rejouable : les migrations utilisent create extension if not exists et
--- create or replace. En revanche un `create table` sur une table existante
--- échouera — c'est voulu, pour ne pas écraser des données en silence.
--- ============================================================================
+-- ===========================================================================
+
+begin;
 
 
--- ─── 20261130000001_schema.sql ───────────────────────────────────
-
--- Schéma initial Storybloc — §8 du cahier des charges, avec les manques
--- relevés à l'analyse :
---   * `stripe_events` : annoncée au §9 pour l'idempotence, absente des 9 tables.
---   * `moderation_logs` : le §10 promet un journal des refus, sans table.
---   * réservation de crédits : le §9 parle de crédits « réservés puis débités »,
---     mais le registre n'avait aucune notion de réservation — c'est là que se
---     loge le double débit quand un worker reprend un job après un crash.
---   * `catalog_version` : un décor qui évolue ne doit pas changer le rendu
---     d'un projet déjà livré.
---   * `voice_model` : mesuré au spike, 1671 ms d'écart de timing entre deux
---     modèles de voix. Changer de modèle invalide la timeline, il faut donc
---     savoir avec lequel un script a été calé.
+-- ═══ 20261130000001_schema.sql ═════════════════════════════════════════════
 
 create extension if not exists "pgcrypto";
 
--- ---------- énumérations ----------
-create type plan_tier       as enum ('free','starter','createur','pro');
-create type project_status  as enum ('draft','scripting','storyboard','rendering','ready','failed');
-create type render_stage    as enum ('queued','script','voice','shots','render','done','failed');
-create type credit_reason   as enum ('subscription','pack','reserve','refund','adjustment');
-create type moderation_verdict as enum ('allowed','refused');
+do $$
+begin
+  begin create type plan_tier          as enum ('free','starter','createur','pro'); exception when duplicate_object then null; end;
+  begin create type project_status     as enum ('draft','scripting','storyboard','rendering','ready','failed'); exception when duplicate_object then null; end;
+  begin create type render_stage       as enum ('queued','script','voice','shots','render','done','failed'); exception when duplicate_object then null; end;
+  begin create type credit_reason      as enum ('subscription','pack','reserve','refund','adjustment'); exception when duplicate_object then null; end;
+  begin create type moderation_verdict as enum ('allowed','refused'); exception when duplicate_object then null; end;
+end $$;
 
--- ---------- profils ----------
-create table profiles (
+create table if not exists profiles (
   id                 uuid primary key references auth.users(id) on delete cascade,
   display_name       text,
   locale             text not null default 'fr',
   plan               plan_tier not null default 'free',
   stripe_customer_id text unique,
-  -- Majorité numérique à 15 ans en France, et Stripe exige 18 ans pour payer.
-  -- Sans cette date on ne peut ni facturer ni justifier la base légale RGPD.
   birth_date         date,
   deleted_at         timestamptz,
   created_at         timestamptz not null default now()
 );
 
--- Créé automatiquement à l'inscription.
-create function handle_new_user() returns trigger
+-- Remplacée par 20261203000001 plus bas : on crée ici la version d'origine
+-- pour que le trigger qui suit ait une fonction à appeler, exactement comme
+-- dans l'enchaînement des migrations.
+create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, display_name)
@@ -62,14 +76,13 @@ begin
   return new;
 end $$;
 
+-- PostgreSQL 16 ne connaît pas `create trigger if not exists`.
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function handle_new_user();
 
--- ---------- crédits ----------
--- Registre strictement en ajout : jamais d'UPDATE, jamais de DELETE.
--- Le solde est la somme des deltas.
-create table credit_ledger (
+create table if not exists credit_ledger (
   id         bigint generated always as identity primary key,
   user_id    uuid not null references profiles(id) on delete cascade,
   delta      integer not null check (delta <> 0),
@@ -79,16 +92,13 @@ create table credit_ledger (
   created_at timestamptz not null default now()
 );
 
-create index credit_ledger_user_idx on credit_ledger (user_id, id desc);
+create index if not exists credit_ledger_user_idx on credit_ledger (user_id, id desc);
 
--- CLÉ DE VOÛTE DE L'IDEMPOTENCE : un job ne peut réserver qu'une fois et ne
--- peut être remboursé qu'une fois. Un worker qui reprend un job après un
--- crash se heurte à cette contrainte au lieu de débiter deux fois.
-create unique index credit_ledger_job_reason_uniq
+create unique index if not exists credit_ledger_job_reason_uniq
   on credit_ledger (job_id, reason)
   where job_id is not null and reason in ('reserve','refund');
 
-create table subscriptions (
+create table if not exists subscriptions (
   id                     uuid primary key default gen_random_uuid(),
   user_id                uuid not null references profiles(id) on delete cascade,
   stripe_subscription_id text not null unique,
@@ -98,17 +108,15 @@ create table subscriptions (
   updated_at             timestamptz not null default now()
 );
 
-create index subscriptions_user_idx on subscriptions (user_id);
+create index if not exists subscriptions_user_idx on subscriptions (user_id);
 
--- Idempotence des webhooks Stripe : annoncée au §9, elle a besoin d'une table.
-create table stripe_events (
-  id           text primary key,          -- l'id de l'événement Stripe
+create table if not exists stripe_events (
+  id           text primary key,
   type         text not null,
   processed_at timestamptz not null default now()
 );
 
--- ---------- contenu ----------
-create table characters (
+create table if not exists characters (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid not null references profiles(id) on delete cascade,
   name         text not null,
@@ -121,7 +129,7 @@ create table characters (
   unique (user_id, name)
 );
 
-create table projects (
+create table if not exists projects (
   id              uuid primary key default gen_random_uuid(),
   user_id         uuid not null references profiles(id) on delete cascade,
   title           text,
@@ -132,15 +140,13 @@ create table projects (
   set_default     text,
   caption_style   text not null default 'reference',
   status          project_status not null default 'draft',
-  -- Fige la version du catalogue d'assets : un décor qui évolue ne doit pas
-  -- changer le rendu d'un projet déjà livré.
   catalog_version integer not null default 1,
   created_at      timestamptz not null default now()
 );
 
-create index projects_user_idx on projects (user_id, created_at desc);
+create index if not exists projects_user_idx on projects (user_id, created_at desc);
 
-create table scripts (
+create table if not exists scripts (
   id          uuid primary key default gen_random_uuid(),
   project_id  uuid not null references projects(id) on delete cascade,
   version     integer not null,
@@ -149,8 +155,6 @@ create table scripts (
   description text,
   hashtags    text[],
   model       text not null,
-  -- Le modèle de voix fait partie de l'identité du script : les timings mot à
-  -- mot en dépendent, donc la timeline aussi.
   voice_model text,
   tokens_in   integer,
   tokens_out  integer,
@@ -158,19 +162,19 @@ create table scripts (
   unique (project_id, version)
 );
 
-create table shots (
+create table if not exists shots (
   id          uuid primary key default gen_random_uuid(),
   project_id  uuid not null references projects(id) on delete cascade,
   idx         integer not null,
   start_ms    integer not null,
   end_ms      integer not null,
-  spec        jsonb not null,            -- validé par Zod avant insertion
+  spec        jsonb not null,
   preview_url text,
   constraint shots_duration_positive check (end_ms > start_ms),
   unique (project_id, idx)
 );
 
-create table render_jobs (
+create table if not exists render_jobs (
   id              uuid primary key default gen_random_uuid(),
   project_id      uuid not null references projects(id) on delete cascade,
   stage           render_stage not null default 'queued',
@@ -187,31 +191,27 @@ create table render_jobs (
   created_at      timestamptz not null default now()
 );
 
-create index render_jobs_project_idx on render_jobs (project_id, created_at desc);
-create index render_jobs_stage_idx   on render_jobs (stage) where stage not in ('done','failed');
+create index if not exists render_jobs_project_idx on render_jobs (project_id, created_at desc);
+create index if not exists render_jobs_stage_idx   on render_jobs (stage) where stage not in ('done','failed');
 
-create table api_usage (
+create table if not exists api_usage (
   id         bigint generated always as identity primary key,
   job_id     uuid references render_jobs(id) on delete set null,
   user_id    uuid references profiles(id) on delete set null,
-  provider   text not null,              -- anthropic | elevenlabs | aws
+  provider   text not null,
   model      text not null,
-  units      numeric(12,2) not null,     -- jetons, caractères, ou CPU-s
+  units      numeric(12,2) not null,
   cost_eur   numeric(10,5) not null,
   created_at timestamptz not null default now()
 );
 
-create index api_usage_job_idx on api_usage (job_id);
-create index api_usage_day_idx on api_usage (created_at desc);
+create index if not exists api_usage_job_idx on api_usage (job_id);
+create index if not exists api_usage_day_idx on api_usage (created_at desc);
 
--- Journal des refus, promis au §10.
-create table moderation_logs (
+create table if not exists moderation_logs (
   id         bigint generated always as identity primary key,
   user_id    uuid references profiles(id) on delete set null,
   project_id uuid references projects(id) on delete set null,
-  -- « idea » pour le filtre d'entrée, « script » pour le script FINAL édité.
-  -- Le second manquait : l'utilisateur peut réécrire librement chaque réplique
-  -- dans l'éditeur après avoir passé le filtre d'entrée.
   surface    text not null check (surface in ('idea','script')),
   verdict    moderation_verdict not null,
   categories text[],
@@ -220,18 +220,10 @@ create table moderation_logs (
   created_at timestamptz not null default now()
 );
 
-create index moderation_logs_user_idx on moderation_logs (user_id, created_at desc);
+create index if not exists moderation_logs_user_idx on moderation_logs (user_id, created_at desc);
 
 
--- ─── 20261130000002_rls_and_credits.sql ──────────────────────────
-
--- RLS et logique de crédits.
---
--- Principe du §8 : lecture et écriture limitées au propriétaire pour le
--- contenu ; registre de crédits, abonnements, jobs et usage API en lecture
--- seule pour le propriétaire, écriture réservée au rôle service (worker et
--- webhooks). Dans Supabase, `service_role` contourne la RLS : il suffit donc
--- de NE PAS créer de politique d'écriture pour `authenticated`.
+-- ═══ 20261130000002_rls_and_credits.sql ════════════════════════════════════
 
 alter table profiles        enable row level security;
 alter table credit_ledger   enable row level security;
@@ -245,75 +237,72 @@ alter table render_jobs     enable row level security;
 alter table api_usage       enable row level security;
 alter table moderation_logs enable row level security;
 
--- ---------- contenu : le propriétaire lit et écrit ----------
+-- PostgreSQL 16 ne connaît pas `create policy if not exists` : on retire la
+-- politique du même nom avant de la reposer. Entre les deux, la table n'est
+-- jamais ouverte : la RLS reste active et une table sans politique ne laisse
+-- rien passer.
+drop policy if exists profiles_own on profiles;
 create policy profiles_own on profiles
   for select using (id = auth.uid());
+drop policy if exists profiles_update_own on profiles;
 create policy profiles_update_own on profiles
   for update using (id = auth.uid()) with check (id = auth.uid());
 
+drop policy if exists characters_own on characters;
 create policy characters_own on characters
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
+drop policy if exists projects_own on projects;
 create policy projects_own on projects
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Scripts et plans n'ont pas de user_id : l'appartenance passe par le projet.
+drop policy if exists scripts_own on scripts;
 create policy scripts_own on scripts
   for all
   using (exists (select 1 from projects p where p.id = scripts.project_id and p.user_id = auth.uid()))
   with check (exists (select 1 from projects p where p.id = scripts.project_id and p.user_id = auth.uid()));
 
+drop policy if exists shots_own on shots;
 create policy shots_own on shots
   for all
   using (exists (select 1 from projects p where p.id = shots.project_id and p.user_id = auth.uid()))
   with check (exists (select 1 from projects p where p.id = shots.project_id and p.user_id = auth.uid()));
 
--- ---------- lecture seule : écriture réservée au rôle service ----------
+drop policy if exists credit_ledger_read on credit_ledger;
 create policy credit_ledger_read on credit_ledger
   for select using (user_id = auth.uid());
 
+drop policy if exists subscriptions_read on subscriptions;
 create policy subscriptions_read on subscriptions
   for select using (user_id = auth.uid());
 
+drop policy if exists render_jobs_read on render_jobs;
 create policy render_jobs_read on render_jobs
   for select
   using (exists (select 1 from projects p where p.id = render_jobs.project_id and p.user_id = auth.uid()));
 
+drop policy if exists api_usage_read on api_usage;
 create policy api_usage_read on api_usage
   for select using (user_id = auth.uid());
 
+drop policy if exists moderation_logs_read on moderation_logs;
 create policy moderation_logs_read on moderation_logs
   for select using (user_id = auth.uid());
 
--- `stripe_events` ne concerne jamais le client : aucune politique, donc aucun
--- accès pour `authenticated`. Seul le rôle service y touche.
-
--- ---------- solde ----------
-create function credit_balance(p_user uuid)
+create or replace function credit_balance(p_user uuid)
 returns integer language sql stable security definer set search_path = public as $$
   select coalesce(sum(delta), 0)::integer from credit_ledger where user_id = p_user;
 $$;
 
--- Coût d'un projet, en crédits. 1 crédit = 30 s (§9).
--- Le mode qualité maximale (Opus) consomme 1,5 fois plus : mesuré, Opus 5.5
--- coûte environ le double de Sonnet 5.5 sur l'étape script + mise en scène.
-create function credits_for_project(p_project uuid)
+-- Remplacée par 20261201000004 plus bas (passage de tone = 'quality_max' à la
+-- colonne `quality`) : version d'origine conservée pour suivre l'ordre.
+create or replace function credits_for_project(p_project uuid)
 returns integer language sql stable security definer set search_path = public as $$
   select ceil((p.duration_s::numeric / 30) * case when p.tone = 'quality_max' then 1.5 else 1 end)::integer
   from projects p where p.id = p_project;
 $$;
 
--- ---------- réservation ----------
--- Appelée au lancement du rendu. Transactionnelle, et refuse si le solde est
--- insuffisant (§8).
---
--- Deux protections contre le double débit :
---   1. le verrou sur la ligne `profiles` sérialise les appels concurrents du
---      même utilisateur — sans lui, deux rendus lancés en même temps lisent
---      le même solde et le font passer en négatif ;
---   2. l'index unique (job_id, reason) rejette une seconde réservation pour
---      le même job, par exemple quand un worker reprend après un crash.
-create function reserve_credits(p_project uuid, p_job uuid)
+create or replace function reserve_credits(p_project uuid, p_job uuid)
 returns integer language plpgsql security definer set search_path = public as $$
 declare
   v_user    uuid;
@@ -348,8 +337,7 @@ exception
             where job_id = p_job and reason = 'reserve' limit 1);
 end $$;
 
--- Remboursement automatique si le rendu échoue (§9).
-create function refund_credits(p_job uuid)
+create or replace function refund_credits(p_job uuid)
 returns integer language plpgsql security definer set search_path = public as $$
 declare
   v_user uuid;
@@ -371,13 +359,13 @@ exception
     return 0;  -- déjà remboursé
 end $$;
 
--- Le registre est strictement en ajout : on l'impose plutôt que de l'espérer.
-create function credit_ledger_append_only() returns trigger
+create or replace function credit_ledger_append_only() returns trigger
 language plpgsql as $$
 begin
   raise exception 'credit_ledger est en ajout seul : ni UPDATE ni DELETE';
 end $$;
 
+drop trigger if exists credit_ledger_no_update on credit_ledger;
 create trigger credit_ledger_no_update
   before update or delete on credit_ledger
   for each row execute function credit_ledger_append_only();
@@ -385,15 +373,6 @@ create trigger credit_ledger_no_update
 revoke execute on function reserve_credits(uuid, uuid) from public, anon, authenticated;
 revoke execute on function refund_credits(uuid)        from public, anon, authenticated;
 
--- ---------- privilèges de table ----------
--- La RLS filtre les LIGNES ; elle ne donne aucun accès à la TABLE. Sans ces
--- GRANT, un client authentifié se heurte à « permission denied » avant même
--- que les politiques s'appliquent.
---
--- Un projet Supabase accorde ces droits automatiquement via ses privilèges
--- par défaut, donc l'oubli ne se voit pas en production — mais il rend le
--- schéma intestable ailleurs et casse dès qu'on crée une table hors du rôle
--- attendu. On l'écrit donc explicitement.
 grant usage on schema public to anon, authenticated;
 
 grant select, insert, update, delete on
@@ -406,21 +385,9 @@ grant select on
 
 grant select, update on profiles to authenticated;
 
--- `stripe_events` ne reçoit RIEN : seul le rôle service y accède.
 
+-- ═══ 20261130000003_realtime_render_jobs.sql ═══════════════════════════════
 
--- ─── 20261130000003_realtime_render_jobs.sql ─────────────────────
-
--- Temps réel sur l'avancement des rendus (§4 : « suivi en temps réel »).
---
--- Supabase Realtime ne diffuse que les tables de la publication
--- `supabase_realtime`, et aucune migration ne l'ajoutait : l'écran « Rendu en
--- cours » n'aurait jamais reçu un seul événement. Les changements diffusés
--- passent par la RLS (`render_jobs_read`) : un utilisateur ne reçoit que les
--- jobs de ses propres projets.
---
--- La publication n'existe que sur un projet Supabase : on ne l'exige pas,
--- pour que les migrations rejouent sur le Postgres nu des tests.
 do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
@@ -433,35 +400,28 @@ begin
 end $$;
 
 
--- ─── 20261201000004_pipeline_tasks.sql ───────────────────────────
+-- ═══ 20261201000004_pipeline_tasks.sql ═════════════════════════════════════
 
--- File de tâches du pipeline, et colonnes qui manquaient pour le brancher.
---
--- Pourquoi une table plutôt que pgmq (Supabase Queues) :
---   * la réservation des crédits, la création du render_job et la mise en
---     file doivent réussir ou échouer ENSEMBLE : ici c'est une transaction ;
---   * l'utilisateur lit l'état de ses tâches par la RLS, sans autre canal ;
---   * c'est testable sur le Postgres nu de supabase/tests, pgmq ne l'est pas.
--- Le worker prend les tâches avec `FOR UPDATE SKIP LOCKED` : plusieurs
--- workers peuvent tourner sans jamais prendre la même.
-
--- ---------- colonnes manquantes ----------
 alter table projects
-  -- Mode qualité max (Opus). Avant : détourné dans `tone = 'quality_max'`,
-  -- ce qui écrasait le vrai ton de la vidéo.
-  add column quality boolean not null default false,
-  -- Régénérations de scène (§9 : 5 gratuites par projet). Incrémenté par le
-  -- service, jamais par le client : le plafond n'est pas contournable.
-  add column regenerations integer not null default 0 check (regenerations between 0 and 5),
-  -- Apparence des personnages de CETTE vidéo (ref → style). Sans elle, les
-  -- personnages non récurrents n'étaient stockés nulle part.
-  add column cast_styles jsonb not null default '{}'::jsonb;
+  add column if not exists quality       boolean not null default false,
+  add column if not exists regenerations integer not null default 0,
+  add column if not exists cast_styles   jsonb   not null default '{}'::jsonb;
+
+-- La contrainte de la colonne `regenerations` est posée à part : avec
+-- `add column if not exists`, une contrainte en ligne sur une colonne déjà
+-- présente ne serait jamais créée.
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'projects_regenerations_check'
+                   and conrelid = 'public.projects'::regclass) then
+    alter table projects
+      add constraint projects_regenerations_check check (regenerations between 0 and 5);
+  end if;
+end $$;
 
 alter table scripts
-  -- Narration (« bucket/chemin » dans Storage) et timings mot à mot : la
-  -- timeline du rendu en dépend, ils vont avec la version du script.
-  add column audio_path text,
-  add column words jsonb;
+  add column if not exists audio_path text,
+  add column if not exists words      jsonb;
 
 create or replace function credits_for_project(p_project uuid)
 returns integer language sql stable security definer set search_path = public as $$
@@ -469,11 +429,13 @@ returns integer language sql stable security definer set search_path = public as
   from projects p where p.id = p_project;
 $$;
 
--- ---------- file ----------
-create type task_kind   as enum ('storyboard','regenerate_scene','voice','render');
-create type task_status as enum ('queued','running','done','failed');
+do $$
+begin
+  begin create type task_kind   as enum ('storyboard','regenerate_scene','voice','render'); exception when duplicate_object then null; end;
+  begin create type task_status as enum ('queued','running','done','failed'); exception when duplicate_object then null; end;
+end $$;
 
-create table pipeline_tasks (
+create table if not exists pipeline_tasks (
   id            uuid primary key default gen_random_uuid(),
   project_id    uuid not null references projects(id) on delete cascade,
   kind          task_kind not null,
@@ -489,25 +451,16 @@ create table pipeline_tasks (
   finished_at   timestamptz
 );
 
-create index pipeline_tasks_pending_idx on pipeline_tasks (created_at) where status in ('queued','running');
--- Un double clic ne crée pas deux tâches : une seule active par projet et par type.
-create unique index pipeline_tasks_active_uniq on pipeline_tasks (project_id, kind) where status in ('queued','running');
+create index if not exists pipeline_tasks_pending_idx on pipeline_tasks (created_at) where status in ('queued','running');
+create unique index if not exists pipeline_tasks_active_uniq on pipeline_tasks (project_id, kind) where status in ('queued','running');
 
 alter table pipeline_tasks enable row level security;
+drop policy if exists pipeline_tasks_read on pipeline_tasks;
 create policy pipeline_tasks_read on pipeline_tasks
   for select using (exists (select 1 from projects p where p.id = pipeline_tasks.project_id and p.user_id = auth.uid()));
 grant select on pipeline_tasks to authenticated;
 
--- ---------- côté client : demandes ----------
--- Fonctions `security definer` appelées par le web AU NOM de l'utilisateur :
--- elles vérifient elles-mêmes que le projet lui appartient (auth.uid()), puis
--- écrivent ce que la RLS interdit au client (tâches, jobs, crédits).
--- Codes d'erreur, lus par le web pour choisir le statut HTTP :
---   SB404 projet introuvable (ou pas à toi)   SB409 état incompatible
---   SB429 plafond de régénérations            SB402 qualité max hors offre Pro
---   P0001 crédits insuffisants (reserve_credits)
-
-create function _own_project(p_project uuid) returns projects
+create or replace function _own_project(p_project uuid) returns projects
 language plpgsql stable security definer set search_path = public as $$
 declare v projects;
 begin
@@ -518,7 +471,7 @@ begin
   return v;
 end $$;
 
-create function _enqueue(p_project uuid, p_kind task_kind, p_payload jsonb, p_job uuid default null)
+create or replace function _enqueue(p_project uuid, p_kind task_kind, p_payload jsonb, p_job uuid default null)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
@@ -533,8 +486,7 @@ exception when unique_violation then
   return v_id;
 end $$;
 
--- Étapes 1 à 3 : script, mise en scène, voix.
-create function request_storyboard(p_project uuid, p_payload jsonb default '{}'::jsonb)
+create or replace function request_storyboard(p_project uuid, p_payload jsonb default '{}'::jsonb)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v projects;
 begin
@@ -546,7 +498,7 @@ begin
   return _enqueue(p_project, 'storyboard', p_payload);
 end $$;
 
-create function request_scene_regeneration(p_project uuid, p_shot uuid, p_instruction text default null)
+create or replace function request_scene_regeneration(p_project uuid, p_shot uuid, p_instruction text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v projects;
 begin
@@ -567,7 +519,7 @@ begin
                   jsonb_build_object('shotId', p_shot, 'instruction', p_instruction));
 end $$;
 
-create function request_voice(p_project uuid)
+create or replace function request_voice(p_project uuid)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare v projects;
 begin
@@ -578,8 +530,7 @@ begin
   return _enqueue(p_project, 'voice', '{}'::jsonb);
 end $$;
 
--- Rendu : job + réservation des crédits + mise en file, tout ou rien.
-create function request_render(p_project uuid)
+create or replace function request_render(p_project uuid)
 returns table (job_id uuid, credits integer, task_id uuid)
 language plpgsql security definer set search_path = public as $$
 declare
@@ -608,10 +559,7 @@ begin
   return query select v_job, v_cost, _enqueue(p_project, 'render', '{}'::jsonb, v_job);
 end $$;
 
--- ---------- côté worker ----------
--- Prend la tâche la plus ancienne. Une tâche « running » dont le verrou a plus
--- de 15 minutes est considérée comme abandonnée (worker mort) et reprise.
-create function claim_task(p_worker text)
+create or replace function claim_task(p_worker text)
 returns setof pipeline_tasks language plpgsql security definer set search_path = public as $$
 begin
   return query
@@ -627,15 +575,12 @@ begin
   returning t.*;
 end $$;
 
-create function complete_task(p_task uuid)
+create or replace function complete_task(p_task uuid)
 returns void language sql security definer set search_path = public as $$
   update pipeline_tasks set status = 'done', finished_at = now(), locked_by = null where id = p_task;
 $$;
 
--- Échec. `p_retry` : erreur passagère, on remet en file tant qu'il reste des
--- essais. Sinon l'échec est définitif et ses effets sont appliqués ICI, dans la
--- même transaction : un rendu raté rembourse toujours ses crédits (§9).
-create function fail_task(p_task uuid, p_error text, p_retry boolean default false)
+create or replace function fail_task(p_task uuid, p_error text, p_retry boolean default false)
 returns task_status language plpgsql security definer set search_path = public as $$
 declare t pipeline_tasks;
 begin
@@ -673,18 +618,21 @@ grant execute on function request_storyboard(uuid, jsonb), request_scene_regener
                           request_voice(uuid), request_render(uuid) to authenticated;
 grant execute on function claim_task(text), complete_task(uuid), fail_task(uuid, text, boolean) to service_role;
 
--- Suivi en direct des tâches (écran de génération), comme render_jobs.
+-- La migration d'origine ajoutait la table à la publication sans vérifier
+-- qu'elle n'y était pas déjà : rejouée telle quelle, elle échouait sur
+-- « relation is already member of publication ». C'est le seul endroit où ce
+-- script est plus prudent que la migration, et non seulement mieux gardé.
 do $$
 begin
-  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'pipeline_tasks'
+     ) then
     alter publication supabase_realtime add table public.pipeline_tasks;
   end if;
 end $$;
 
--- ---------- stockage ----------
--- Buckets PRIVÉS où le worker dépose ses fichiers (« bucket/chemin » dans
--- scripts.audio_path et render_jobs.*_url). Le navigateur n'y accède que par
--- des URL signées d'une heure, générées côté serveur après lecture RLS (§8).
 do $$
 begin
   if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
@@ -695,23 +643,7 @@ begin
 end $$;
 
 
--- ─── 20261201000005_render_time_ratios.sql ───────────────────────
-
--- Statistiques de durée de rendu, agrégées sur TOUS les comptes.
---
--- Problème résolu : l'estimation affichée se calculait sur les rendus de
--- l'utilisateur, lus à travers la RLS. Un nouvel inscrit n'a aucun historique
--- et voyait donc toujours le modèle théorique — c'est-à-dire exactement la
--- personne pour qui une estimation juste compte le plus.
---
--- La fonction est `security definer` pour franchir la RLS, mais elle ne
--- renvoie QUE trois nombres : deux quantiles et un effectif. Aucune ligne
--- individuelle, aucun identifiant, aucun titre de projet ne sort. Un
--- utilisateur ne peut donc rien apprendre d'un rendu particulier.
---
--- `search_path` est figé : sans ça, un schéma créé par l'appelant pourrait
--- détourner `render_jobs` ou `projects` et faire lire au propriétaire de la
--- fonction des tables qu'il ne devrait pas lire.
+-- ═══ 20261201000005_render_time_ratios.sql ═════════════════════════════════
 
 create or replace function render_time_ratios()
 returns table (p50 numeric, p90 numeric, n integer)
@@ -746,29 +678,12 @@ comment on function render_time_ratios() is
   'Quantiles du rapport (durée de rendu / durée de vidéo) sur les 200 derniers '
   'rendus réussis, tous comptes confondus. Agrégat seul : aucune ligne ne sort.';
 
--- Le client authentifié peut appeler la fonction ; il ne gagne aucun accès aux
--- tables sous-jacentes, qui restent protégées par leur RLS.
 revoke execute on function render_time_ratios() from public, anon;
 grant execute on function render_time_ratios() to authenticated, service_role;
 
 
--- ─── 20261203000001_display_name.sql ─────────────────────────────
+-- ═══ 20261203000001_display_name.sql ═══════════════════════════════════════
 
--- Le nom affiché ne doit plus être déduit de l'adresse email.
---
--- handle_new_user() remplissait display_name avec split_part(email,'@',1).
--- Deux conséquences : le tableau de bord affichait « Salut core.dev.space »,
--- et un morceau de l'adresse se retrouvait recopié dans une table lue par
--- l'interface alors que l'adresse a déjà sa place dans auth.users.
---
--- Désormais : le nom vient du fournisseur d'identité quand il en donne un
--- (Google renseigne full_name, parfois seulement name ou given_name), sinon
--- display_name reste NULL et l'interface s'adapte.
---
--- Les lignes DÉJÀ créées ne sont pas modifiées : cette migration ne touche
--- aucune donnée. Côté application, un display_name égal à la partie locale
--- de l'adresse est ignoré à l'affichage (voir lib/data/viewer.ts), ce qui
--- rattrape les comptes existants sans rien écraser.
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -786,42 +701,18 @@ begin
 end $$;
 
 
--- ─── 20261204000001_affiliation_crm.sql ──────────────────────────
+-- ═══ 20261204000001_affiliation_crm.sql ════════════════════════════════════
 
--- Affiliation (créateurs) et CRM de prospection (admin).
---
--- Deux domaines, un seul fil : un créateur repéré dans le CRM devient
--- affilié, son lien amène des visiteurs, certains s'inscrivent, certains
--- paient, et chaque paiement produit une commission.
---
--- Trois règles tiennent tout le reste, et elles sont dans la base, pas dans
--- l'interface :
---   1. un utilisateur n'est attribué QU'UNE FOIS, pour toujours
---      → unique (user_id) sur `referrals` ;
---   2. personne ne se parraine soi-même
---      → vérifié dans attribute_referral(), et contrainte sur la table ;
---   3. une facture ne produit QU'UNE commission
---      → unique (stripe_invoice_id) sur `commissions`.
--- Sans ces trois index, un rechargement de page ou une reprise de webhook
--- suffit à payer deux fois.
---
--- Les montants sont en CENTIMES entiers. Jamais de float pour de l'argent :
--- 0.1 + 0.2 ne fait pas 0.3, et une commission fausse d'un centime est une
--- réclamation.
+do $$
+begin
+  begin create type affiliate_status  as enum ('pending','active','suspended','rejected'); exception when duplicate_object then null; end;
+  begin create type commission_status as enum ('pending','approved','paid','cancelled'); exception when duplicate_object then null; end;
+  begin create type payout_status     as enum ('draft','sent','failed'); exception when duplicate_object then null; end;
+  begin create type prospect_status   as enum ('nouveau','a_contacter','contacte','en_attente','interesse','accepte','refuse','sans_reponse'); exception when duplicate_object then null; end;
+  begin create type contact_channel   as enum ('tiktok','instagram','email','autre'); exception when duplicate_object then null; end;
+end $$;
 
--- ---------- énumérations ----------
-create type affiliate_status  as enum ('pending','active','suspended','rejected');
-create type commission_status as enum ('pending','approved','paid','cancelled');
-create type payout_status     as enum ('draft','sent','failed');
-create type prospect_status   as enum ('nouveau','a_contacter','contacte','en_attente','interesse','accepte','refuse','sans_reponse');
-create type contact_channel   as enum ('tiktok','instagram','email','autre');
-
--- ---------- qui est admin ----------
--- Le rôle vit dans app_metadata du JWT : l'utilisateur ne peut pas l'écrire
--- (seul le rôle service le peut), contrairement à user_metadata. C'est déjà
--- la règle côté application (lib/data/viewer.ts) ; on la redit ici pour que
--- la RLS protège même un client qui parlerait directement à PostgREST.
-create function is_admin() returns boolean
+create or replace function is_admin() returns boolean
 language sql stable as $$
   select coalesce(
     nullif(current_setting('request.jwt.claims', true), '')::jsonb
@@ -830,54 +721,33 @@ language sql stable as $$
   ) = 'admin';
 $$;
 
--- ---------- réglages du programme ----------
--- Une seule ligne, imposée par la contrainte sur `id`. Les réglages sont en
--- base et non dans le code : changer le taux ne doit pas demander un
--- redéploiement, et l'historique des commissions garde le taux appliqué au
--- moment du calcul (colonne `rate` de `commissions`).
-create table affiliate_settings (
+create table if not exists affiliate_settings (
   id                      boolean primary key default true check (id),
-  -- 0.25 = 25 %. Modifiable par l'admin.
   default_rate            numeric(5,4) not null default 0.2500 check (default_rate >= 0 and default_rate <= 1),
-  -- Durée entre le clic et l'inscription au-delà de laquelle on n'attribue
-  -- plus. 30 jours : c'est aussi la durée de vie du cookie.
   attribution_window_days integer not null default 30 check (attribution_window_days between 1 and 365),
-  -- Pendant combien de mois après le premier paiement un client rapporte des
-  -- commissions. 12 mois : une règle finie, annoncée, et qui borne la dette.
   commission_months       integer not null default 12 check (commission_months between 1 and 120),
-  -- Seuil de versement, en centimes.
   min_payout_cents        integer not null default 2000 check (min_payout_cents >= 0),
-  -- Délai avant qu'une commission passe de « en attente » à « validée » :
-  -- couvre la fenêtre de remboursement Stripe.
   hold_days               integer not null default 30 check (hold_days between 0 and 180),
   terms_version           integer not null default 1,
   updated_at              timestamptz not null default now()
 );
 
-insert into affiliate_settings (id) values (true);
+-- La ligne unique de réglages. `do nothing` : si elle existe, on ne remet
+-- surtout pas les valeurs par défaut par-dessus un taux déjà ajusté.
+insert into affiliate_settings (id) values (true) on conflict (id) do nothing;
 
--- ---------- affiliés ----------
-create table affiliates (
+create table if not exists affiliates (
   id             uuid primary key default gen_random_uuid(),
-  -- Un compte Storybloc = au plus un affilié. C'est ce qui rend
-  -- « Accepter comme affilié » rejouable sans créer de doublon.
   user_id        uuid not null unique references profiles(id) on delete cascade,
-  -- Identifiant public du lien : storybloc.fr/?ref=CODE. Insensible à la
-  -- casse (les gens recopient à la main), d'où l'index sur lower().
   code           text not null,
   status         affiliate_status not null default 'pending',
-  -- Taux propre à cet affilié, ou NULL pour suivre le taux global.
   rate           numeric(5,4) check (rate >= 0 and rate <= 1),
   display_name   text,
   tiktok_handle  text,
-  -- { "instagram": "...", "youtube": "...", ... } — libre, mais validé par
-  -- Zod côté application avant écriture.
   socials        jsonb not null default '{}'::jsonb,
   contact_email  text,
   phone          text,
   country        text,
-  -- Comment on le paie. Pas d'IBAN ici : le virement se fait hors ligne, on
-  -- ne stocke qu'un moyen de contact de paiement (PayPal, Wise…).
   payout_method  text,
   payout_handle  text,
   terms_version  integer,
@@ -890,64 +760,47 @@ create table affiliates (
   constraint affiliates_code_shape check (code ~ '^[a-z0-9][a-z0-9-]{2,31}$')
 );
 
-create unique index affiliates_code_uniq on affiliates (lower(code));
-create index affiliates_status_idx on affiliates (status, created_at desc);
+create unique index if not exists affiliates_code_uniq on affiliates (lower(code));
+create index if not exists affiliates_status_idx on affiliates (status, created_at desc);
 
--- ---------- clics ----------
--- Pas d'adresse IP, pas d'empreinte de navigateur : un identifiant de
--- visiteur posé en cookie première partie, le chemin d'arrivée et le
--- domaine référent. C'est assez pour compter, et ça tient dans la politique
--- de confidentialité déjà publiée.
-create table referral_clicks (
+create table if not exists referral_clicks (
   id           bigint generated always as identity primary key,
   affiliate_id uuid not null references affiliates(id) on delete cascade,
   visitor_id   uuid not null,
   landing_path text,
   referrer_host text,
   created_at   timestamptz not null default now(),
-  -- Un même visiteur ne gonfle pas le compteur en rechargeant la page.
   day          date not null default (now() at time zone 'utc')::date
 );
 
-create unique index referral_clicks_uniq on referral_clicks (affiliate_id, visitor_id, day);
-create index referral_clicks_affiliate_idx on referral_clicks (affiliate_id, created_at desc);
+create unique index if not exists referral_clicks_uniq on referral_clicks (affiliate_id, visitor_id, day);
+create index if not exists referral_clicks_affiliate_idx on referral_clicks (affiliate_id, created_at desc);
 
--- ---------- attributions ----------
-create table referrals (
+create table if not exists referrals (
   id           uuid primary key default gen_random_uuid(),
   affiliate_id uuid not null references affiliates(id) on delete cascade,
-  -- UNIQUE : c'est toute la protection contre la double attribution. Un
-  -- utilisateur appartient à un affilié, une fois, définitivement.
   user_id      uuid not null unique references profiles(id) on delete cascade,
   visitor_id   uuid,
   clicked_at   timestamptz,
   signed_up_at timestamptz not null default now(),
-  -- Passe à true au premier paiement : c'est le compteur « clients payants ».
   converted_at timestamptz,
   created_at   timestamptz not null default now()
 );
 
-create index referrals_affiliate_idx on referrals (affiliate_id, signed_up_at desc);
+create index if not exists referrals_affiliate_idx on referrals (affiliate_id, signed_up_at desc);
 
--- ---------- commissions ----------
-create table commissions (
+create table if not exists commissions (
   id             uuid primary key default gen_random_uuid(),
   affiliate_id   uuid not null references affiliates(id) on delete cascade,
   referral_id    uuid not null references referrals(id) on delete cascade,
   user_id        uuid not null references profiles(id) on delete cascade,
   subscription_id uuid references subscriptions(id) on delete set null,
-  -- Idempotence : l'identifiant de la facture Stripe. Un webhook rejoué ne
-  -- crée pas une seconde commission.
   invoice_ref    text,
-  -- Montant encaissé HORS TAXES sur lequel on commissionne, en centimes.
   base_cents     integer not null check (base_cents >= 0),
-  -- Taux appliqué, figé : changer le taux global ne réécrit pas le passé.
   rate           numeric(5,4) not null check (rate >= 0 and rate <= 1),
   amount_cents   integer not null check (amount_cents >= 0),
   currency       text not null default 'EUR',
   status         commission_status not null default 'pending',
-  -- Date à partir de laquelle la commission peut être validée (fenêtre de
-  -- remboursement passée).
   mature_at      timestamptz,
   approved_at    timestamptz,
   paid_at        timestamptz,
@@ -956,12 +809,11 @@ create table commissions (
   created_at     timestamptz not null default now()
 );
 
-create unique index commissions_invoice_uniq on commissions (invoice_ref) where invoice_ref is not null;
-create index commissions_affiliate_idx on commissions (affiliate_id, created_at desc);
-create index commissions_status_idx on commissions (status) where status in ('pending','approved');
+create unique index if not exists commissions_invoice_uniq on commissions (invoice_ref) where invoice_ref is not null;
+create index if not exists commissions_affiliate_idx on commissions (affiliate_id, created_at desc);
+create index if not exists commissions_status_idx on commissions (status) where status in ('pending','approved');
 
--- ---------- versements ----------
-create table affiliate_payouts (
+create table if not exists affiliate_payouts (
   id           uuid primary key default gen_random_uuid(),
   affiliate_id uuid not null references affiliates(id) on delete cascade,
   amount_cents integer not null check (amount_cents > 0),
@@ -975,17 +827,22 @@ create table affiliate_payouts (
   created_at   timestamptz not null default now()
 );
 
-create index affiliate_payouts_affiliate_idx on affiliate_payouts (affiliate_id, created_at desc);
+create index if not exists affiliate_payouts_affiliate_idx on affiliate_payouts (affiliate_id, created_at desc);
 
-alter table commissions
-  add constraint commissions_payout_fk foreign key (payout_id) references affiliate_payouts(id) on delete set null;
+-- Clé étrangère circulaire (commissions → affiliate_payouts → affiliates) :
+-- elle ne peut pas être posée en ligne, et PostgreSQL n'a pas
+-- `add constraint if not exists`.
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'commissions_payout_fk'
+                   and conrelid = 'public.commissions'::regclass) then
+    alter table commissions
+      add constraint commissions_payout_fk foreign key (payout_id) references affiliate_payouts(id) on delete set null;
+  end if;
+end $$;
 
--- ---------- CRM : prospects ----------
-create table prospects (
+create table if not exists prospects (
   id              uuid primary key default gen_random_uuid(),
-  -- Sans le @. L'index sur lower() est la détection de doublon demandée :
-  -- deux ajouts du même créateur se heurtent à la base, pas à un contrôle
-  -- d'interface qu'on peut contourner.
   tiktok_handle   text not null,
   tiktok_url      text,
   display_name    text,
@@ -996,7 +853,6 @@ create table prospects (
   likes           bigint check (likes >= 0),
   email           text,
   instagram       text,
-  -- Autres liens trouvés dans la bio : [{ "label": "...", "url": "..." }]
   links           jsonb not null default '[]'::jsonb,
   niche           text,
   content_summary text,
@@ -1004,36 +860,37 @@ create table prospects (
   score_reason    text,
   score_model     text,
   scored_at       timestamptz,
-  -- D'où viennent les données : 'manuel', 'oembed', 'public-page', 'apify'…
-  -- Sert à savoir ce qui est vérifié et ce qui est saisi à la main.
   data_source     text,
   fetched_at      timestamptz,
   status          prospect_status not null default 'nouveau',
   contact_channel contact_channel,
   first_contact_at timestamptz,
   last_contact_at timestamptz,
-  -- On archive, on ne supprime pas : un refus garde sa fiche et son
-  -- historique (demandé explicitement).
   archived        boolean not null default false,
   notes           text,
   created_by      uuid references profiles(id) on delete set null,
-  -- Rempli quand le prospect devient affilié.
   affiliate_id    uuid unique references affiliates(id) on delete set null,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
   constraint prospects_handle_shape check (tiktok_handle ~ '^[A-Za-z0-9._]{1,24}$')
 );
 
-create unique index prospects_handle_uniq on prospects (lower(tiktok_handle));
-create index prospects_status_idx    on prospects (status, created_at desc);
-create index prospects_score_idx     on prospects (fit_score desc nulls last);
-create index prospects_followers_idx on prospects (followers desc nulls last);
-create index prospects_niche_idx     on prospects (lower(niche));
+-- L'index d'origine, remplacé par prospects_handle_normalized_uniq dans la
+-- section suivante. On ne le recrée pas si son remplaçant est déjà là : sur
+-- une table qui a des lignes, le construire pour le détruire dix lignes plus
+-- bas coûte un verrou et un parcours complet pour rien.
+do $$
+begin
+  if to_regclass('public.prospects_handle_normalized_uniq') is null then
+    create unique index if not exists prospects_handle_uniq on prospects (lower(tiktok_handle));
+  end if;
+end $$;
+create index if not exists prospects_status_idx    on prospects (status, created_at desc);
+create index if not exists prospects_score_idx     on prospects (fit_score desc nulls last);
+create index if not exists prospects_followers_idx on prospects (followers desc nulls last);
+create index if not exists prospects_niche_idx     on prospects (lower(niche));
 
--- Historique : chaque changement de statut, chaque message, chaque note
--- datée. Append-only par usage ; on ne l'impose pas par trigger car l'admin
--- doit pouvoir corriger une faute de frappe dans une note.
-create table prospect_events (
+create table if not exists prospect_events (
   id          bigint generated always as identity primary key,
   prospect_id uuid not null references prospects(id) on delete cascade,
   kind        text not null check (kind in ('created','status','contact','note','enrichment','affiliate')),
@@ -1045,26 +902,20 @@ create table prospect_events (
   created_at  timestamptz not null default now()
 );
 
-create index prospect_events_prospect_idx on prospect_events (prospect_id, created_at desc);
+create index if not exists prospect_events_prospect_idx on prospect_events (prospect_id, created_at desc);
 
-create function touch_prospect() returns trigger
+create or replace function touch_prospect() returns trigger
 language plpgsql as $$
 begin
   new.updated_at := now();
   return new;
 end $$;
 
+drop trigger if exists prospects_touch on prospects;
 create trigger prospects_touch before update on prospects
   for each row execute function touch_prospect();
 
--- ======================================================================
---  Fonctions
--- ======================================================================
-
--- Code public d'un affilié : lisible, dictable au téléphone, sans les
--- caractères qu'on confond (0/o, 1/l/i). Tiré au sort plutôt que dérivé du
--- pseudo : un code ne doit pas révéler qui est derrière.
-create function generate_affiliate_code() returns text
+create or replace function generate_affiliate_code() returns text
 language plpgsql volatile as $$
 declare
   v_alphabet constant text := 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -1083,19 +934,14 @@ begin
   raise exception 'impossible de tirer un code d''affiliation libre';
 end $$;
 
--- Taux applicable : celui de l'affilié s'il en a un, sinon le taux global.
-create function affiliate_rate(p_affiliate uuid) returns numeric
+create or replace function affiliate_rate(p_affiliate uuid) returns numeric
 language sql stable security definer set search_path = public as $$
   select coalesce(a.rate, s.default_rate)
   from affiliates a cross join affiliate_settings s
   where a.id = p_affiliate;
 $$;
 
--- ---------- clic ----------
--- Appelée par le proxy, au nom du visiteur anonyme. Volontairement muette :
--- elle ne dit jamais si un code existe, sinon le point d'entrée devient un
--- moyen d'énumérer les affiliés.
-create function record_referral_click(
+create or replace function record_referral_click(
   p_code text,
   p_visitor uuid,
   p_path text default null,
@@ -1119,13 +965,7 @@ begin
   on conflict (affiliate_id, visitor_id, day) do nothing;
 end $$;
 
--- ---------- attribution ----------
--- Appelée côté serveur juste après l'inscription, au nom de l'utilisateur
--- qui vient d'être créé. Elle lit auth.uid() elle-même : personne ne peut
--- attribuer quelqu'un d'autre, même en appelant PostgREST à la main.
---
--- Renvoie true seulement si une attribution A ÉTÉ créée par cet appel.
-create function attribute_referral(
+create or replace function attribute_referral(
   p_code text,
   p_visitor uuid default null,
   p_clicked_at timestamptz default null
@@ -1172,14 +1012,7 @@ begin
   return found;
 end $$;
 
--- ---------- commission ----------
--- Appelée par le webhook Stripe, avec le rôle service, à chaque facture
--- payée. Le montant commissionnable est fourni par l'appelant (hors taxes,
--- en centimes) : la base ne devine pas ce que Stripe a encaissé.
---
--- Idempotente par `invoice_ref`. Renvoie l'id de la commission, ou NULL si
--- rien n'était dû (pas d'attribution, hors fenêtre, affilié inactif).
-create function record_commission(
+create or replace function record_commission(
   p_user uuid,
   p_base_cents integer,
   p_invoice_ref text default null,
@@ -1239,9 +1072,7 @@ begin
   return v_id;
 end $$;
 
--- Passe en « validée » tout ce qui a dépassé la fenêtre de remboursement.
--- À appeler par une tâche planifiée ; sans elle l'admin valide à la main.
-create function approve_matured_commissions() returns integer
+create or replace function approve_matured_commissions() returns integer
 language plpgsql security definer set search_path = public as $$
 declare v_n integer;
 begin
@@ -1255,10 +1086,7 @@ begin
   return v_n;
 end $$;
 
--- ---------- statistiques d'un affilié ----------
--- Un seul aller-retour plutôt que six comptages : le tableau de bord d'un
--- affilié qui a des milliers de clics ne doit pas rapatrier ses clics.
-create function affiliate_stats(p_affiliate uuid) returns json
+create or replace function affiliate_stats(p_affiliate uuid) returns json
 language plpgsql stable security definer set search_path = public as $$
 declare
   v_owner uuid;
@@ -1284,14 +1112,7 @@ begin
   return v_out;
 end $$;
 
--- ---------- CRM → affiliation ----------
--- « Accepter comme affilié ». Rejouable : si le prospect a déjà un affilié,
--- on le réactive au lieu d'en créer un second.
---
--- p_user : le compte Storybloc du créateur. NULL tant qu'il n'en a pas —
--- la fiche est alors marquée « acceptée » et l'affilié sera rattaché à
--- l'inscription (voir claim_affiliate_by_email).
-create function promote_prospect(p_prospect uuid, p_user uuid default null) returns uuid
+create or replace function promote_prospect(p_prospect uuid, p_user uuid default null) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   v_p         prospects%rowtype;
@@ -1341,9 +1162,6 @@ begin
   return v_affiliate;
 end $$;
 
--- ======================================================================
---  RLS
--- ======================================================================
 alter table affiliate_settings enable row level security;
 alter table affiliates         enable row level security;
 alter table referral_clicks    enable row level security;
@@ -1353,108 +1171,68 @@ alter table affiliate_payouts  enable row level security;
 alter table prospects          enable row level security;
 alter table prospect_events    enable row level security;
 
--- Les réglages sont publics en LECTURE : l'affilié doit pouvoir lire le taux
--- et les conditions qu'il accepte. Écriture réservée à l'admin.
+drop policy if exists affiliate_settings_read on affiliate_settings;
 create policy affiliate_settings_read on affiliate_settings for select using (true);
+drop policy if exists affiliate_settings_admin on affiliate_settings;
 create policy affiliate_settings_admin on affiliate_settings for update using (is_admin()) with check (is_admin());
 
--- Un affilié voit SA fiche, et rien de celle des autres.
+drop policy if exists affiliates_own on affiliates;
 create policy affiliates_own on affiliates
   for select using (user_id = auth.uid() or is_admin());
--- Il crée sa propre candidature (statut 'pending' imposé par le WITH CHECK
--- sur user_id ; le passage à 'active' est le fait de l'admin, via RPC).
+drop policy if exists affiliates_insert_self on affiliates;
 create policy affiliates_insert_self on affiliates
   for insert with check (user_id = auth.uid());
+drop policy if exists affiliates_update_self on affiliates;
 create policy affiliates_update_self on affiliates
   for update using (user_id = auth.uid() or is_admin())
   with check (user_id = auth.uid() or is_admin());
 
--- Clics, attributions, commissions, versements : lecture seule, et seulement
--- les siens. Aucune politique d'écriture pour `authenticated` : tout passe
--- par les fonctions ci-dessus ou par le rôle service.
+drop policy if exists referral_clicks_own on referral_clicks;
 create policy referral_clicks_own on referral_clicks
   for select using (is_admin() or affiliate_id in (select id from affiliates where user_id = auth.uid()));
 
+drop policy if exists referrals_own on referrals;
 create policy referrals_own on referrals
   for select using (is_admin() or affiliate_id in (select id from affiliates where user_id = auth.uid()));
 
+drop policy if exists commissions_own on commissions;
 create policy commissions_own on commissions
   for select using (is_admin() or affiliate_id in (select id from affiliates where user_id = auth.uid()));
 
+drop policy if exists affiliate_payouts_own on affiliate_payouts;
 create policy affiliate_payouts_own on affiliate_payouts
   for select using (is_admin() or affiliate_id in (select id from affiliates where user_id = auth.uid()));
 
+drop policy if exists commissions_admin_write on commissions;
 create policy commissions_admin_write on commissions
   for update using (is_admin()) with check (is_admin());
+drop policy if exists affiliate_payouts_admin_write on affiliate_payouts;
 create policy affiliate_payouts_admin_write on affiliate_payouts
   for all using (is_admin()) with check (is_admin());
 
--- CRM : admin, et personne d'autre. Pas de politique pour les autres rôles,
--- donc pas d'accès — y compris en lecture, y compris en devinant une URL.
+drop policy if exists prospects_admin on prospects;
 create policy prospects_admin on prospects for all using (is_admin()) with check (is_admin());
+drop policy if exists prospect_events_admin on prospect_events;
 create policy prospect_events_admin on prospect_events for all using (is_admin()) with check (is_admin());
 
--- ======================================================================
---  Privilèges de table
--- ======================================================================
--- La RLS filtre les lignes ; le GRANT ouvre la table. Les deux sont
--- nécessaires (voir le commentaire de la migration 2).
 grant select on affiliate_settings, referral_clicks, referrals, commissions, affiliate_payouts to authenticated;
-grant update on affiliate_settings to authenticated;          -- filtré par is_admin()
+grant update on affiliate_settings to authenticated;
 grant select, insert, update on affiliates to authenticated;
-grant select, insert, update, delete on prospects, prospect_events to authenticated;  -- filtré par is_admin()
+grant select, insert, update, delete on prospects, prospect_events to authenticated;
 
--- Le clic est enregistré avant toute connexion.
 grant execute on function record_referral_click(text, uuid, text, text) to anon, authenticated;
 grant execute on function attribute_referral(text, uuid, timestamptz) to authenticated;
 grant execute on function affiliate_stats(uuid) to authenticated;
-grant execute on function promote_prospect(uuid, uuid) to authenticated;        -- is_admin() à l'intérieur
-grant execute on function approve_matured_commissions() to authenticated;       -- is_admin() à l'intérieur
+grant execute on function promote_prospect(uuid, uuid) to authenticated;
+grant execute on function approve_matured_commissions() to authenticated;
 
--- `record_commission` appartient au webhook Stripe : jamais au client.
 revoke execute on function record_commission(uuid, integer, text, uuid, text) from public, anon, authenticated;
 revoke execute on function generate_affiliate_code() from public, anon;
 
 
--- ─── 20261205000001_import_abonnements.sql ───────────────────────
+-- ═══ 20261205000001_import_abonnements.sql ═════════════════════════════════
+-- Déjà rejouable dans la migration d'origine : repris tel quel.
 
--- ---------------------------------------------------------------------------
--- Import des abonnements TikTok : l'anti-doublon vit ICI.
---
--- Deux entrées alimentent le CRM (le fichier d'export officiel, le bouton du
--- navigateur) et l'ajout à la main existe toujours. Trois chemins vers la même
--- table : la règle « jamais deux fois le même compte » ne peut pas vivre dans
--- l'interface. Elle tient à un index unique et à une seule fonction de
--- normalisation, partagée par les trois.
---
--- Ce qui garantit l'unicité, même avec deux imports lancés en même temps :
---   1. normalize_tiktok_handle() est la SEULE définition du pseudo canonique ;
---   2. handle_normalized est une colonne GÉNÉRÉE : impossible de la
---      désynchroniser du pseudo, on ne peut pas l'écrire à la main ;
---   3. un index unique dessus, archivés compris ;
---   4. toutes les insertions de masse passent par
---      upsert_prospects_from_handles(), en « on conflict do nothing » — c'est
---      PostgreSQL qui arbitre la course, pas un SELECT puis un INSERT.
--- ---------------------------------------------------------------------------
-
--- ---------------------------------------------------------------------------
--- 1. Normalisation
--- ---------------------------------------------------------------------------
-
-/**
- * Pseudo canonique d'un compte TikTok, ou NULL si l'entrée n'en est pas un.
- *
- * Accepte « pseudo », « @pseudo », « tiktok.com/@pseudo?lang=fr », une URL
- * complète, avec n'importe quelle casse et des espaces autour.
- *
- * Refuse les liens courts (vm.tiktok.com/XXXX) : ils ne contiennent pas le
- * pseudo, et le suivre demanderait une requête vers TikTok — ce que ni
- * l'import ni le bouton du navigateur n'ont le droit de faire.
- *
- * IMMUTABLE parce que handle_normalized en dépend. Conséquence à connaître :
- * changer ce corps ne recalcule PAS les lignes existantes ; il faudrait une
- * migration qui réécrive la colonne.
- */
 create or replace function normalize_tiktok_handle(p_input text)
 returns text
 language sql
@@ -1483,25 +1261,12 @@ $$;
 comment on function normalize_tiktok_handle(text) is
   'Pseudo TikTok canonique (minuscules, sans @, sans URL), ou NULL si ce n''en est pas un.';
 
--- ---------------------------------------------------------------------------
--- 2. La colonne, l'index, et les doublons déjà en base
--- ---------------------------------------------------------------------------
-
 alter table prospects
   add column if not exists handle_normalized text
     generated always as (normalize_tiktok_handle(tiktok_handle)) stored;
 
--- Date à laquelle je me suis abonné, quand le fichier d'export la donne.
 alter table prospects add column if not exists followed_at timestamptz;
 
-/**
- * Les fiches qui désignent le même compte. Vide en temps normal : l'index
- * unique les interdit. Sert à voir ce qu'il y avait AVANT que l'index
- * n'existe, et à décider laquelle garder.
- */
--- security_invoker : la vue doit obéir à la RLS de `prospects` (réservée à
--- l'administrateur). Sans cette option, une vue s'exécute avec les droits de
--- son propriétaire et contournerait la politique.
 create or replace view prospect_duplicates with (security_invoker = true) as
   select
     p.handle_normalized,
@@ -1524,8 +1289,6 @@ declare
   v_liste    text;
   v_sans_pseudo integer;
 begin
-  -- Un pseudo que la normalisation refuse n'est pas dédoublonnable : on le
-  -- signale au lieu de faire comme si de rien n'était.
   select count(*) into v_sans_pseudo from prospects where handle_normalized is null;
   if v_sans_pseudo > 0 then
     raise warning 'import_abonnements : % fiche(s) au pseudo illisible, hors du contrôle de doublon. Requête : select id, tiktok_handle from prospects where handle_normalized is null;', v_sans_pseudo;
@@ -1536,13 +1299,8 @@ begin
     from prospect_duplicates;
 
   if coalesce(v_doublons, 0) > 0 then
-    -- On ne supprime RIEN et on ne fait pas échouer le déploiement : l'index
-    -- unique n'est pas créé, la vue montre quoi fusionner, et le message dit
-    -- quoi faire. Relancer cette migration après fusion crée l'index.
-    raise warning 'import_abonnements : % compte(s) en double, index unique NON créé : %. Constat : select * from prospect_duplicates; fusion : psql -f supabase/fusion-doublons.sql, puis rejouer cette migration.', v_doublons, v_liste;
+    raise warning 'import_abonnements : % compte(s) en double, index unique NON créé : %. Constat : select * from prospect_duplicates; fusion : psql -f supabase/fusion-doublons.sql, puis rejouer ce script.', v_doublons, v_liste;
   else
-    -- L'ancien index portait sur lower(tiktok_handle) ; celui-ci couvre aussi
-    -- les pseudos collés sous forme d'URL ou avec un @.
     drop index if exists prospects_handle_uniq;
     create unique index if not exists prospects_handle_normalized_uniq
       on prospects (handle_normalized);
@@ -1550,40 +1308,11 @@ begin
 end
 $$;
 
--- ---------------------------------------------------------------------------
--- 3. Un statut pour ce qui arrive en masse
--- ---------------------------------------------------------------------------
-
--- « À qualifier » : importé, pas encore regardé. Distinct de « Nouveau »,
--- qui vient d'un ajout délibéré, fiche par fiche.
+-- Permis dans une transaction depuis PostgreSQL 12, tant que la valeur
+-- ajoutée n'est pas utilisée avant le commit — et elle ne l'est pas :
+-- upsert_prospects_from_handles() caste du texte à l'exécution.
 alter type prospect_status add value if not exists 'a_qualifier' before 'nouveau';
 
--- ---------------------------------------------------------------------------
--- 4. La seule porte d'entrée des créations en masse
--- ---------------------------------------------------------------------------
-
-/**
- * Crée les fiches manquantes pour une liste de pseudos, et dit ce qu'elle a
- * fait. Trois listes en retour :
- *
- *   { "created": [...], "existing": [...], "invalid": [...] }
- *
- *   created  : fiches réellement créées par CET appel ;
- *   existing : comptes déjà présents — y compris ceux arrivés entre le calcul
- *              de l'aperçu et la validation, et y compris les ARCHIVÉS ;
- *   invalid  : entrées qui ne désignent pas un compte TikTok, rendues telles
- *              qu'elles ont été reçues pour que l'interface puisse les montrer.
- *
- * Les doublons internes à l'appel sont fusionnés avant insertion (le premier
- * gagne, avec sa date d'abonnement).
- *
- * `on conflict do nothing` plutôt que « SELECT puis INSERT » : entre les deux,
- * un autre import peut insérer la même ligne. Ici c'est PostgreSQL qui tranche.
- *
- * `p_status` est du texte casté à l'exécution, et non la valeur d'énumération
- * écrite en dur : une valeur d'énumération ajoutée dans la même transaction ne
- * peut pas être employée par le validateur de corps de fonction.
- */
 create or replace function upsert_prospects_from_handles(
   p_handles     text[],
   p_source      text default 'import',
@@ -1591,10 +1320,6 @@ create or replace function upsert_prospects_from_handles(
   p_status      text default 'a_qualifier'
 )
 returns jsonb
--- security definer, comme promote_prospect() : la fonction a besoin de
--- auth.uid(), que le rôle `authenticated` n'atteint pas seul. La barrière
--- n'est donc pas la RLS mais le test is_admin() ci-dessous, et le test SQL
--- vérifie qu'un client ordinaire est refusé.
 language plpgsql security definer set search_path = public as $$
 declare
   v_resultat jsonb;
@@ -1663,7 +1388,354 @@ $$;
 comment on function upsert_prospects_from_handles(text[], text, timestamptz[], text) is
   'Crée les fiches manquantes et renvoie {created, existing, invalid}. Seule porte des créations en masse.';
 
--- Réservée à l'administrateur par le test interne ET par la RLS de prospects.
 revoke execute on function upsert_prospects_from_handles(text[], text, timestamptz[], text) from public, anon;
 grant  execute on function upsert_prospects_from_handles(text[], text, timestamptz[], text) to authenticated;
-grant  select on prospect_duplicates to authenticated;  -- filtré par la RLS de prospects
+grant  select on prospect_duplicates to authenticated;
+
+
+-- ═══ 20261208000001_voices.sql ═════════════════════════════════════════════
+
+do $$
+begin
+  begin create type voice_gender as enum ('homme', 'femme', 'neutre'); exception when duplicate_object then null; end;
+  begin create type voice_age    as enum ('jeune', 'adulte', 'age'); exception when duplicate_object then null; end;
+end $$;
+
+create table if not exists voices (
+  id            uuid primary key default gen_random_uuid(),
+  elevenlabs_id text not null unique,
+  name          text not null,
+  gender        voice_gender not null,
+  age_bracket   voice_age not null,
+  description   text,
+  language      text not null default 'fr',
+  active        boolean not null default true,
+  position      integer not null default 0,
+  sample_path   text,
+  sample_text   text,
+  sample_model  text,
+  sample_at     timestamptz,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists voices_order_idx on voices (active, position, created_at);
+
+create or replace function touch_voice() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists voices_touch on voices;
+create trigger voices_touch before update on voices
+  for each row execute function touch_voice();
+
+alter table voices enable row level security;
+
+drop policy if exists voices_read_active on voices;
+create policy voices_read_active on voices
+  for select to anon, authenticated using (active);
+
+drop policy if exists voices_admin_all on voices;
+create policy voices_admin_all on voices
+  for all to authenticated using (is_admin()) with check (is_admin());
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
+    insert into storage.buckets (id, name, public)
+    values ('voice-samples', 'voice-samples', true)
+    on conflict (id) do nothing;
+  end if;
+end $$;
+
+-- Les politiques de storage.objects gardent le motif de la migration
+-- d'origine (exception sur duplicate_object) plutôt qu'un `drop policy` :
+-- supprimer une politique sur une table du schéma `storage` demande d'en
+-- être propriétaire, ce que le rôle de l'éditeur SQL n'est pas toujours.
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    execute $p$
+      create policy voice_samples_admin_write on storage.objects
+        for all to authenticated
+        using (bucket_id = 'voice-samples' and is_admin())
+        with check (bucket_id = 'voice-samples' and is_admin())
+    $p$;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
+comment on column projects.voice is
+  'Identifiant ElevenLabs de la voix choisie. Volontairement sans clé étrangère vers voices : un projet rendu garde sa voix même si elle quitte le catalogue.';
+
+insert into voices (elevenlabs_id, name, gender, age_bracket, description, language, position, sample_path, sample_text, sample_model, sample_at)
+values (
+  'N6vE6dp4ouYqQlMCBL5j',
+  'Guillaume',
+  'homme',
+  'jeune',
+  'Narration posée, ton intime',
+  'fr',
+  0,
+  '/voices/guillaume.mp3',
+  'Bonjour ! Ici, je raconte des histoires en vidéo. Une idée au départ, une voix pour la porter, et tout le reste suit. C''est peut-être moi qui raconterai la tienne.',
+  'eleven_multilingual_v2',
+  now()
+)
+on conflict (elevenlabs_id) do nothing;
+
+
+-- ═══ 20261209000001_characters_images.sql ══════════════════════════════════
+
+alter table characters
+  add column if not exists description text,
+  add column if not exists image_path   text,
+  add column if not exists voice        text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'characters_description_check'
+                   and conrelid = 'public.characters'::regclass) then
+    alter table characters
+      add constraint characters_description_check
+      check (description is null or length(description) <= 600);
+  end if;
+end $$;
+
+comment on column characters.description is
+  'Description libre saisie par l''utilisateur. Sert de base au prompt image et à la déduction des paramètres 3D.';
+comment on column characters.image_path is
+  'Image de référence courante (bucket/chemin). Ne participe PAS au rendu : voir docs/personnages-images.md.';
+comment on column characters.voice is
+  'Identifiant ElevenLabs de la voix du personnage. Sans clé étrangère : un personnage garde sa voix même si elle quitte le catalogue.';
+
+create table if not exists character_images (
+  id           uuid primary key default gen_random_uuid(),
+  character_id uuid not null references characters(id) on delete cascade,
+  user_id      uuid not null references profiles(id) on delete cascade,
+  path         text not null,
+  prompt       text not null,
+  instruction  text,
+  model        text not null,
+  style_version integer not null default 1,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists character_images_par_personnage on character_images (character_id, created_at desc);
+
+alter table character_images enable row level security;
+
+drop policy if exists character_images_own on character_images;
+create policy character_images_own on character_images
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
+    insert into storage.buckets (id, name, public)
+    values ('characters', 'characters', false)
+    on conflict (id) do nothing;
+  end if;
+end $$;
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    execute $p$
+      create policy characters_bucket_own on storage.objects
+        for all to authenticated
+        using (bucket_id = 'characters' and (storage.foldername(name))[1] = auth.uid()::text)
+        with check (bucket_id = 'characters' and (storage.foldername(name))[1] = auth.uid()::text)
+    $p$;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
+grant select, insert, update, delete on character_images to authenticated;
+
+-- La contrainte d'origine n'autorisait que ('idea','script'). On la remplace
+-- par celle à quatre valeurs, qu'elle existe déjà sous une forme ou l'autre.
+alter table moderation_logs drop constraint if exists moderation_logs_surface_check;
+alter table moderation_logs add constraint moderation_logs_surface_check
+  check (surface in ('idea','script','character','background'));
+
+create table if not exists project_characters (
+  project_id   uuid not null references projects(id) on delete cascade,
+  character_id uuid not null references characters(id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (project_id, character_id)
+);
+
+create index if not exists project_characters_par_personnage on project_characters (character_id);
+
+alter table project_characters enable row level security;
+
+drop policy if exists project_characters_own on project_characters;
+create policy project_characters_own on project_characters
+  for all to authenticated
+  using (
+    exists (select 1 from projects p where p.id = project_id and p.user_id = auth.uid())
+    and exists (select 1 from characters c where c.id = character_id and c.user_id = auth.uid())
+  )
+  with check (
+    exists (select 1 from projects p where p.id = project_id and p.user_id = auth.uid())
+    and exists (select 1 from characters c where c.id = character_id and c.user_id = auth.uid())
+  );
+
+grant select, insert, delete on project_characters to authenticated;
+
+
+-- ═══ 20261209000002_expiration.sql ═════════════════════════════════════════
+
+alter table projects
+  add column if not exists files_expired_at timestamptz,
+  add column if not exists expiry_warned_at timestamptz;
+
+comment on column projects.files_expired_at is
+  'Date de suppression des fichiers (vidéo, audio, aperçus, SRT). Le projet et son script restent lisibles.';
+comment on column projects.expiry_warned_at is
+  'Date d''envoi de l''avertissement J-7. Posé une seule fois : il garantit qu''on n''avertit pas deux fois.';
+
+create index if not exists projects_a_expirer on projects (created_at)
+  where files_expired_at is null;
+
+create or replace function retention_days() returns integer
+  language sql immutable as $$ select 90 $$;
+
+comment on function retention_days() is
+  'Durée de conservation des fichiers, en jours. Annoncée dans la FAQ, les CGU et la politique de confidentialité.';
+
+-- `security invoker` (le défaut) est une condition de fonctionnement et pas
+-- une préférence : sous `security definer`, current_user vaut le propriétaire
+-- de la fonction, qui contourne la RLS, et le garde-fou ne garde plus rien.
+create or replace function projects_garder_retention() returns trigger
+  language plpgsql set search_path = public as $$
+begin
+  if not exists (select 1 from pg_roles where rolname = current_user and rolbypassrls) then
+    new.created_at       := old.created_at;
+    new.files_expired_at := old.files_expired_at;
+    new.expiry_warned_at := old.expiry_warned_at;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists projects_garder_retention on projects;
+create trigger projects_garder_retention
+  before update on projects
+  for each row execute function projects_garder_retention();
+
+comment on function projects_garder_retention() is
+  'Empêche un compte de repousser lui-même l''expiration de ses fichiers (created_at, files_expired_at, expiry_warned_at).';
+
+
+-- ═══ 20261209000003_catalogue_personnages.sql ══════════════════════════════
+
+create table if not exists character_catalog (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 60),
+  name        text not null check (length(trim(name)) between 1 and 24),
+  gender      text not null check (gender in ('fille', 'garcon', 'femme', 'homme', 'autre')),
+  age_bracket text not null check (age_bracket in ('enfant', 'ado', 'adulte', 'senior')),
+  image_path  text,
+  style       jsonb not null,
+  voice       text,
+  active      boolean not null default false,
+  constraint character_catalog_actif_a_une_image check (not active or image_path is not null),
+  position    integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists character_catalog_ordre on character_catalog (position, created_at) where active;
+
+comment on table character_catalog is
+  'Bibliothèque fixe de personnages : images fournies par l''éditeur, réglages 3D saisis une fois.';
+comment on column character_catalog.style is
+  'Réglages du moteur : {skin, hair, hairColor, outfitColor, glasses}. Saisis une fois ici, jamais déduits.';
+
+create or replace function touch_character_catalog() returns trigger
+  language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists character_catalog_touch on character_catalog;
+create trigger character_catalog_touch before update on character_catalog
+  for each row execute function touch_character_catalog();
+
+alter table character_catalog enable row level security;
+
+drop policy if exists character_catalog_read_active on character_catalog;
+create policy character_catalog_read_active on character_catalog
+  for select to anon, authenticated using (active);
+
+drop policy if exists character_catalog_admin_all on character_catalog;
+create policy character_catalog_admin_all on character_catalog
+  for all to authenticated using (is_admin()) with check (is_admin());
+
+alter table characters
+  add column if not exists catalog_id uuid references character_catalog(id) on delete set null;
+
+comment on column characters.catalog_id is
+  'Modèle du catalogue choisi. Null pour un personnage décrit à la main (ancien parcours). Pas unique : le même modèle peut servir plusieurs fois, sous des noms différents.';
+
+create index if not exists characters_catalog on characters (catalog_id) where catalog_id is not null;
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
+    insert into storage.buckets (id, name, public)
+    values ('catalogue', 'catalogue', true)
+    on conflict (id) do nothing;
+  end if;
+end $$;
+
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    execute $p$
+      create policy catalogue_admin_write on storage.objects
+        for all to authenticated
+        using (bucket_id = 'catalogue' and is_admin())
+        with check (bucket_id = 'catalogue' and is_admin())
+    $p$;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
+
+
+-- ═══ 20261209000004_catalogue_depart.sql ═══════════════════════════════════
+-- `do nothing` : n'écrase jamais un réglage déjà corrigé dans l'administration.
+
+insert into character_catalog (slug, name, gender, age_bracket, style, position) values
+  ('ado-fille-01',    'Léa',        'fille',  'ado',    '{"skin":"#e8b89b","hair":"ponytail","hairColor":"#3a2a22","outfitColor":"#3f7fe8","glasses":false}', 1),
+  ('ado-garcon-01',   'Noah',       'garcon', 'ado',    '{"skin":"#c98f63","hair":"short","hairColor":"#1f1a17","outfitColor":"#e8573f","glasses":false}',    2),
+  ('ado-fille-02',    'Inès',       'fille',  'ado',    '{"skin":"#8d5a3b","hair":"curly","hairColor":"#241a14","outfitColor":"#2fae6d","glasses":true}',     3),
+  ('ado-garcon-02',   'Mathis',     'garcon', 'ado',    '{"skin":"#f0c39b","hair":"curly","hairColor":"#6b4423","outfitColor":"#f2a63b","glasses":false}',    4),
+  ('enfant-fille-01', 'Jade',       'fille',  'enfant', '{"skin":"#e8b89b","hair":"bob","hairColor":"#8a5a2b","outfitColor":"#d95ba0","glasses":false}',      5),
+  ('enfant-garcon-01','Sacha',      'garcon', 'enfant', '{"skin":"#c98f63","hair":"buzz","hairColor":"#2b2b33","outfitColor":"#4fc3d9","glasses":false}',     6),
+  ('prof-femme-01',   'Mme Roux',   'femme',  'adulte', '{"skin":"#e8b89b","hair":"bob","hairColor":"#2b2b33","outfitColor":"#2f6f5e","glasses":true}',       7),
+  ('prof-homme-01',   'M. Bernard', 'homme',  'adulte', '{"skin":"#8d5a3b","hair":"buzz","hairColor":"#1a1a1a","outfitColor":"#36506e","glasses":true}',      8),
+  ('mere-01',         'Maman',      'femme',  'adulte', '{"skin":"#f0c39b","hair":"ponytail","hairColor":"#7a4a28","outfitColor":"#b4523f","glasses":false}', 9),
+  ('pere-01',         'Papa',       'homme',  'adulte', '{"skin":"#e8b89b","hair":"short","hairColor":"#4a3326","outfitColor":"#2f3f52","glasses":false}',   10),
+  ('senior-femme-01', 'Mamie',      'femme',  'senior', '{"skin":"#f0c39b","hair":"bob","hairColor":"#c9c4bd","outfitColor":"#8a6ea8","glasses":true}',      11),
+  ('senior-homme-01', 'Papi',       'homme',  'senior', '{"skin":"#e8b89b","hair":"short","hairColor":"#b9b4ad","outfitColor":"#6b6256","glasses":true}',    12)
+on conflict (slug) do nothing;
+
+
+-- ═══ FIN ═══════════════════════════════════════════════════════════════════
+-- PostgREST garde en mémoire le schéma qu'il a lu au démarrage. Sans cette
+-- notification, une table créée à l'instant répond encore « Could not find
+-- the table 'public.…' in the schema cache ». Émise au commit.
+notify pgrst, 'reload schema';
+
+commit;
