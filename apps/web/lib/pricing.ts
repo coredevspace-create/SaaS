@@ -126,6 +126,16 @@ export function creditsFor(durationS: number, quality = false): number {
   return Math.ceil((durationS / SECONDS_PER_CREDIT) * (quality ? QUALITY_MULTIPLIER : 1));
 }
 
+/**
+ * Régénérations de scène offertes par projet.
+ *
+ * La vraie barrière est en base — `check (regenerations between 0 and 5)` et
+ * le `where regenerations < 5` de `request_scene_regeneration`. Cette
+ * constante n'existe que pour l'AFFICHER (tarifs, FAQ, conditions de vente)
+ * sans recopier le chiffre à la main dans chaque texte.
+ */
+export const REGENERATIONS_OFFERTES = 5;
+
 /** Seuil sous lequel le solde passe en alerte. */
 export const LOW_CREDITS = 4;
 

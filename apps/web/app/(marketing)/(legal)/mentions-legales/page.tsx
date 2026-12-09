@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { EnCours, Ligne, Section, lienClasse } from '../legal-bits';
 import {
   EDITEUR,
   HEBERGEUR,
@@ -8,7 +9,6 @@ import {
   champsACompleter,
   directeurPublication,
   nomEditeur,
-  type Champ,
 } from '@/lib/legal';
 import { fr } from '@/messages/fr';
 
@@ -46,43 +46,8 @@ export const metadata: Metadata = {
     "Éditeur, directeur de la publication, hébergeur et médiation de la consommation du site Storybloc.",
 };
 
-/**
- * Une valeur manquante : une case orange, lisible.
- *
- * `quoi` n'est donné que lorsque la case est SEULE dans sa phrase — sur une
- * ligne « Intitulé : … », l'intitulé est déjà écrit juste avant et le
- * répéter dans la case ne fait que du bruit.
- */
-function ACompleter({ quoi }: { quoi?: string }) {
-  return (
-    <span className="inline-flex items-center rounded-md border border-warn/40 bg-warn-soft px-2 py-0.5 text-[13px] font-semibold text-warn">
-      À compléter{quoi ? ` — ${quoi}` : ''}
-    </span>
-  );
-}
-
-/** Une ligne « intitulé : valeur », ou la case à compléter si la valeur manque. */
-function Ligne({ quoi, valeur }: { quoi: string; valeur: Champ }) {
-  return (
-    <p className="mt-1.5 text-sm text-muted">
-      <span className="font-semibold text-fg">{quoi} : </span>
-      {valeur ?? <ACompleter />}
-    </p>
-  );
-}
-
-function Section({ titre, children }: { titre: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-10">
-      <h2 className="h3">{titre}</h2>
-      {children}
-    </section>
-  );
-}
-
 export default function Page() {
   const manquants = champsACompleter();
-  const lien = 'font-semibold text-fg underline underline-offset-2 hover:no-underline';
 
   return (
     <article className="mx-auto max-w-3xl px-4 pt-32 pb-24 sm:px-6">
@@ -96,10 +61,10 @@ export default function Page() {
           role="note"
           className="mt-6 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm font-medium text-warn"
         >
-          {manquants} information{manquants > 1 ? 's' : ''} d’identité rest
-          {manquants > 1 ? 'ent' : 'e'} à fournir avant l’ouverture au public&nbsp;:
-          {manquants > 1 ? ' elles apparaissent' : ' elle apparaît'} ci-dessous en orange. Rien
-          n’a été inventé pour combler les trous.
+          {manquants} information{manquants > 1 ? 's' : ''} d’identité{' '}
+          {manquants > 1 ? 'sont encore en cours d’obtention' : 'est encore en cours d’obtention'}{' '}
+          et {manquants > 1 ? 'apparaissent' : 'apparaît'} ci-dessous en orange. Rien n’a été
+          inventé pour combler ces trous.
         </p>
       )}
 
@@ -132,7 +97,7 @@ export default function Page() {
               peut être joint à l’adresse {HEBERGEUR.contact}.
             </>
           )}{' '}
-          <a href={HEBERGEUR.site} className={lien} target="_blank" rel="noreferrer noopener">
+          <a href={HEBERGEUR.site} className={lienClasse} target="_blank" rel="noreferrer noopener">
             {HEBERGEUR.site.replace('https://', '')}
           </a>
           .
@@ -151,7 +116,7 @@ export default function Page() {
         <p className="mt-3 text-sm text-muted">
           Le détail des traitements, des durées de conservation et des autres prestataires est
           dans la{' '}
-          <Link href="/confidentialite" className={lien}>
+          <Link href="/confidentialite" className={lienClasse}>
             politique de confidentialité
           </Link>
           .
@@ -167,7 +132,7 @@ export default function Page() {
         <p className="mt-3 text-sm text-muted">
           Les vidéos produites par un utilisateur à partir de ses propres idées lui
           appartiennent, dans les conditions prévues par les{' '}
-          <Link href="/cgu" className={lien}>
+          <Link href="/cgu" className={lienClasse}>
             conditions d’utilisation
           </Link>
           . Les vidéos montrées en exemple sur la page d’accueil ont été publiées par leurs
@@ -181,11 +146,11 @@ export default function Page() {
           Les traitements, leurs bases légales, les sous-traitants, les durées de conservation et
           la façon d’exercer tes droits (accès, rectification, effacement, portabilité,
           opposition) sont décrits dans la{' '}
-          <Link href="/confidentialite" className={lien}>
+          <Link href="/confidentialite" className={lienClasse}>
             politique de confidentialité
           </Link>
           . Une réclamation peut être adressée à la CNIL,{' '}
-          <a href="https://www.cnil.fr" className={lien} target="_blank" rel="noreferrer noopener">
+          <a href="https://www.cnil.fr" className={lienClasse} target="_blank" rel="noreferrer noopener">
             cnil.fr
           </a>
           .
@@ -209,7 +174,7 @@ export default function Page() {
             L’adhésion à un dispositif de médiation de la consommation, obligatoire pour vendre à
             des consommateurs (article L. 612-1 du code de la consommation), n’est pas encore
             prise. Ses coordonnées seront publiées ici.{' '}
-            <ACompleter quoi="médiateur de la consommation (nom, adresse, site)" />
+            <EnCours quoi="médiateur de la consommation (nom, adresse, site)" />
           </p>
         )}
       </Section>
@@ -217,7 +182,7 @@ export default function Page() {
       <Section titre="Contact">
         <p className="mt-2 text-sm text-muted">
           Pour toute question sur le site ou sur ces mentions&nbsp;:{' '}
-          {EDITEUR.email ?? <ACompleter quoi="adresse de contact" />}
+          {EDITEUR.email ?? <EnCours quoi="adresse de contact" />}
         </p>
       </Section>
 

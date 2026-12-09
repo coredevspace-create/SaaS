@@ -950,7 +950,6 @@ export const fr = {
     notSaved: 'Mode aperçu : modifications valides, mais rien n’a été écrit.',
   },
   legal: {
-    todo: 'TODO — texte à rédiger et à faire valider par un juriste avant le lancement. Aucun texte juridique n’est inventé ici.',
     back: "Retour à l'accueil",
   },
 } as const;
