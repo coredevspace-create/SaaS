@@ -75,6 +75,32 @@ export type CharacterRow = {
   hair_color: string;
   outfit_color: string;
   glasses: boolean;
+  /** Description libre, base du prompt image et des paramètres 3D. */
+  description: string | null;
+  /** « bucket/chemin » de la fiche illustrée courante. Bucket privé. */
+  image_path: string | null;
+  /** Identifiant ElevenLabs de la voix du personnage. */
+  voice: string | null;
+  created_at: string;
+};
+/** Quelles histoires utilisent quel personnage (écrit au lancement du
+ *  storyboard, lu par la fiche du personnage). */
+export type ProjectCharacterRow = {
+  project_id: string;
+  character_id: string;
+  created_at: string;
+};
+/** Une image produite pour un personnage. On empile, on n'écrase jamais :
+ *  chaque ligne a coûté un appel facturé (cf. la migration). */
+export type CharacterImageRow = {
+  id: string;
+  character_id: string;
+  user_id: string;
+  path: string;
+  prompt: string;
+  instruction: string | null;
+  model: string;
+  style_version: number;
   created_at: string;
 };
 export type ProjectRow = {
@@ -171,7 +197,7 @@ export type ModerationLogRow = {
   id: number;
   user_id: string | null;
   project_id: string | null;
-  surface: 'idea' | 'script';
+  surface: 'idea' | 'script' | 'character' | 'background';
   verdict: ModerationVerdict;
   categories: string[] | null;
   excerpt: string | null;
@@ -348,6 +374,8 @@ export type Database = {
       credit_ledger: Table<CreditLedgerRow, 'user_id' | 'delta' | 'reason'>;
       subscriptions: Table<SubscriptionRow, 'user_id' | 'stripe_subscription_id' | 'price_id' | 'status'>;
       characters: Table<CharacterRow, 'user_id' | 'name' | 'skin' | 'hair' | 'hair_color' | 'outfit_color'>;
+      character_images: Table<CharacterImageRow, 'character_id' | 'user_id' | 'path' | 'prompt' | 'model'>;
+      project_characters: Table<ProjectCharacterRow, 'project_id' | 'character_id'>;
       projects: Table<ProjectRow, 'user_id' | 'idea' | 'duration_s' | 'tone' | 'voice'>;
       scripts: Table<ScriptRow, 'project_id' | 'version' | 'lines' | 'model'>;
       shots: Table<ShotRow, 'project_id' | 'idx' | 'start_ms' | 'end_ms' | 'spec'>;

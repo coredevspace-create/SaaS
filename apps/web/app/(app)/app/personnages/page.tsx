@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
-import { listCharacters } from '@/lib/data/projects';
+import { listerFiches } from '@/lib/data/characters';
+import { listerVoix } from '@/lib/data/voices';
 import { getViewer } from '@/lib/data/viewer';
+import { cleConfiguree } from '@/lib/images/gemini';
 import { CHARACTER_LIMIT } from '@/lib/pricing';
 import { fr } from '@/messages/fr';
 import { CharacterManager } from './character-manager';
@@ -8,8 +10,15 @@ import { CharacterManager } from './character-manager';
 export const metadata: Metadata = { title: fr.characters.title };
 
 export default async function PersonnagesPage() {
-  const [viewer, characters] = await Promise.all([getViewer(), listCharacters()]);
+  const [viewer, fiches, voix] = await Promise.all([getViewer(), listerFiches(), listerVoix()]);
   return (
-    <CharacterManager characters={characters} limit={CHARACTER_LIMIT[viewer?.plan ?? 'free']} />
+    <CharacterManager
+      fiches={fiches}
+      voix={voix}
+      limit={CHARACTER_LIMIT[viewer?.plan ?? 'free']}
+      /* La génération d'images est annoncée comme indisponible plutôt que
+         proposée pour échouer : le bouton n'apparaît pas si la clé manque. */
+      imagesDispo={cleConfiguree()}
+    />
   );
 }

@@ -103,10 +103,15 @@ export const FIXTURE_SCRIPT: ScriptRow = {
   created_at: day(0),
 };
 
+/* `image_path` est volontairement null partout : en aperçu, AUCUNE image n'a
+   été générée (il n'y a pas de clé Gemini en aperçu). La fiche affiche donc
+   le personnage procédural et un bouton « Générer la fiche », ce qui est
+   l'état réel d'un compte neuf — plutôt qu'une jolie image qui ferait croire
+   que la génération a déjà tourné. */
 export const FIXTURE_CHARACTERS: CharacterRow[] = [
-  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, created_at: day(10) },
-  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, created_at: day(9) },
-  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, created_at: day(8) },
+  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', created_at: day(10) },
+  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, description: 'un ado aux cheveux bouclés châtains, en sweat rouge', image_path: null, voice: null, created_at: day(9) },
+  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, description: 'une adulte, carré brun, lunettes, veste verte', image_path: null, voice: 'apercu-femme-adulte', created_at: day(8) },
 ];
 
 let n = 0;

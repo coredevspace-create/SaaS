@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { cleConfiguree, envoyerParDefaut, lireJson, type Envoyer } from '../anthropic.ts';
 import type { TikTokProfile } from './tiktok';
 
 /**
@@ -27,12 +28,13 @@ export interface Notation extends Note {
   model: string;
 }
 
-/** Point d'injection : en test une fausse API, en production l'API Anthropic. */
-export type Envoyer = (corps: unknown) => Promise<string>;
+/* L'appel lui-même vit dans lib/anthropic.ts : il est partagé avec la
+   modération des descriptions et la déduction des paramètres 3D. */
+export type { Envoyer };
 
 const MODELE = process.env.STORYBLOC_CRM_MODEL?.trim() || 'claude-sonnet-5-5';
 
-export const notationConfiguree = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export const notationConfiguree = cleConfiguree;
 
 const CONSIGNE = `Tu aides l'équipe de Storybloc à repérer des créateurs TikTok à qui proposer un programme d'affiliation.
 
@@ -69,25 +71,6 @@ function fiche(p: TikTokProfile): string {
   return lignes.join('\n');
 }
 
-/** Appel réel à l'API Anthropic. */
-const envoyerParDefaut: Envoyer = async (corps) => {
-  const cle = process.env.ANTHROPIC_API_KEY;
-  if (!cle) throw new Error('ANTHROPIC_API_KEY absente');
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': cle, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify(corps),
-    signal: AbortSignal.timeout(30_000),
-    cache: 'no-store',
-  });
-  if (!res.ok) throw new Error(`Anthropic a répondu ${res.status}`);
-  const j = (await res.json()) as { content?: { type: string; text?: string }[] };
-  return (j.content ?? [])
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text ?? '')
-    .join('');
-};
-
 /**
  * Note un profil. Renvoie null si le modèle n'est pas configuré, s'il
  * échoue, ou s'il répond autre chose que la forme attendue — jamais une
@@ -111,16 +94,4 @@ export async function noterProfil(profil: TikTokProfile, envoyer: Envoyer = envo
 }
 
 /** Extrait l'objet JSON même si le modèle l'a entouré de texte ou d'un bloc ```. */
-export function lireNote(texte: string): Note | null {
-  const debut = texte.indexOf('{');
-  const fin = texte.lastIndexOf('}');
-  if (debut < 0 || fin <= debut) return null;
-  let brut: unknown;
-  try {
-    brut = JSON.parse(texte.slice(debut, fin + 1));
-  } catch {
-    return null;
-  }
-  const parsed = NoteSchema.safeParse(brut);
-  return parsed.success ? parsed.data : null;
-}
+export const lireNote = (texte: string): Note | null => lireJson(texte, NoteSchema);
