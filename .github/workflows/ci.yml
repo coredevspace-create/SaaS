@@ -1,0 +1,56 @@
+# Vérifications à chaque push et à chaque pull request.
+#
+# POURQUOI CE FICHIER EXISTE. Un merge fait depuis l'interface GitHub a
+# réintroduit `apps/web/src/`, l'ancien front, et le déploiement de production
+# a échoué. Rien ne l'avait vu avant Vercel : le dépôt n'avait aucune CI.
+#
+# L'ordre des étapes est voulu : le garde-fou d'arborescence coûte une seconde
+# et nomme le chemin fautif, alors que la construction prend deux minutes pour
+# dire « module introuvable » quelque part dans un fichier qu'on ne devrait
+# même plus avoir.
+
+name: Vérifications
+
+on:
+  push:
+    branches:
+      - claude/optimistic-feynman-o87g28
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # D'abord, et sans rien installer : ce que git suit suffit à répondre.
+      - name: Arborescence — aucun chemin interdit
+        run: node scripts/verifier-arborescence.mjs
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # --frozen-lockfile : un pnpm-lock.yaml qui ne correspond plus au
+      # package.json fait échouer ici, et non à la construction chez Vercel.
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm --filter @storybloc/web run lint
+
+      - name: Typecheck
+        run: pnpm --filter @storybloc/web run typecheck
+
+      - name: Tests
+        run: pnpm --filter @storybloc/web run test
+
+      - name: Build
+        run: pnpm --filter @storybloc/web run build

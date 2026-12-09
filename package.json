@@ -7,7 +7,8 @@
   },
   "scripts": {
     "spike": "pnpm --filter @storybloc/renderer spike",
-    "grant-admin": "node --experimental-strip-types scripts/grant-admin.ts"
+    "grant-admin": "node --experimental-strip-types scripts/grant-admin.ts",
+    "verifier-arborescence": "node scripts/verifier-arborescence.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
