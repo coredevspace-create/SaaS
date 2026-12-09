@@ -4,11 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { z } from 'zod';
-import { Glasses, ImageIcon, Pencil, Plus, Sparkles, Trash2, Users, Wand2 } from 'lucide-react';
-import { HAIRSTYLES, characterStyleSchema, type CharacterStyle } from '@storybloc/shared';
+import { ImageIcon, Pencil, Plus, Sparkles, Trash2, Users } from 'lucide-react';
+import { HAIRSTYLES, type CharacterStyle } from '@storybloc/shared';
 import { CharacterPreview } from '@/components/app/character-preview';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
@@ -19,17 +16,14 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FieldError, Input, Label } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { useToast } from '@/components/ui/toast';
-import { DESCRIPTION_MAX, DESCRIPTION_MIN, OPTIONS, descriptionDepuisOptions, type Categorie } from '@/lib/characters/style';
+import { AGES, type Age, type Modele } from '@/lib/catalogue/types';
 import type { Fiche, Historique } from '@/lib/characters/types';
 import type { Voix } from '@/lib/voices/types';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
-import { choisirImage, deleteCharacter, genererFiche, historique, saveCharacter, suggererStyle } from './actions';
+import { choisirImage, deleteCharacter, genererFiche, historique, saveCharacter } from './actions';
 
 const C = fr.characters;
-const SKINS = ['#f5d0b5', '#e8b89b', '#d9a07a', '#c98f63', '#a86f4c', '#7a4e35', '#5a3a28'];
-const HAIR = ['#1f1a17', '#3a2a22', '#6b4423', '#a0652f', '#d6a75b', '#b8452f', '#8a8f99'];
-const OUTFITS = ['#e8573f', '#e0144a', '#f2a33a', '#2fae6d', '#00a5a8', '#3f7fe8', '#7b5cd6', '#2b2b33'];
 
 const toStyle = (f: Fiche): CharacterStyle => ({
   name: f.row.name,
@@ -42,41 +36,6 @@ const toStyle = (f: Fiche): CharacterStyle => ({
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** Nuancier : pastilles prédéfinies (radio natif) + couleur libre. */
-function Swatches({ legend, value, onChange, palette }: { legend: string; value: string; onChange: (v: string) => void; palette: string[] }) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-semibold">{legend}</legend>
-      <div className="flex flex-wrap items-center gap-2">
-        {palette.map((c) => (
-          <label key={c} className="relative cursor-pointer">
-            <input type="radio" className="peer sr-only" name={legend} checked={value.toLowerCase() === c} onChange={() => onChange(c)} aria-label={`${legend} ${c}`} />
-            <span
-              className="block size-8 rounded-full border border-line-strong ring-offset-2 ring-offset-raised transition peer-checked:ring-2 peer-checked:ring-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60"
-              style={{ background: c }}
-            />
-          </label>
-        ))}
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-muted">
-          <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="size-5 cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label={`${legend} : ${C.custom}`} />
-          {C.custom}
-        </label>
-      </div>
-    </fieldset>
-  );
-}
-
-/**
- * LE PANNEAU DE LA FICHE.
- *
- * N'apparaît que pour un personnage DÉJÀ enregistré : l'image vit dans un
- * dossier nommé par son identifiant, et son historique y est rattaché.
- *
- * Il dit aussi, noir sur blanc, ce que l'image fait et ne fait pas. Sans
- * cette phrase, un utilisateur conclut raisonnablement que la vidéo
- * contiendra ce dessin — ce qui est faux : le moteur dessine le personnage en
- * 3D à partir des réglages du formulaire.
- */
 function PanneauFiche({ fiche, dispo }: { fiche: Fiche; dispo: boolean }) {
   const [image, setImage] = useState(fiche.image);
   const [meta, setMeta] = useState<{ date: string; modele: string } | null>(null);
@@ -198,151 +157,182 @@ function PanneauFiche({ fiche, dispo }: { fiche: Fiche; dispo: boolean }) {
   );
 }
 
+/**
+ * La grille de sélection : une vignette par modèle du catalogue.
+ *
+ * L'image est l'information principale — on choisit un personnage en le
+ * regardant, pas en lisant « fille / ado ». Les étiquettes sont dessous, en
+ * petit, et servent au filtre et aux lecteurs d'écran.
+ */
+function GrilleModeles({ modeles, valeur, onChange }: { modeles: Modele[]; valeur: string | null; onChange: (m: Modele) => void }) {
+  const [age, setAge] = useState<Age | null>(null);
+  const visibles = age ? modeles.filter((m) => m.age === age) : modeles;
+  /* Le filtre n'apparaît qu'à partir du moment où il sert à quelque chose :
+     sur huit vignettes, il fait perdre du temps au lieu d'en gagner. */
+  const filtrable = modeles.length > 8;
+
+  return (
+    <div className="space-y-3">
+      {filtrable && (
+        <Pills
+          label={C.pick}
+          size="sm"
+          wrap
+          value={age ?? ''}
+          onChange={(v) => setAge((v || null) as Age | null)}
+          options={[{ value: '', label: C.filterAll }, ...AGES.map((a) => ({ value: a, label: C.ages[a] }))]}
+        />
+      )}
+      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+        {visibles.map((m) => {
+          const choisi = valeur === m.id;
+          return (
+            <li key={m.id}>
+              <button
+                type="button"
+                aria-pressed={choisi}
+                onClick={() => onChange(m)}
+                className={cn(
+                  'group w-full overflow-hidden rounded-xl border bg-surface text-left transition',
+                  choisi ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-line-strong',
+                )}
+              >
+                <div className="relative aspect-3/4 w-full">
+                  {m.image ? (
+                    <Image src={m.image} alt={m.nom} fill unoptimized className="object-cover" sizes="(max-width: 640px) 30vw, 140px" />
+                  ) : (
+                    /* Un modèle actif a forcément une image (contrainte en
+                       base). Ce repli ne sert donc qu'au mode aperçu, où il
+                       montre ce que le moteur dessinera vraiment. */
+                    <div className="flex h-full items-center justify-center p-2">
+                      <CharacterPreview style={m.reglages} className="h-full" />
+                    </div>
+                  )}
+                </div>
+                <div className="px-2 py-1.5">
+                  <p className="truncate text-xs font-semibold">{m.nom}</p>
+                  <p className="truncate text-[11px] text-subtle">
+                    {C.genders[m.genre]} · {C.ages[m.age]}
+                  </p>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function CharacterForm({
   fiche,
+  modeles,
   voix,
   imagesDispo,
   onDone,
 }: {
   fiche: Fiche | null;
+  modeles: Modele[];
   voix: Voix[];
   imagesDispo: boolean;
   onDone: (enregistre: boolean, fixture?: boolean) => void;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [description, setDescription] = useState(fiche?.row.description ?? '');
+  /* À la modification, on retrouve le modèle d'origine s'il est toujours au
+     catalogue. S'il n'y est plus, on repart de la sélection : mieux vaut
+     redemander que d'enregistrer en silence un modèle qui n'existe plus. */
+  const [modele, setModele] = useState<Modele | null>(
+    fiche ? (modeles.find((m) => m.id === fiche.row.catalog_id) ?? null) : null,
+  );
+  const [nom, setNom] = useState(fiche?.row.name ?? '');
   const [voice, setVoice] = useState<string | null>(fiche?.row.voice ?? null);
-  const [choix, setChoix] = useState<Partial<Record<Categorie, string>>>({});
-  const [avis, setAvis] = useState<string | null>(null);
-  const [deduction, start2] = useTransition();
+  const [choisirAutre, setChoisirAutre] = useState(!fiche);
 
-  const initial = fiche ? toStyle(fiche) : NEW;
-  // Entrée et sortie diffèrent : `glasses` a une valeur par défaut dans le schéma.
-  const { control, register, handleSubmit, setValue, formState } = useForm<z.input<typeof characterStyleSchema>, unknown, CharacterStyle>({
-    resolver: zodResolver(characterStyleSchema),
-    defaultValues: initial,
-  });
-  const watched = useWatch({ control });
-  const style = { ...initial, ...watched, glasses: Boolean(watched.glasses) } as CharacterStyle;
-
-  /* Les options n'envoient rien : elles ÉCRIVENT la description, que
-     l'utilisateur relit et peut corriger. Un prompt caché derrière des
-     cases à cocher rend le résultat incompréhensible quand il déplaît. */
-  const appliquerOptions = (cat: Categorie, id: string) => {
-    const suivant = { ...choix, [cat]: choix[cat] === id ? undefined : id };
-    setChoix(suivant);
-    setDescription(descriptionDepuisOptions(suivant));
+  const prendre = (m: Modele) => {
+    setModele(m);
+    setChoisirAutre(false);
+    /* Le nom par défaut n'écrase jamais un nom déjà saisi : on ne retire pas
+       à quelqu'un ce qu'il vient d'écrire parce qu'il a changé d'avis sur le
+       dessin. */
+    setNom((n) => n.trim() || m.nom);
+    setVoice((v) => v ?? m.voix);
   };
 
-  const deduire = () =>
-    start2(async () => {
-      setAvis(null);
-      const res = await suggererStyle(description);
-      if (!res.ok) {
-        setAvis(res.message);
-        return;
-      }
-      setValue('skin', res.style.skin);
-      setValue('hair', res.style.hair);
-      setValue('hairColor', res.style.hairColor);
-      setValue('outfitColor', res.style.outfitColor);
-      setValue('glasses', res.style.glasses);
-      setAvis(C.suggested);
-    });
+  /* Catalogue vide ET personnage existant : on ne bloque pas. Renommer son
+     personnage ou changer sa voix n'a aucun besoin du catalogue, et refuser
+     de le faire parce que la bibliothèque n'est pas prête serait absurde.
+     Son apparence actuelle est conservée telle quelle. */
+  if (modeles.length === 0 && !fiche) {
+    return (
+      <div className="mt-5">
+        <EmptyState icon={Users} title={C.comingTitle} text={C.comingText} />
+      </div>
+    );
+  }
+
+  if ((choisirAutre || !modele) && modeles.length > 0) {
+    return (
+      <div className="mt-5 space-y-4">
+        <p className="text-sm text-muted">{C.pickHelp}</p>
+        <GrilleModeles modeles={modeles} valeur={modele?.id ?? null} onChange={prendre} />
+        <div className="flex justify-end">
+          <Button type="button" variant="secondary" size="md" onClick={() => (fiche ? setChoisirAutre(false) : onDone(false))}>
+            {C.cancel}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((values) =>
+      onSubmit={(e) => {
+        e.preventDefault();
         start(async () => {
-          const res = await saveCharacter({
-            id: fiche?.row.id ?? null,
-            style: values,
-            description: description.trim() ? description.trim() : null,
-            voice,
-          });
+          const res = await saveCharacter({ id: fiche?.row.id ?? null, catalogId: modele?.id ?? null, name: nom.trim(), voice });
           if (res.ok) onDone(true, res.fixture);
           else setError(res.message);
-        }),
-      )}
+        });
+      }}
       className="mt-5 grid gap-6 sm:grid-cols-[9rem_1fr]"
     >
       <div className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-3 sm:self-start">
-        <CharacterPreview style={style} className="w-28" />
-        <p className="text-center text-[11px] text-subtle">{C.previewNote}</p>
+        <div className="relative aspect-3/4 w-28 overflow-hidden rounded-xl border border-line bg-raised">
+          {modele?.image ? (
+            <Image src={modele.image} alt={modele.nom} fill unoptimized className="object-cover" sizes="112px" />
+          ) : (
+            <div className="flex h-full items-center justify-center p-2">
+              <CharacterPreview style={modele?.reglages ?? toStyle(fiche!)} className="h-full" />
+            </div>
+          )}
+        </div>
+        {modeles.length > 0 && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setChoisirAutre(true)}>
+            {C.pickChange}
+          </Button>
+        )}
       </div>
 
       <div className="space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="ch-name">{C.name}</Label>
-          <Input id="ch-name" maxLength={24} placeholder={C.namePlaceholder} aria-invalid={formState.errors.name ? true : undefined} {...register('name')} />
-          {formState.errors.name && <FieldError>{formState.errors.name.message}</FieldError>}
+          <Input
+            id="ch-name"
+            maxLength={24}
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+            placeholder={C.namePlaceholder}
+            aria-invalid={error && !nom.trim() ? true : undefined}
+          />
+          <p className="text-[11px] text-subtle">{C.nameHelp}</p>
         </div>
 
-        {/* --- La description : elle sert à la fiche ET à déduire les réglages. */}
-        <div className="space-y-1.5">
-          <Label htmlFor="ch-desc">{C.description}</Label>
-          <textarea
-            id="ch-desc"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={DESCRIPTION_MAX}
-            rows={2}
-            placeholder={C.descriptionPlaceholder}
-            className="w-full rounded-xl border border-line bg-raised px-3.5 py-2.5 text-sm outline-none placeholder:text-subtle focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
-          />
-          <p className="text-[11px] text-subtle">{C.descriptionHelp}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={deduction || description.trim().length < DESCRIPTION_MIN} onClick={deduire}>
-              <Wand2 aria-hidden /> {deduction ? C.suggesting : C.suggest}
-            </Button>
-            {avis && <span className="text-[11px] text-muted">{avis}</span>}
-          </div>
-        </div>
-
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold">{C.options}</legend>
-          <p className="text-[11px] text-subtle">{C.optionsHelp}</p>
-          {(Object.keys(OPTIONS) as Categorie[]).map((cat) => (
-            <div key={cat} className="flex flex-wrap gap-1.5">
-              {OPTIONS[cat].map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  aria-pressed={choix[cat] === o.id}
-                  onClick={() => appliquerOptions(cat, o.id)}
-                  className={cn(
-                    'rounded-full border px-2.5 py-1 text-xs font-medium transition',
-                    choix[cat] === o.id ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line text-muted hover:border-line-strong',
-                  )}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          ))}
-        </fieldset>
-
-        {/* --- La fiche illustrée, seulement pour un personnage enregistré. */}
-        {fiche && <PanneauFiche fiche={fiche} dispo={imagesDispo} />}
-
-        {/* --- Les réglages que le MOTEUR lit. */}
-        <Controller control={control} name="skin" render={({ field }) => <Swatches legend={C.skin} value={field.value} onChange={field.onChange} palette={SKINS} />} />
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">{C.hair}</legend>
-          <Controller
-            control={control}
-            name="hair"
-            render={({ field }) => <Pills label={C.hair} size="sm" wrap value={field.value} onChange={field.onChange} options={HAIRSTYLES.map((h) => ({ value: h, label: C.hairstyles[h] }))} />}
-          />
-        </fieldset>
-        <Controller control={control} name="hairColor" render={({ field }) => <Swatches legend={C.hairColor} value={field.value} onChange={field.onChange} palette={HAIR} />} />
-        <Controller control={control} name="outfitColor" render={({ field }) => <Swatches legend={C.outfit} value={field.value} onChange={field.onChange} palette={OUTFITS} />} />
-        <label className="flex items-center gap-2.5 text-sm font-semibold">
-          <input type="checkbox" className="size-4 accent-[rgb(var(--accent))]" {...register('glasses')} />
-          <Glasses aria-hidden className="size-4 text-muted" /> {C.glasses}
-        </label>
+        {/* --- La fiche illustrée. Fermée par défaut depuis la bibliothèque
+            fixe (IMAGE_GENERATION_ENABLED) : le panneau n'apparaît que si la
+            génération est ouverte ET le personnage déjà enregistré. */}
+        {fiche && imagesDispo && <PanneauFiche fiche={fiche} dispo={imagesDispo} />}
 
         {/* --- Sa voix. Le même sélecteur que l'écran « Nouvelle vidéo ». */}
         <fieldset>
@@ -365,7 +355,7 @@ function CharacterForm({
           <Button type="button" variant="secondary" size="md" onClick={() => onDone(false)}>
             {C.cancel}
           </Button>
-          <Button type="submit" size="md" disabled={pending}>
+          <Button type="submit" size="md" disabled={pending || !nom.trim()}>
             {pending ? C.saving : C.save}
           </Button>
         </div>
@@ -374,15 +364,15 @@ function CharacterForm({
   );
 }
 
-const NEW: CharacterStyle = { name: '', skin: '#e8b89b', hair: 'short', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false };
-
 export function CharacterManager({
   fiches,
+  modeles,
   voix,
   limit,
   imagesDispo,
 }: {
   fiches: Fiche[];
+  modeles: Modele[];
   voix: Voix[];
   limit: number;
   imagesDispo: boolean;
@@ -394,6 +384,9 @@ export function CharacterManager({
   const [pending, start] = useTransition();
   const toast = useToast();
   const full = fiches.length >= limit;
+  /* Catalogue vide = rien à choisir. On n'ouvre pas une boîte pour y écrire
+     « revenez plus tard » : le bouton est désactivé et l'écran le dit. */
+  const catalogueVide = modeles.length === 0;
   const nomVoix = (id: string | null) => voix.find((v) => v.id === id)?.nom ?? null;
 
   // La boîte se referme : l'accusé de réception passe par un toast, pas par un
@@ -415,12 +408,21 @@ export function CharacterManager({
         lead={C.lead}
         action={
           fiches.length > 0 ? (
-            <Button size="md" disabled={full} onClick={() => setEditing(null)}>
+            <Button size="md" disabled={full || catalogueVide} onClick={() => setEditing(null)}>
               <Plus aria-hidden /> {C.create}
             </Button>
           ) : undefined
         }
       />
+
+      {/* Un bouton grisé sans explication est une impasse : on dit pourquoi il
+          l'est. Seulement quand la liste n'est pas vide — sinon l'état vide
+          porte déjà le message. */}
+      {catalogueVide && fiches.length > 0 && (
+        <p className="mb-6 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-muted">
+          <span className="font-semibold text-fg">{C.comingTitle}</span> — {C.comingText}
+        </p>
+      )}
 
       {/* Le plafond de personnages n'existe que sur les offres qui en ont un :
           sur Créateur et Pro, la ligne n'a rien à dire et n'apparaît pas. */}
@@ -446,12 +448,14 @@ export function CharacterManager({
       {fiches.length === 0 ? (
         <EmptyState
           icon={Users}
-          title={C.emptyTitle}
-          text={C.emptyText}
+          title={catalogueVide ? C.comingTitle : C.emptyTitle}
+          text={catalogueVide ? C.comingText : C.emptyText}
           action={
-            <Button size="md" disabled={full} onClick={() => setEditing(null)}>
-              <Plus aria-hidden /> {C.create}
-            </Button>
+            catalogueVide ? undefined : (
+              <Button size="md" disabled={full} onClick={() => setEditing(null)}>
+                <Plus aria-hidden /> {C.create}
+              </Button>
+            )
           }
         />
       ) : (
@@ -534,7 +538,7 @@ export function CharacterManager({
       <Dialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)}>
         {editing !== undefined && (
           <DialogContent title={editing ? `${C.edit} ${editing.row.name}` : C.create} className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-            <CharacterForm fiche={editing} voix={voix} imagesDispo={imagesDispo} onDone={close} />
+            <CharacterForm fiche={editing} modeles={modeles} voix={voix} imagesDispo={imagesDispo} onDone={close} />
           </DialogContent>
         )}
       </Dialog>

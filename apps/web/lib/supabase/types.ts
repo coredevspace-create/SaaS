@@ -81,7 +81,29 @@ export type CharacterRow = {
   image_path: string | null;
   /** Identifiant ElevenLabs de la voix du personnage. */
   voice: string | null;
+  /** Modèle du catalogue dont il est tiré. Null = décrit à la main. */
+  catalog_id: string | null;
   created_at: string;
+};
+/**
+ * Une entrée de la bibliothèque FIXE de personnages : image fournie par
+ * l'éditeur, réglages 3D saisis une fois dans l'administration.
+ */
+export type CharacterCatalogRow = {
+  id: string;
+  slug: string;
+  name: string;
+  gender: 'fille' | 'garcon' | 'femme' | 'homme' | 'autre';
+  age_bracket: 'enfant' | 'ado' | 'adulte' | 'senior';
+  /** « bucket/chemin » dans le bucket PUBLIC `catalogue`. */
+  image_path: string | null;
+  /** {skin, hair, hairColor, outfitColor, glasses} — ce que le moteur dessine. */
+  style: Record<string, unknown>;
+  voice: string | null;
+  active: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
 };
 /** Quelles histoires utilisent quel personnage (écrit au lancement du
  *  storyboard, lu par la fiche du personnage). */
@@ -379,6 +401,7 @@ export type Database = {
       subscriptions: Table<SubscriptionRow, 'user_id' | 'stripe_subscription_id' | 'price_id' | 'status'>;
       characters: Table<CharacterRow, 'user_id' | 'name' | 'skin' | 'hair' | 'hair_color' | 'outfit_color'>;
       character_images: Table<CharacterImageRow, 'character_id' | 'user_id' | 'path' | 'prompt' | 'model'>;
+      character_catalog: Table<CharacterCatalogRow, 'slug' | 'name' | 'gender' | 'age_bracket' | 'style'>;
       project_characters: Table<ProjectCharacterRow, 'project_id' | 'character_id'>;
       projects: Table<ProjectRow, 'user_id' | 'idea' | 'duration_s' | 'tone' | 'voice'>;
       scripts: Table<ScriptRow, 'project_id' | 'version' | 'lines' | 'model'>;

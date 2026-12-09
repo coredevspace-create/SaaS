@@ -1,7 +1,8 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isFixtureMode, SUPABASE_URL } from '@/lib/supabase/env';
+import { isFixtureMode } from '@/lib/supabase/env';
+import { urlPublique } from '@/lib/storage-public';
 import type { VoiceRow } from '@/lib/supabase/types';
 import { type Voix, type VoixAdministree } from '@/lib/voices/types';
 
@@ -21,13 +22,7 @@ export type { Voix, VoixAdministree } from '@/lib/voices/types';
 
 
 /** Le bucket des échantillons est PUBLIC (voir la migration) : pas d'URL signée. */
-export function urlExtrait(samplePath: string | null): string | null {
-  if (!samplePath) return null;
-  if (/^https?:\/\//.test(samplePath) || samplePath.startsWith('/')) return samplePath;
-  if (!SUPABASE_URL) return null;
-  const [bucket, ...reste] = samplePath.split('/');
-  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${reste.map(encodeURIComponent).join('/')}`;
-}
+export const urlExtrait = urlPublique;
 
 const enVoix = (r: VoiceRow): Voix => ({
   id: r.elevenlabs_id,

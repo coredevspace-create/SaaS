@@ -57,6 +57,34 @@ export const coutEur = (images: number) => images * USD_PAR_IMAGE * EUR_PAR_USD;
 
 export const cleConfiguree = () => Boolean(process.env.GEMINI_API_KEY?.trim());
 
+/**
+ * La génération d'images par l'utilisateur est-elle ouverte ?
+ *
+ * DEUX conditions, et l'interrupteur compte autant que la clé. Les
+ * personnages viennent désormais d'une bibliothèque fixe : plus personne
+ * n'a besoin de générer une image pour créer un personnage. Tout ce code
+ * reste en place pour les offres supérieures, plus tard, mais il est
+ * FERMÉ PAR DÉFAUT — `IMAGE_GENERATION_ENABLED` doit valoir '1' ou 'true'
+ * pour l'ouvrir.
+ *
+ * Fermé par défaut et non ouvert par défaut, parce que l'erreur coûte dans
+ * un seul sens : une fonctionnalité ouverte par inadvertance dépense de
+ * l'argent à chaque clic, une fonctionnalité fermée par inadvertance ne
+ * fait rien du tout.
+ *
+ * CE QU'IL MANQUERA LE JOUR OÙ ON ROUVRE. `produireFiche` part de la
+ * description écrite du personnage, et plus rien ne l'écrit : la
+ * bibliothèque fixe a remplacé le champ de saisie. Rouvrir la génération
+ * demandera donc de redonner une description au personnage — soit en la
+ * reprenant du modèle de catalogue, soit en rendant le champ à
+ * l'utilisateur. Poser la variable d'environnement seule ne suffira pas, et
+ * mieux vaut le lire ici que le découvrir ce jour-là.
+ */
+export function generationActivee(): boolean {
+  const v = process.env.IMAGE_GENERATION_ENABLED?.trim().toLowerCase();
+  return (v === '1' || v === 'true') && cleConfiguree();
+}
+
 export type CodeErreur =
   /** Clé absente, refusée, ou projet sans facturation. */
   | 'cle'

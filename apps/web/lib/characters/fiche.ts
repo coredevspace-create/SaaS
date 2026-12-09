@@ -1,7 +1,7 @@
 import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { IMAGES_PAR_JOUR, type PlanId } from '@/lib/pricing';
-import { IMAGE_MODEL, cleConfiguree, coutEur, genererImage } from '@/lib/images/gemini';
+import { IMAGE_MODEL, coutEur, generationActivee, genererImage } from '@/lib/images/gemini';
 import { RATIO_FICHE, STYLE_VERSION, promptPersonnage, promptRetouche } from './style';
 import { moderer } from '@/lib/moderation';
 
@@ -78,8 +78,11 @@ export interface Demande {
 }
 
 export async function produireFiche(d: Demande): Promise<Succes | Echec> {
-  if (!cleConfiguree()) {
-    return { ok: false, code: 'config', message: 'La génération d’images n’est pas configurée (GEMINI_API_KEY manquante).' };
+  /* Le verrou est ici, au plus près de l'appel payant, et pas seulement sur
+     l'écran : un bouton caché n'est pas une porte fermée, et cette fonction
+     est appelée par une action serveur que n'importe qui peut déclencher. */
+  if (!generationActivee()) {
+    return { ok: false, code: 'config', message: 'La génération d’images est désactivée sur cette offre.' };
   }
   const admin = createAdminClient();
   if (!admin) {

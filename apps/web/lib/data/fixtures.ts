@@ -6,6 +6,7 @@ import type {
   AffiliateSettingsRow,
   AffiliateStats,
   ApiUsageRow,
+  CharacterCatalogRow,
   CharacterRow,
   CommissionRow,
   CreditLedgerRow,
@@ -126,10 +127,64 @@ export const FIXTURE_SCRIPT: ScriptRow = {
    le personnage procédural et un bouton « Générer la fiche », ce qui est
    l'état réel d'un compte neuf — plutôt qu'une jolie image qui ferait croire
    que la génération a déjà tourné. */
+/* ------------------------------------------------------------------ */
+/*  La bibliothèque fixe de personnages                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Les douze entrées de départ, telles qu'elles existent AUJOURD'HUI :
+ * préparées, sans image, donc inactives.
+ *
+ * Ce n'est pas un raccourci d'aperçu, c'est l'état réel du catalogue tant que
+ * les illustrations ne sont pas fournies (docs/images-a-fournir.md). L'écran
+ * des personnages affiche donc « les personnages arrivent bientôt », et
+ * l'administration montre les douze fiches prêtes à recevoir leur image.
+ *
+ * La même liste est insérée en base par la migration
+ * 20261209000004_catalogue_depart.sql. Un test compare les deux : si l'une
+ * bouge sans l'autre, l'aperçu ne montre plus la production.
+ */
+const modele = (
+  slug: string,
+  name: string,
+  gender: CharacterCatalogRow['gender'],
+  age_bracket: CharacterCatalogRow['age_bracket'],
+  style: Record<string, unknown>,
+  position: number,
+): CharacterCatalogRow => ({
+  id: `cat-${slug}`,
+  slug,
+  name,
+  gender,
+  age_bracket,
+  image_path: null,
+  style,
+  voice: null,
+  active: false,
+  position,
+  created_at: day(30),
+  updated_at: day(30),
+});
+
+export const FIXTURE_CATALOG: CharacterCatalogRow[] = [
+  modele('ado-fille-01', 'Léa', 'fille', 'ado', { skin: '#e8b89b', hair: 'ponytail', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false }, 1),
+  modele('ado-garcon-01', 'Noah', 'garcon', 'ado', { skin: '#c98f63', hair: 'short', hairColor: '#1f1a17', outfitColor: '#e8573f', glasses: false }, 2),
+  modele('ado-fille-02', 'Inès', 'fille', 'ado', { skin: '#8d5a3b', hair: 'curly', hairColor: '#241a14', outfitColor: '#2fae6d', glasses: true }, 3),
+  modele('ado-garcon-02', 'Mathis', 'garcon', 'ado', { skin: '#f0c39b', hair: 'curly', hairColor: '#6b4423', outfitColor: '#f2a63b', glasses: false }, 4),
+  modele('enfant-fille-01', 'Jade', 'fille', 'enfant', { skin: '#e8b89b', hair: 'bob', hairColor: '#8a5a2b', outfitColor: '#d95ba0', glasses: false }, 5),
+  modele('enfant-garcon-01', 'Sacha', 'garcon', 'enfant', { skin: '#c98f63', hair: 'buzz', hairColor: '#2b2b33', outfitColor: '#4fc3d9', glasses: false }, 6),
+  modele('prof-femme-01', 'Mme Roux', 'femme', 'adulte', { skin: '#e8b89b', hair: 'bob', hairColor: '#2b2b33', outfitColor: '#2f6f5e', glasses: true }, 7),
+  modele('prof-homme-01', 'M. Bernard', 'homme', 'adulte', { skin: '#8d5a3b', hair: 'buzz', hairColor: '#1a1a1a', outfitColor: '#36506e', glasses: true }, 8),
+  modele('mere-01', 'Maman', 'femme', 'adulte', { skin: '#f0c39b', hair: 'ponytail', hairColor: '#7a4a28', outfitColor: '#b4523f', glasses: false }, 9),
+  modele('pere-01', 'Papa', 'homme', 'adulte', { skin: '#e8b89b', hair: 'short', hairColor: '#4a3326', outfitColor: '#2f3f52', glasses: false }, 10),
+  modele('senior-femme-01', 'Mamie', 'femme', 'senior', { skin: '#f0c39b', hair: 'bob', hairColor: '#c9c4bd', outfitColor: '#8a6ea8', glasses: true }, 11),
+  modele('senior-homme-01', 'Papi', 'homme', 'senior', { skin: '#e8b89b', hair: 'short', hairColor: '#b9b4ad', outfitColor: '#6b6256', glasses: true }, 12),
+];
+
 export const FIXTURE_CHARACTERS: CharacterRow[] = [
-  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', created_at: day(10) },
-  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, description: 'un ado aux cheveux bouclés châtains, en sweat rouge', image_path: null, voice: null, created_at: day(9) },
-  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, description: 'une adulte, carré brun, lunettes, veste verte', image_path: null, voice: 'apercu-femme-adulte', created_at: day(8) },
+  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', catalog_id: 'cat-ado-garcon-01', created_at: day(10) },
+  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, description: 'un ado aux cheveux bouclés châtains, en sweat rouge', image_path: null, voice: null, catalog_id: 'cat-ado-garcon-02', created_at: day(9) },
+  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, description: 'une adulte, carré brun, lunettes, veste verte', image_path: null, voice: 'apercu-femme-adulte', catalog_id: 'cat-prof-femme-01', created_at: day(8) },
 ];
 
 let n = 0;
