@@ -1,5 +1,5 @@
 import React from 'react';
-import { isImplementedSet, SET_LABELS, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
+import { SET_INFO, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
 import { Character, type MaterialKind } from './Character.tsx';
 import { Classroom } from './Classroom.tsx';
 import { Extras } from './Extras.tsx';
@@ -30,13 +30,20 @@ export const Shot: React.FC<{
   shadows?: boolean;
   extrasMode?: 'instanced' | 'naive';
 }> = ({ spec, cast, progress, kind = 'lambert', shadows = false, extrasMode = 'instanced' }) => {
-  // Un décor non implémenté doit échouer franchement. Avant cette garde,
-  // Shot rendait la salle de classe quel que soit `spec.set` : une scène
-  // « chambre de nuit » produisait une salle de classe sans une alerte.
-  if (!isImplementedSet(spec.set)) {
+  // Un décor non dessiné doit échouer franchement.
+  //
+  // Sans cette garde, Shot affichait <Classroom> quel que soit `spec.set` : une
+  // scène « chambre de nuit » se rendait silencieusement en salle de classe.
+  // Une image fausse coûte plus cher qu'un job en erreur — elle est facturée,
+  // livrée, et personne ne sait pourquoi la vidéo ne correspond pas au script.
+  //
+  // `SET_INFO[...].rendered` est la même source que celle qui alimente
+  // RENDERED_SETS, donc le prompt de Claude et le sélecteur de l'interface :
+  // les trois ne peuvent pas diverger.
+  if (!SET_INFO[spec.set]?.rendered) {
     throw new Error(
-      `Décor « ${SET_LABELS[spec.set] ?? spec.set} » non implémenté dans le moteur. ` +
-      `Décors disponibles : salle de classe. Le plan ${spec.shot_id} ne peut pas être rendu.`,
+      `Décor « ${spec.set} » non dessiné par le moteur (plan ${spec.shot_id}). ` +
+      `Décors disponibles : ${Object.keys(SET_INFO).filter((k) => SET_INFO[k as keyof typeof SET_INFO].rendered).join(', ')}.`,
     );
   }
 

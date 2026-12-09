@@ -1,6 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
+import { GlProbe } from './scene/GlProbe.tsx';
 import type { Timeline } from '@storybloc/shared';
 import { Shot } from './scene/Shot.tsx';
 import { Captions, type CaptionStyle } from './Captions.tsx';
@@ -22,6 +23,12 @@ export type VideoProps = {
    * résolution et seule l'image finale serait réduite.
    */
   canvasScale?: number;
+  /**
+   * Fait écrire au rendu le pilote WebGL réellement utilisé, pour que le banc
+   * GPU puisse refuser une mesure faite sur SwiftShader. Jamais activé en
+   * production.
+   */
+  probeGl?: boolean;
   captionStyle?: CaptionStyle;
 };
 
@@ -32,6 +39,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   extrasMode,
   antialias,
   canvasScale = 1,
+  probeGl = false,
   captionStyle = 'reference',
 }) => {
   const frame = useCurrentFrame();
@@ -62,6 +70,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
         shadows={shadows ? 'soft' : false}
         flat
       >
+        {probeGl && <GlProbe />}
         <Shot
           spec={shot.spec}
           cast={timeline.cast}
@@ -97,6 +106,12 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
       {shot.spec.fx && <Fx fx={shot.spec.fx} progress={progress} />}
 
       <Captions words={timeline.words} style={captionStyle} />
+
+      {/* La voix est muxée par Remotion au rendu. Html5Audio gère seul son
+          delayRender : l'image n'est pas capturée avant que l'audio soit prêt. */}
+      {timeline.audio && (
+        <Html5Audio src={/^https?:/.test(timeline.audio) ? timeline.audio : staticFile(timeline.audio)} />
+      )}
     </AbsoluteFill>
   );
 };

@@ -1,0 +1,404 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   DEUX UNIVERS, AUCUNE BASCULE.
+
+   UN SEUL THÈME, BLANC, PARTOUT.
+
+   La landing, /start, le paywall et l'app connectée partagent désormais le
+   même jeu de couleurs : plus de bouton lune, plus de `data-theme`, plus de
+   `prefers-color-scheme`, et plus de thème « cinéma » noir sur la landing.
+   Tout est défini ici, sur :root.
+
+   Ce qui reste sombre, ce sont les OBJETS : le MacBook et les téléphones des
+   maquettes. Un téléphone est noir dans la vraie vie ; il le reste sur fond
+   blanc, posé avec une ombre douce.
+
+   Les couleurs pleines sont des triplets RGB : `rgb(var(--fg) / 5%)` et donc
+   `bg-fg/5` fonctionnent. Les bordures, qui portent déjà une transparence,
+   sont des couleurs complètes.
+   ------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  /* Surfaces. Le gris très clair sert aux sections alternées et aux champs ;
+     `raised` est le blanc des cartes posées sur ce gris. */
+  --bg: 255 255 255;          /* #ffffff */
+  --surface: 247 247 248;     /* #f7f7f8 */
+  --raised: 255 255 255;      /* #ffffff */
+
+  /* Texte. Contrastes calculés (WCAG 2.1, seuil AA 4,5 pour le texte courant)
+     sur le blanc, sur la surface grise #f7f7f8 et sur le fond teinté #fff4ec,
+     dans cet ordre. Les trois valeurs sont recalculées à chaque changement de
+     teinte ; aucune n'est reprise de mémoire.
+
+     --subtle était à #6b7280, soit 4,47 sur le fond teinté : sous le seuil
+     d'un cheveu. Assombri d'un cran à #697080, qui passe sur les trois. */
+  --fg: 17 17 20;             /* #111114 — 18,85 / 17,61 / 17,42 */
+  --muted: 91 95 107;         /* #5b5f6b — 6,38 / 5,95 / 5,89 */
+  --subtle: 105 112 128;      /* #697080 — 4,96 / 4,64 / 4,59 */
+
+  /* Bordures. `line` est le trait de séparation, décoratif : il n'a pas de
+     seuil à tenir. `line-strong` entoure des éléments qu'il faut pouvoir
+     DISTINGUER (champs, boutons secondaires) : 3,24 sur le blanc et 3,03 sur
+     la surface, soit le seuil de 3:1 de la règle 1.4.11. */
+  --line: rgb(232 232 236);   /* #e8e8ec */
+  --line-strong: rgb(142 142 153);  /* #8e8e99 */
+
+  /* ACCENT ORANGE, réglé pour le blanc. Deux valeurs distinctes, et c'est la
+     raison d'être de ces tokens : l'orange de remplissage #ff6b1a n'est qu'à
+     2,85:1 sur blanc — il remplit, il n'écrit pas. */
+  --accent: 255 107 26;       /* #ff6b1a — remplissages, identique à la landing */
+  --on-accent: 26 10 0;       /* #1a0a00 sur #ff6b1a : 6,78 */
+  --accent-ink: 194 65 12;    /* #c2410c — 5,18 / 4,84 / 4,78 : liens, eyebrows */
+  --accent-soft: 255 244 236; /* #fff4ec — badges, onglet actif */
+
+  /* Titres en italique dégradé. L'ambre clair de la landing (#ffb020, 1,83:1
+     sur blanc) y serait illisible : le dégradé passe à deux oranges foncés.
+     #ea580c est à 3,56 / 3,32 / 3,29 — sous le seuil 4,5 du texte courant,
+     au-dessus du seuil 3:1 que la règle 1.4.3 applique au GRAND texte, et
+     c'est son seul emploi : les fins de titre .h1 et .h2, en gras, de 30 px à
+     4,5 rem. Ne pas s'en servir ailleurs. Le second arrêt, #c2410c, est à
+     5,18 / 4,84 / 4,78 : c'est lui qui porte la fin du mot, là où les
+     jambages descendent. */
+  --grad-from: 234 88 12;     /* #ea580c */
+  --grad-to: 194 65 12;       /* #c2410c — 5,18 sur blanc */
+
+  /* Ambre sombre : eyebrows et accents secondaires. Distinct de --accent-ink
+     (rouge-orangé) à l'œil comme au calcul. */
+  --teal: 161 98 7;           /* #a16207 — 4,92 / 4,60 / 4,55 */
+  --teal-soft: 254 250 232;   /* #fefae8 */
+  --gain: 14 122 67;          /* #0e7a43 — 5,41 / 5,05 */
+  --gain-soft: 228 246 236;
+  --warn: 180 83 9;           /* #b45309 — 5,02 / 4,69 */
+  --warn-soft: 254 243 199;
+  --accent-shadow: 0 6px 18px -8px rgb(255 107 26 / 0.6);
+  /* Survol des grands boutons. Sur noir c'était une lueur ; sur blanc une
+     lueur ne se voit pas — c'est l'ombre qui se creuse et le liseré qui
+     apparaît. Le remplissage, lui, ne bouge pas : il porte le contraste du
+     libellé (#1a0a00 sur #ff6b1a, 6,78:1) et l'éclaircir le dégraderait. */
+  --accent-glow: 0 0 0 1px rgb(234 88 12 / 0.35), 0 12px 26px -10px rgb(255 107 26 / 0.65);
+
+  /* OMBRE DES MAQUETTES. Le MacBook et les téléphones restent noirs : ce sont
+     des objets, pas des surfaces de l'interface. Sur blanc il leur faut une
+     ombre portée douce pour qu'ils soient POSÉS et non collés. Deux couches,
+     comme une vraie ombre : un contact court et net, une diffusion longue. */
+  --ombre-objet: 0 2px 6px -2px rgb(17 17 20 / 0.12), 0 24px 48px -20px rgb(17 17 20 / 0.35);
+
+  /* Dégradé de marque : logo, avatar, barres de progression. Mêmes deux
+     teintes des deux côtés — un dégradé ne porte pas de texte, il n'a donc pas
+     de seuil à tenir ; ce qui est écrit dessus utilise --on-accent. */
+  --brand-from: 255 176 32;   /* #ffb020 ambre */
+  --brand-to: 255 107 26;     /* #ff6b1a orange */
+}
+
+/* Fondu vers le fond en haut et en bas d'une section : l'affiche se dissout
+   dans la page au lieu de s'arrêter net. */
+.fade-edges::before,
+.fade-edges::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 7rem;
+  pointer-events: none;
+  z-index: 1;
+}
+.fade-edges::before { top: 0; background: linear-gradient(to bottom, rgb(var(--bg)), transparent); }
+.fade-edges::after { bottom: 0; background: linear-gradient(to top, rgb(var(--bg)), transparent); }
+
+@theme inline {
+  --color-bg: rgb(var(--bg));
+  --color-surface: rgb(var(--surface));
+  --color-raised: rgb(var(--raised));
+  --color-fg: rgb(var(--fg));
+  --color-muted: rgb(var(--muted));
+  --color-subtle: rgb(var(--subtle));
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: rgb(var(--accent));
+  --color-accent-ink: rgb(var(--accent-ink));
+  --color-accent-soft: rgb(var(--accent-soft));
+  --color-on-accent: rgb(var(--on-accent));
+  --color-brand-from: rgb(var(--brand-from));
+  --color-brand-to: rgb(var(--brand-to));
+  --color-teal: rgb(var(--teal));
+  --color-teal-soft: rgb(var(--teal-soft));
+  --color-gain: rgb(var(--gain));
+  --color-gain-soft: rgb(var(--gain-soft));
+  --color-warn: rgb(var(--warn));
+  --color-warn-soft: rgb(var(--warn-soft));
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --shadow-accent: var(--accent-shadow);
+  --shadow-objet: var(--ombre-objet);
+
+  --animate-gradient-pan: gradient-pan 8s linear infinite;
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-word-in: word-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes gradient-pan {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* Opacité de départ non nulle : Chrome ignore un élément à opacité 0 comme
+   candidat LCP, ce qui repousserait la mesure à la fin de l'animation. */
+@keyframes word-in {
+  from { opacity: 0.01; transform: translateY(0.35em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@layer base {
+  html {
+    background: rgb(var(--bg));
+    color: rgb(var(--fg));
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-bg font-sans text-fg;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  /* Anneau de focus visible partout, accent, jamais supprimé. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: rgb(var(--accent) / 0.18);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .h1 {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    font-size: 2.6rem;
+  }
+  @media (min-width: 400px) { .h1 { font-size: 3rem; } }
+  @media (min-width: 768px) { .h1 { font-size: 3.75rem; } }
+  @media (min-width: 1280px) { .h1 { font-size: 4.5rem; } }
+
+  .h2 {
+    font-weight: 700;
+    letter-spacing: -0.75px;
+    line-height: 1.1;
+    font-size: 30px;
+  }
+  @media (min-width: 640px) { .h2 { font-size: 36px; } }
+  @media (min-width: 1024px) { .h2 { font-size: 48px; } }
+
+  .h3 { font-weight: 600; font-size: 18px; line-height: 1.35; }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(var(--teal));
+  }
+  .lead {
+    color: rgb(var(--muted));
+    font-size: 16px;
+    line-height: 1.6;
+  }
+}
+
+@utility text-gradient-live {
+  font-style: italic;
+  background-image: linear-gradient(90deg, rgb(var(--grad-from)), rgb(var(--grad-to)), rgb(var(--grad-from)));
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: var(--animate-gradient-pan);
+  /* L'italique déborde de la boîte : sans marge, la dernière lettre est rognée. */
+  padding-right: 0.08em;
+
+  /* Même défaut par le bas, et c'est celui qui se voyait le plus sur mobile :
+     un fond en background-clip:text n'est peint que sur la boîte de padding.
+     Les mots du titre sont en inline-block (AnimatedTitle) et leur hauteur
+     suit alors line-height, à 1,05 dans .h1 — soit moins que la descente de
+     la fonte. Le bas du g, du y, du p et du q était coupé à l'horizontale.
+     0,12em agrandit la boîte peinte par le bas ; la marge négative de même
+     valeur annule le décalage de ligne que ce padding provoquerait.
+
+     Pas de `display: inline-block` ici, contrairement à la première idée :
+     les mots du héros l'ont déjà, alors que les fins de titre de section
+     (GradientText) sont en inline et DOIVENT pouvoir se couper en plusieurs
+     lignes. Les figer en inline-block ferait déborder un titre long à 390 px. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+/* Séparateur de section : 1 px en dégradé transparent → fg/6 % → transparent. */
+/* Mot du titre animé ET en dégradé : les deux animations dans la même déclaration,
+   sinon l'une écrase l'autre. */
+@utility word-in-gradient {
+  animation: word-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both, gradient-pan 8s linear infinite;
+}
+
+@utility fade-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--fg) / 0.06), transparent);
+}
+
+/* ---------------------------------------------------------------------------
+ * Maquettes d'appareils
+ * ------------------------------------------------------------------------- */
+
+/* Le portable se redresse en entrant dans la vue : la dalle part légèrement
+   basculée en arrière et vient se mettre d'aplomb au fil du défilement.
+   Entièrement en CSS, attaché au défilement — donc rien à charger, rien à
+   mesurer, et aucun risque de laisser l'écran invisible si le script ne part
+   pas : sans `animation-timeline`, la règle est simplement ignorée et
+   l'appareil s'affiche droit. */
+@keyframes pose-3d {
+  from {
+    opacity: 0.45;
+    transform: perspective(1400px) rotateX(9deg) translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pose-3d {
+      animation: pose-3d linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Carrousel des vidéos
+ *
+ * La mécanique est celle d'Embla ; ce qui est ici, c'est la géométrie et le
+ * curseur.
+ *
+ * `--tel` est la largeur du téléphone, `--pas` celle d'une diapositive. Le
+ * pas est volontairement un peu PLUS ÉTROIT que le téléphone : les voisins
+ * empiètent alors légèrement, ce qui comble le vide que le `scale(0.86)`
+ * creuse entre eux. Les deux sont des variables parce que le composant en a
+ * besoin des deux côtés — la diapositive est dimensionnée par `--pas`, le
+ * téléphone qu'elle contient par `--tel`.
+ * ------------------------------------------------------------------------- */
+.carrousel {
+  --tel: min(70vw, 17rem);
+  --pas: calc(var(--tel) * 0.93);
+  cursor: grab;
+}
+
+@media (min-width: 640px) {
+  .carrousel {
+    --tel: 15.5rem;
+  }
+}
+
+/* Classe posée par le composant sur les événements `pointerDown` /
+   `pointerUp` d'Embla, pas par l'état React : c'est pendant le geste. */
+.carrousel.tient {
+  cursor: grabbing;
+}
+
+/* Aucune transition sur le nœud animé. Son échelle et son opacité sont
+   réécrites à chaque image depuis la position réelle du carrousel : une
+   transition par-dessus ne ferait qu'ajouter du retard sur le doigt. */
+.carrousel .tween {
+  transition: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * Mur d'histoires, derrière la maquette de la vidéo de présentation
+ * ------------------------------------------------------------------------- */
+
+/* Le contenu de chaque rangée est dupliqué EXACTEMENT une fois : à -50 %, la
+   seconde copie se retrouve pile là où était la première, et la boucle ne se
+   voit pas. D'où l'écart entre cartes porté par une marge sur la carte et non
+   par un `gap` sur la rangée : avec un `gap`, 2n cartes ne font que 2n-1
+   écarts, et -50 % tombe à un demi-écart près — un petit saut à chaque tour. */
+/* ---------------------------------------------------------------------------
+   L'interface posée sur les vidéos d'exemple (components/marketing/phone-ui).
+   Deux animations, et elles ne tournent que sur le téléphone central.
+   ------------------------------------------------------------------------- */
+
+/* Le disque du son. */
+@keyframes tourne {
+  to { transform: rotate(360deg); }
+}
+
+/* Le titre du son qui défile. Le texte est dupliqué dans le composant, et la
+   piste se décale de la MOITIÉ de sa largeur : la seconde copie arrive donc
+   exactement là où la première est partie, sans saut. Même raisonnement que
+   `mur-defile` plus bas. */
+@keyframes defile-son {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes mur-defile {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.mur-piste {
+  display: flex;
+  width: max-content;
+  animation: mur-defile var(--duree, 80s) linear infinite;
+  animation-direction: var(--sens, normal);
+  will-change: transform;
+}
+
+/* Hors écran, ou vidéo en cours de lecture : on arrête les rangées. Rien ne
+   justifie de faire tourner cinq animations derrière une vidéo qu'on regarde,
+   ni sous une section qu'on a dépassée. `animation-play-state` suspend sans
+   remettre à zéro : la rangée repart d'où elle s'était arrêtée. */
+.mur-gele .mur-piste {
+  animation-play-state: paused;
+}
+
+/* Sur téléphone, plus lentement : les cartes y sont plus petites, et à vitesse
+   égale un petit objet paraît filer. Le facteur s'applique à la durée déclarée
+   en ligne, pour n'avoir qu'un seul réglage par rangée. */
+@media (max-width: 639px) {
+  .mur-piste {
+    animation-duration: calc(var(--duree, 80s) * 1.45);
+  }
+}
+
+/* Battement du bouton de lecture : très lent, et seulement sur l'ombre et
+   l'échelle — pas sur l'opacité, pour ne pas faire clignoter le bouton. */
+@keyframes pouls-lecture {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 34px -8px rgb(255 107 26 / 0.55); }
+  50% { transform: scale(1.055); box-shadow: 0 16px 48px -6px rgb(255 107 26 / 0.85); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pouls-lecture {
+    animation: pouls-lecture 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}

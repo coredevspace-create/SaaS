@@ -1,0 +1,28 @@
+{
+  "name": "@storybloc/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "generate": "node --experimental-strip-types src/cli.ts",
+    "start": "node --experimental-strip-types src/main.ts",
+    "once": "node --experimental-strip-types src/main.ts --once"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.15.0",
+    "@storybloc/shared": "workspace:*",
+    "zod": "^4.1.13",
+    "@remotion/bundler": "4.0.547",
+    "@remotion/renderer": "4.0.547",
+    "@storybloc/renderer": "workspace:*",
+    "@supabase/supabase-js": "2.119.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "@types/pg": "8.23.1"
+  }
+}

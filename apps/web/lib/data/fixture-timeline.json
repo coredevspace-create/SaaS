@@ -1,0 +1,294 @@
+{
+ "catalogVersion": 1,
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "cast": {
+  "moi": {
+   "name": "Moi",
+   "skin": "#e8b89b",
+   "hair": "short",
+   "hairColor": "#3a2a22",
+   "outfitColor": "#3f7fe8",
+   "glasses": false
+  },
+  "mathis": {
+   "name": "Mathis",
+   "skin": "#f0c39b",
+   "hair": "curly",
+   "hairColor": "#6b4423",
+   "outfitColor": "#e8573f",
+   "glasses": false
+  },
+  "la_prof": {
+   "name": "Mme Roux",
+   "skin": "#c98f63",
+   "hair": "bob",
+   "hairColor": "#2b2b33",
+   "outfitColor": "#2fae6d",
+   "glasses": true
+  }
+ },
+ "shots": [
+  {
+   "spec": {
+    "shot_id": "s01",
+    "line": "Lundi, j'ai dit à toute la classe que j'avais un cheval.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "low_angle",
+     "target": "hero",
+     "move": "push_in"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": {
+     "text": "LUNDI",
+     "kind": "shout",
+     "x": 0.5,
+     "y": 0.2
+    }
+   },
+   "startMs": 0,
+   "endMs": 1440
+  },
+  {
+   "spec": {
+    "shot_id": "s02",
+    "line": "Lundi, j'ai dit à toute la classe que j'avais un cheval.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "wide",
+     "target": "room",
+     "move": "orbit"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 20,
+    "board": null,
+    "annotations": [],
+    "fx": null
+   },
+   "startMs": 1440,
+   "endMs": 2879
+  },
+  {
+   "spec": {
+    "shot_id": "s03",
+    "line": "C'était faux, évidemment, j'habite au troisième étage.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": null
+   },
+   "startMs": 2879,
+   "endMs": 6002
+  },
+  {
+   "spec": {
+    "shot_id": "s04",
+    "line": "Mardi, Mathis voulait voir une photo de lui.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "mathis",
+      "pose": "seated_hand_up",
+      "expression": "smile",
+      "anchor": 2
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": null
+   },
+   "startMs": 6002,
+   "endMs": 8905
+  },
+  {
+   "spec": {
+    "shot_id": "s05",
+    "line": "J'ai dessiné un cheval blanc pendant tout le cours d'anglais.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "over_shoulder",
+     "target": "board",
+     "move": "push_in"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": {
+     "illustration": "un cheval blanc dans un pré, soleil",
+     "mode": "svg"
+    },
+    "annotations": [
+     "hearts"
+    ],
+    "fx": null
+   },
+   "startMs": 8905,
+   "endMs": 11854
+  },
+  {
+   "spec": {
+    "shot_id": "s06",
+    "line": "Mercredi, la prof a demandé son nom devant tout le monde.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "la_prof",
+      "pose": "pointing",
+      "expression": "angry",
+      "anchor": 3
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": null
+   },
+   "startMs": 11854,
+   "endMs": 15175
+  },
+  {
+   "spec": {
+    "shot_id": "s07",
+    "line": "J'ai répondu Tonnerre, sans réfléchir une seule seconde.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": {
+     "text": "TONNERRE",
+     "kind": "shout",
+     "x": 0.5,
+     "y": 0.3
+    }
+   },
+   "startMs": 15175,
+   "endMs": 18646
+  },
+  {
+   "spec": {
+    "shot_id": "s08",
+    "line": "Jeudi, Mathis est venu me voir avec une selle.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "mathis",
+      "pose": "standing",
+      "expression": "smile",
+      "anchor": 3
+     },
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "surprised",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": null
+   },
+   "startMs": 18646,
+   "endMs": 21096
+  },
+  {
+   "spec": {
+    "shot_id": "s09",
+    "line": "Son père vend la sienne, et maintenant il faut que j'achète un cheval.",
+    "set": "classroom_day",
+    "camera": {
+     "type": "close_up",
+     "target": "hero",
+     "move": "static"
+    },
+    "characters": [
+     {
+      "ref": "moi",
+      "pose": "seated",
+      "expression": "neutral",
+      "anchor": 0
+     }
+    ],
+    "extras": 4,
+    "board": null,
+    "annotations": [],
+    "fx": {
+     "text": "−1500 €",
+     "kind": "value",
+     "x": 0.5,
+     "y": 0.3
+    }
+   },
+   "startMs": 21096,
+   "endMs": 24981
+  }
+ ]
+}

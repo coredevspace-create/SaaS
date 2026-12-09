@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Refuse un commit qui contient une clé secrète.
+#
+# Le dépôt est public : une clé poussée est compromise dans la minute, et elle
+# reste dans l'historique même après suppression du fichier. Mieux vaut un
+# commit refusé qu'une rotation en urgence.
+#
+# Le hook s'exclut lui-même du scan : ses propres motifs se reconnaissaient,
+# et il refusait sa propre installation.
+set -uo pipefail
+
+# Des valeurs PLAUSIBLES, pas des gabarits : « sb_secret_xxx » dans un fichier
+# d'exemple ne doit pas déclencher d'alerte, sinon le hook est désactivé au
+# bout de deux faux positifs.
+PATTERNS='sb_secret_[A-Za-z0-9]{10,}_[A-Za-z0-9]{6,}|sk-proj-[A-Za-z0-9_-]{40,}|sk-ant-[a-z0-9-]*-[A-Za-z0-9_-]{40,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+
+hits=$(git diff --cached --name-only --diff-filter=ACM | while read -r f; do
+  case "$f" in .githooks/*) continue ;; esac
+  git show ":$f" 2>/dev/null | grep -Eq "$PATTERNS" && echo "$f"
+done)
+
+if [ -n "$hits" ]; then
+  echo "✗ Commit refusé : une clé secrète apparaît dans"
+  echo "$hits" | sed 's/^/    /'
+  echo
+  echo "  Les secrets vont dans .env.local (ignoré par git) ou dans les"
+  echo "  variables d'environnement de Vercel — jamais dans le dépôt."
+  echo "  Faux positif : git commit --no-verify"
+  exit 1
+fi

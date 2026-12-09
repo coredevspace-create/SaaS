@@ -1,0 +1,31 @@
+{
+  "pack": "spike",
+  "generatedFrom": "models",
+  "assets": [
+    {
+      "id": "locker",
+      "source": "locker.gltf",
+      "file": "models/spike/locker.glb",
+      "category": "other",
+      "size_m": {
+        "x": 0.62,
+        "y": 1.72,
+        "z": 0.47
+      },
+      "bounds": {
+        "min": [
+          -0.31,
+          0,
+          -0.21
+        ],
+        "max": [
+          0.31,
+          1.72,
+          0.26
+        ]
+      },
+      "triangles": 24,
+      "bytes": 1216
+    }
+  ]
+}

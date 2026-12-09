@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Storybloc">
+  <!-- Le favicon : même cube que components/logo.tsx, mais en fichier isolé.
+       Pas de page autour pour lui donner une couleur de texte, donc il porte
+       sa propre règle : contour noir sur un navigateur clair, blanc sur un
+       navigateur sombre, où un contour noir se perdrait dans la barre
+       d'onglets. -->
+  <style>
+    svg { --trait: #0A0A0C }
+    @media (prefers-color-scheme: dark) { svg { --trait: #FFFFFF } }
+  </style>
+  <g fill="none" stroke="var(--trait)" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#FF6B1A" d="M9.85,34.00Q10.00,27.00 16.42,24.20L42.58,12.80Q49.00,10.00 55.39,12.85L84.61,25.85Q91.00,28.70 91.00,35.70L91.00,61.70Q91.00,68.70 84.64,71.63L61.36,82.37Q55.00,85.30 48.21,83.59L15.79,75.41Q9.00,73.70 9.15,66.70Z"/>
+    <path d="M13.2,29.2 L50.5,42.4 L87.6,30.6"/>
+    <path d="M50.5,42.4 L54,81.6"/>
+  </g>
+  <g fill="var(--trait)">
+    <rect x="17" y="46.5" width="8" height="11.5" rx="4"/>
+    <rect x="40.5" y="48" width="8" height="11.5" rx="4"/>
+  </g>
+  <path d="M28.5,62.5 q4.6,4.4 9,0.3" fill="none" stroke="var(--trait)" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M65.5,49 L80.5,57.3 L65.5,67.8 Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>

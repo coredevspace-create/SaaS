@@ -88,7 +88,7 @@ export const Classroom: React.FC<{
           le défaut le plus visible du premier rendu. */}
       <group position={[0, 0, -9.3]}>
         {[-5.2, -4.5, -3.8, -3.1].map((x, i) => (
-          <Prop key={i} src="models/locker.gltf" position={[x, 0, 0.25]} shadows={shadows}
+          <Prop key={i} src="models/spike/locker.glb" position={[x, 0, 0.25]} shadows={shadows}
                 tint={['#3a60a0', '#2f7a58', '#3a60a0', '#8a4a3a'][i]} />
         ))}
         {/* porte */}

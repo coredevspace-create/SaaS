@@ -6,7 +6,11 @@ import {
   CAMERA_TYPES,
   EXPRESSIONS,
   HAIRSTYLES,
+  FX_KINDS,
   POSES,
+  RENDERED_SETS,
+  SEATED_POSES,
+  SET_INFO,
   SETS,
 } from './catalog.ts';
 
@@ -62,7 +66,7 @@ export const shotSpecSchema = z
     fx: z
       .object({
         text: z.string().min(1).max(16),
-        kind: z.enum(['value', 'sleep', 'shout']),
+        kind: z.enum(FX_KINDS),
         /** Position dans le cadre, en fraction : 0,5 = centre. */
         x: z.number().min(0).max(1).default(0.5),
         y: z.number().min(0).max(1).default(0.45),
@@ -72,29 +76,56 @@ export const shotSpecSchema = z
   })
   .strict()
   .superRefine((shot, ctx) => {
+    const info = SET_INFO[shot.set];
+    if (!info.rendered) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['set'],
+        message: `le décor "${shot.set}" n'est pas encore rendu ; décors disponibles : ${RENDERED_SETS.join(', ')}`,
+      });
+    }
     // Une caméra qui vise le tableau n'a de sens que dans un décor qui en a un.
-    if (shot.camera.target === 'board' && shot.set !== 'classroom_day') {
+    if (!info.targets.includes(shot.camera.target)) {
       ctx.addIssue({
         code: 'custom',
         path: ['camera', 'target'],
-        message: `le décor "${shot.set}" n'a pas de tableau : camera.target "board" invalide`,
+        message: `le décor "${shot.set}" n'a pas de cible "${shot.camera.target}" (cibles : ${info.targets.join(', ')})`,
       });
     }
-    if (shot.board && shot.set !== 'classroom_day') {
+    if (shot.board && !info.hasBoard) {
       ctx.addIssue({
         code: 'custom',
         path: ['board'],
-        message: `le décor "${shot.set}" n'a pas de surface d'écran-rêve`,
+        message: `le décor "${shot.set}" n'a pas de surface d'écran-rêve : board doit être null`,
       });
     }
+    shot.characters.forEach((c, i) => {
+      if (info.rendered && c.anchor >= info.anchors.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['characters', i, 'anchor'],
+          message: `anchor ${c.anchor} inexistant dans "${shot.set}" (0 à ${info.anchors.length - 1})`,
+        });
+      } else if (SEATED_POSES.includes(c.pose) && !info.seatAnchors.includes(c.anchor)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['characters', i, 'pose'],
+          message: `pose assise "${c.pose}" à l'anchor ${c.anchor}, où il n'y a pas de siège (sièges : ${info.seatAnchors.join(', ')})`,
+        });
+      }
+    });
     // Les anchors doivent être distincts : deux personnages au même endroit se
     // superposent, et c'est invisible dans l'aperçu basse résolution.
+    const refs = shot.characters.map((c) => c.ref);
+    if (new Set(refs).size !== refs.length) {
+      ctx.addIssue({ code: 'custom', path: ['characters'], message: 'un même personnage apparaît deux fois dans le plan' });
+    }
     const anchors = shot.characters.map((c) => c.anchor);
     if (new Set(anchors).size !== anchors.length) {
       ctx.addIssue({
         code: 'custom',
         path: ['characters'],
-        message: 'deux personnages partagent le même anchor',
+        message: 'deux personnages partagent le même anchor : chaque personnage du plan doit avoir un anchor distinct',
       });
     }
   });
@@ -120,6 +151,8 @@ export const timelineSchema = z
     cast: z.record(z.string(), characterStyleSchema),
     shots: z.array(timelineShotSchema).min(1),
     words: z.array(wordSchema),
+    /** Narration : chemin relatif au dossier public du rendu, ou URL signée. */
+    audio: z.string().nullable().default(null),
   })
   .superRefine((tl, ctx) => {
     tl.shots.forEach((s, i) => {
