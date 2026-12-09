@@ -117,24 +117,24 @@ const CHECKED_ON = '2026-12-02';
 const CHECKED_ON_2 = '2026-12-07';
 
 /**
- * ⚠ CORRESPONDANCE À CONFIRMER, pour les trois premières lignes seulement.
+ * CORRESPONDANCE VÉRIFIÉE.
  *
- * Leurs fichiers vidéo ont été fournis sans indication de leur URL. Je les ai
- * associés dans l'ordre de réception, ce qui n'est PAS vérifiable : rien ne
- * garantit que l'aperçu affiché corresponde au lien et au nombre de vues de la
- * même ligne. À confirmer avant toute mise en ligne — un aperçu associé au
- * mauvais compteur de vues est une erreur de fait sur une page de vente.
+ * Les fichiers des trois premières lignes avaient été fournis sans leur URL ;
+ * je les avais associés dans l'ordre de réception, ce qui n'était pas
+ * vérifiable depuis le dépôt. Le propriétaire a contrôlé liens et nombres de
+ * vues le 9 décembre 2026 : l'association est bonne.
  *
- * Repères visuels : « SOLDE 140 € » en vitrine / terrain de basket /
- * maison verte de quartier.
- *
- * Les cinq lignes suivantes, elles, sont sûres : le propriétaire a donné la
+ * Les cinq lignes suivantes l'étaient déjà : le propriétaire avait donné la
  * correspondance vidéo par vidéo, après avoir rejeté l'ordre que j'avais
  * supposé — quatre des cinq lignes auraient été fausses. Aucune voie
  * automatique ne permet de la recalculer (oEmbed de TikTok ne rend ni titre,
  * ni miniature, ni auteur ; le lecteur public n'affiche qu'un écran « ouvre
  * l'application »), d'où l'identifiant qui porte le compte et l'identifiant
  * de la vidéo : le fichier dit lui-même à quelle publication il appartient.
+ *
+ * Les compteurs d'engagement (likes, commentaires, enregistrements,
+ * partages), eux, ne sont toujours pas relevés : les icônes s'affichent sans
+ * nombre, et c'est voulu.
  */
 
 /**

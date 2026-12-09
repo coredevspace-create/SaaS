@@ -43,8 +43,8 @@ export const EDITEUR = {
   /** Nom commercial du service. Connu : c'est le nom du produit. */
   marque: 'Storybloc' as const,
 
-  /** Prénom et NOM de l'entrepreneur individuel. */
-  nom: null as Champ,
+  /** Prénom et NOM de l'entrepreneur individuel. Donné le 2026-12-09. */
+  nom: 'Jules DE KESEL' as Champ,
 
   /**
    * Forme juridique. Pour un entrepreneur individuel, la mention
@@ -56,8 +56,12 @@ export const EDITEUR = {
   /** Adresse du siège de l'activité, telle qu'elle est déclarée. */
   adresse: null as Champ,
 
-  /** Téléphone où l'éditeur peut être joint. Exigé par la LCEN. */
-  telephone: null as Champ,
+  /**
+   * Téléphone où l'éditeur peut être joint. Exigé par la LCEN, article 6
+   * III 1° — c'est précisément pour ça qu'il est public ici, comme le nom.
+   * Donné le 2026-12-09.
+   */
+  telephone: '06 16 12 60 03' as Champ,
 
   /**
    * Adresse de contact. Elle N'EST PAS écrite dans le dépôt : le dépôt est
@@ -85,11 +89,12 @@ export const EDITEUR = {
   tva: null as Champ,
 
   /**
-   * Directeur de la publication (article 6 III 1° e). Pour un site édité par
-   * une personne physique, c'est l'éditeur lui-même : laisser `null` affiche
-   * alors le même nom, une fois celui-ci renseigné.
+   * Directeur de la publication (article 6 III 1° e). Le site est édité par
+   * une personne physique : c'est l'éditeur lui-même. `null` suffirait —
+   * `directeurPublication()` retombe sur `nom` — mais l'écrire évite de
+   * faire dépendre une mention légale d'un repli silencieux.
    */
-  directeurPublication: null as Champ,
+  directeurPublication: 'Jules DE KESEL' as Champ,
 } as const;
 
 /* ---------------------------------------------------------------------------

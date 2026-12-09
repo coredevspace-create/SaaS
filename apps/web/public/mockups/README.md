@@ -68,9 +68,9 @@ d'écart, invisible.
 devient mou. `max-w-[40rem]` est donc sa taille naturelle, et c'est la valeur
 par défaut du composant.
 
-## Licence — à vérifier
+## Licence
 
-La maquette vient d'une banque d'images (le nom de fichier d'origine porte une
-référence de stock). Elle est en production sur une page publique : s'assurer
-que la licence le permet, et ajouter l'attribution si elle est exigée. Ce
-point n'a pas pu être vérifié depuis le dépôt.
+Vérifiée par le propriétaire du projet le 9 décembre 2026 : **usage commercial
+autorisé**, sans attribution exigée. La maquette vient d'une banque d'images
+(le nom de fichier d'origine porte une référence de stock) ; le contrôle a été
+fait hors du dépôt, là où se trouve la facture ou la licence.
