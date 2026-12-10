@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Handshake, Image as ImageIcon, Mic, UserSquare2, Users } from 'lucide-react';
+import { ArrowRight, Handshake, Image as ImageIcon, Mic, PiggyBank, UserSquare2, Users } from 'lucide-react';
 import { PageHeader } from '@/components/app/page-header';
 import { Card } from '@/components/ui/card';
 import { adminData } from '@/lib/data/admin';
@@ -76,6 +76,7 @@ export default async function AdminPage() {
             { href: '/admin/voix', icon: Mic, ...A.sections.voix },
             { href: '/admin/catalogue/personnages', icon: UserSquare2, ...A.sections.catalogue },
             { href: '/admin/catalogue/decors', icon: ImageIcon, ...A.sections.decors },
+            { href: '/admin/marge', icon: PiggyBank, ...A.sections.marge },
           ] as const
         ).map(({ href, icon: Icon, title, text }) => (
           <li key={href}>
@@ -108,8 +109,8 @@ export default async function AdminPage() {
           />
           <Table
             caption={A.costs}
-            head={[A.cols.date, A.cols.project, A.cols.anthropic, A.cols.voice, A.cols.render, A.cols.total]}
-            rows={data.costs.map((c) => [dt.format(new Date(c.date)), c.title, c.anthropic, c.voice, c.render, c.total])}
+            head={[A.cols.date, A.cols.project, A.cols.writing, A.cols.staging, A.cols.voice, A.cols.render, A.cols.total]}
+            rows={data.costs.map((c) => [dt.format(new Date(c.date)), c.title, c.writing, c.staging, c.voice, c.render, c.total])}
           />
           <Table
             caption={A.moderation}

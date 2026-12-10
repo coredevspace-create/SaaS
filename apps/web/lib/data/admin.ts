@@ -7,10 +7,19 @@ import { FIXTURE_JOBS, FIXTURE_MODERATION, FIXTURE_PROJECTS, FIXTURE_USAGE } fro
 export interface FailedJob extends Pick<RenderJobRow, 'id' | 'project_id' | 'stage' | 'error' | 'attempt' | 'created_at'> {
   title: string;
 }
+/**
+ * Le coût d'une vidéo, réparti par MÉTIER et non par fournisseur.
+ *
+ * Avant le 10/12/2026, OpenAI était compté dans la colonne « voix » : depuis
+ * qu'il écrit les scripts, cette colonne additionnait des jetons d'écriture et
+ * des caractères de synthèse. Quatre colonnes, quatre métiers : écriture,
+ * mise en scène, voix, rendu.
+ */
 export interface JobCost {
   jobId: string;
   title: string;
-  anthropic: number;
+  writing: number;
+  staging: number;
   voice: number;
   render: number;
   total: number;
@@ -57,10 +66,11 @@ function aggregate(rows: { job_id: string | null; provider: string; cost_eur: nu
   const m = new Map<string, JobCost>();
   for (const r of rows) {
     if (!r.job_id) continue;
-    const c = m.get(r.job_id) ?? { jobId: r.job_id, title: titles.get(r.job_id) ?? r.job_id.slice(0, 8), anthropic: 0, voice: 0, render: 0, total: 0, date: r.created_at };
+    const c = m.get(r.job_id) ?? { jobId: r.job_id, title: titles.get(r.job_id) ?? r.job_id.slice(0, 8), writing: 0, staging: 0, voice: 0, render: 0, total: 0, date: r.created_at };
     const v = Number(r.cost_eur);
-    if (r.provider === 'anthropic') c.anthropic += v;
-    else if (r.provider === 'elevenlabs' || r.provider === 'openai') c.voice += v;
+    if (r.provider === 'openai') c.writing += v;
+    else if (r.provider === 'anthropic') c.staging += v;
+    else if (r.provider === 'elevenlabs') c.voice += v;
     else c.render += v;
     c.total += v;
     m.set(r.job_id, c);

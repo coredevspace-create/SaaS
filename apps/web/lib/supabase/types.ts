@@ -395,6 +395,25 @@ export type AffiliateStats = {
   total_cents: number;
 };
 
+/**
+ * Une ligne de `subscriber_costs()` : le coût serveur d'un compte sur la
+ * fenêtre. Pas de marge ici — le prix des offres vit dans `lib/pricing.ts`,
+ * et la marge se calcule au moment de l'affichage.
+ */
+export type SubscriberCostRow = {
+  user_id: string;
+  display_name: string | null;
+  plan: PlanTier;
+  member_since: string;
+  videos: number;
+  credits_spent: number;
+  cost_writing: number;
+  cost_staging: number;
+  cost_voice: number;
+  cost_render: number;
+  cost_total: number;
+};
+
 /** Le catalogue des voix (migration 20261208000001). */
 export type VoiceRow = {
   id: string;
@@ -468,6 +487,10 @@ export type Database = {
       normalize_tiktok_handle: { Args: { p_input: string }; Returns: string | null };
       /** Nombre d'histoires par fiche de décor. Vide pour un non-administrateur. */
       set_catalog_usage: { Args: Record<string, never>; Returns: { set_catalog_id: string; stories: number }[] };
+      /** Coût serveur par compte sur une fenêtre glissante. Vide pour un non-administrateur. */
+      subscriber_costs: { Args: { days?: number }; Returns: SubscriberCostRow[] };
+      /** Ce que les comptes administrateurs ont coûté. Hors marge, mais visible. */
+      admin_costs: { Args: { days?: number }; Returns: { cost_total: number; videos: number }[] };
     };
     Enums: {
       plan_tier: PlanTier;

@@ -1,3 +1,5 @@
+import { EUR_PAR_USD, PRIX_VOIX_USD_PAR_CARACTERE, VOIX_MODELE_DEFAUT, coutJetonsUsd, coutRenduUsdParSeconde } from '@storybloc/shared';
+
 /**
  * Modèles et réglages, tous surchargeables par variable d'environnement (§6) :
  * changer de modèle ne doit jamais demander un redéploiement.
@@ -48,38 +50,35 @@ export const config = {
 };
 
 /**
- * Prix en dollars par million de jetons, pour la table `api_usage` (§8).
+ * Les prix ne sont PLUS ici : ils sont dans `@storybloc/shared/couts.ts`,
+ * avec leur source et la date de relevé, parce que le web en a besoin aussi
+ * (page « Marge par abonné », docs/economie-credits.md). Un prix ne doit
+ * exister qu'à un seul endroit.
  *
- * Anthropic : page de prix d'Anthropic. OpenAI : page Pricing, tableau
- * « Standard », contexte court, relevée le 10 décembre 2026. Ce n'est qu'une
- * ESTIMATION destinée à suivre la marge — la facture fait foi, et un modèle
- * absent de cette table donne simplement `cost_eur = 0` plutôt qu'un chiffre
- * inventé.
+ * Ce qui reste ici : les surcharges par variable d'environnement, pour
+ * pouvoir corriger un taux de change ou un prix en production sans attendre
+ * un déploiement.
  */
-const PRICES: Record<string, { in: number; out: number; cacheRead: number }> = {
-  'claude-sonnet-5-5': { in: 2, out: 10, cacheRead: 0.1 },
-  'claude-opus-5-5': { in: 4, out: 20, cacheRead: 0.2 },
-  'claude-haiku-5-5': { in: 0.1, out: 0.5, cacheRead: 0.01 },
-  'gpt-6.2-astra': { in: 8, out: 40, cacheRead: 0.4 },
-  'gpt-6.2-sol': { in: 2, out: 10, cacheRead: 0.1 },
-  'gpt-6.1-terra': { in: 1, out: 5, cacheRead: 0.05 },
-  'gpt-6-luna': { in: 0.1, out: 0.5, cacheRead: 0.01 },
-};
-
-export function estimateCostUsd(
-  model: string,
-  u: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null },
-): number | null {
-  // Les identifiants OpenAI datés (« gpt-6.2-sol-2026-11-04 ») portent le
-  // même prix que leur alias : on retombe sur le préfixe le plus long connu.
-  const p = PRICES[model] ?? PRICES[Object.keys(PRICES).filter((k) => model.startsWith(k)).sort((a, b) => b.length - a.length)[0] ?? ''];
-  if (!p) return null;
-  const read = u.cache_read_input_tokens ?? 0;
-  const write = u.cache_creation_input_tokens ?? 0;
-  return (u.input_tokens * p.in + write * p.in * 1.25 + read * p.cacheRead + u.output_tokens * p.out) / 1e6;
-}
+export const estimateCostUsd = coutJetonsUsd;
 
 /** Conversion pour `api_usage.cost_eur`. Estimation : la facture fait foi. */
-export const EUR_PER_USD = Number(env('STORYBLOC_EUR_PER_USD', '0.92'));
-/** ElevenLabs, palier Scale : 0,000165 $ par caractère (docs/spike-voix.md). */
-export const VOICE_USD_PER_CHAR = Number(env('STORYBLOC_VOICE_USD_PER_CHAR', '0.000165'));
+export const EUR_PER_USD = Number(env('STORYBLOC_EUR_PER_USD', String(EUR_PAR_USD)));
+
+/**
+ * Prix du caractère de synthèse. Défaut : le prix publié du modèle utilisé en
+ * production, relevé le 10/12/2026 (voir `couts.ts`). Était 0,000165 $, soit
+ * le double du prix publié — un relevé ancien jamais revérifié.
+ */
+export const VOICE_USD_PER_CHAR = Number(
+  env('STORYBLOC_VOICE_USD_PER_CHAR', String(PRIX_VOIX_USD_PAR_CARACTERE[env('STORYBLOC_VOICE_MODEL', VOIX_MODELE_DEFAUT)] ?? PRIX_VOIX_USD_PAR_CARACTERE[VOIX_MODELE_DEFAUT])),
+);
+
+/**
+ * Prix de la seconde de vidéo rendue, en euros. Défaut : le coût calculé
+ * depuis les CPU-secondes mesurées au banc et le tarif Fargate publié (voir
+ * `couts.ts`). Il valait 0, ce qui faisait entrer chaque rendu dans
+ * `api_usage` à coût nul et rendait la marge fausse par construction.
+ */
+export const RENDER_EUR_PER_SECOND = Number(
+  env('STORYBLOC_RENDER_EUR_PER_SECOND', String(coutRenduUsdParSeconde() * EUR_PAR_USD)),
+);

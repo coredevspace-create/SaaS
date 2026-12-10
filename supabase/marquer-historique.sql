@@ -48,10 +48,11 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261209000004', 'catalogue_depart'),
   ('20261210000001', 'credits_admin'),
   ('20261210000002', 'credits_x100'),
-  ('20261210000003', 'catalogue_decors')
+  ('20261210000003', 'catalogue_decors'),
+  ('20261210000004', 'marge_abonnes')
 on conflict (version) do nothing;
 
--- Ce que la CLI verra au prochain `supabase db push` : 16 lignes, donc rien
+-- Ce que la CLI verra au prochain `supabase db push` : 17 lignes, donc rien
 -- à faire. Vérification :
 --   select version, name from supabase_migrations.schema_migrations order by version;
 

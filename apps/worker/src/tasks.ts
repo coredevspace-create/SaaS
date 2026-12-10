@@ -17,7 +17,7 @@ import {
   type Word,
 } from '@storybloc/shared';
 import type { Send } from './claude.ts';
-import { EUR_PER_USD, VOICE_USD_PER_CHAR, config } from './config.ts';
+import { EUR_PER_USD, RENDER_EUR_PER_SECOND, VOICE_USD_PER_CHAR, config } from './config.ts';
 import { tx, type Db, type TaskRow } from './db.ts';
 import { InvalidOutputError, MissingKeyError, RefusalError, type CallUsage } from './ia.ts';
 import { moderate, moderateScript } from './moderation.ts';
@@ -394,7 +394,7 @@ async function render(t: TaskRow, d: Deps) {
       'render',
       'remotion-local',
       out.seconds.toFixed(2),
-      (out.seconds * Number(process.env.STORYBLOC_RENDER_EUR_PER_SECOND ?? 0)).toFixed(5),
+      (out.seconds * RENDER_EUR_PER_SECOND).toFixed(5),
     ]);
   });
   d.log?.(`rendu ${p.id} : ${(out.mp4.length / 1e6).toFixed(1)} Mo en ${out.seconds.toFixed(0)} s`);

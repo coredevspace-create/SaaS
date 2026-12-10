@@ -7,7 +7,6 @@ import type {
   AffiliateStats,
   ApiUsageRow,
   CharacterCatalogRow,
-  SetCatalogRow,
   CharacterRow,
   CommissionRow,
   CreditLedgerRow,
@@ -18,7 +17,9 @@ import type {
   ReferralRow,
   RenderJobRow,
   ScriptRow,
+  SetCatalogRow,
   ShotRow,
+  SubscriberCostRow,
   SubscriptionRow,
 } from '@/lib/supabase/types';
 import type { Viewer } from './viewer';
@@ -250,13 +251,49 @@ export const FIXTURE_SUBSCRIPTION: SubscriptionRow = {
   current_period_end: new Date(Date.UTC(2026, 11, 21)).toISOString(), updated_at: day(9),
 };
 
+/**
+ * Consommation d'API d'aperçu. Les quatre métiers sont représentés — OpenAI
+ * écrit, Claude met en scène, ElevenLabs dit, Remotion rend —, sans quoi
+ * l'écran des coûts montrerait trois colonnes sur quatre.
+ */
 export const FIXTURE_USAGE: ApiUsageRow[] = [
-  { id: 1, job_id: 'j-cheval', user_id: U, provider: 'anthropic', model: 'claude-sonnet-5-5', units: 21400, cost_eur: 0.18, created_at: day(0) },
-  { id: 2, job_id: 'j-cheval', user_id: U, provider: 'elevenlabs', model: 'eleven_multilingual_v2', units: 451, cost_eur: 0.07, created_at: day(0) },
-  { id: 3, job_id: 'j-cheval', user_id: U, provider: 'aws', model: 'remotion-lambda', units: 885, cost_eur: 0.06, created_at: day(0) },
-  { id: 4, job_id: 'j-meteo', user_id: U, provider: 'anthropic', model: 'claude-sonnet-5-5', units: 33800, cost_eur: 0.27, created_at: day(6) },
-  { id: 5, job_id: 'j-meteo', user_id: U, provider: 'elevenlabs', model: 'eleven_multilingual_v2', units: 902, cost_eur: 0.15, created_at: day(6) },
+  { id: 1, job_id: 'j-cheval', user_id: U, provider: 'openai', model: 'gpt-6.2-sol', units: 4200, cost_eur: 0.04, created_at: day(0) },
+  { id: 2, job_id: 'j-cheval', user_id: U, provider: 'anthropic', model: 'claude-sonnet-5-5', units: 21400, cost_eur: 0.18, created_at: day(0) },
+  { id: 3, job_id: 'j-cheval', user_id: U, provider: 'elevenlabs', model: 'eleven_multilingual_v2', units: 451, cost_eur: 0.07, created_at: day(0) },
+  { id: 4, job_id: 'j-cheval', user_id: U, provider: 'render', model: 'remotion-lambda', units: 885, cost_eur: 0.06, created_at: day(0) },
+  { id: 5, job_id: 'j-meteo', user_id: U, provider: 'openai', model: 'gpt-6.2-sol', units: 5100, cost_eur: 0.05, created_at: day(6) },
+  { id: 6, job_id: 'j-meteo', user_id: U, provider: 'anthropic', model: 'claude-sonnet-5-5', units: 33800, cost_eur: 0.27, created_at: day(6) },
+  { id: 7, job_id: 'j-meteo', user_id: U, provider: 'elevenlabs', model: 'eleven_multilingual_v2', units: 902, cost_eur: 0.15, created_at: day(6) },
 ];
+
+/**
+ * Ce que `subscriber_costs(30)` rendrait en aperçu. Les montants ne sont PAS
+ * saisis à la main : ils sont additionnés depuis FIXTURE_USAGE ci-dessus, par
+ * métier, comme le ferait la fonction SQL. Un écran d'administration qui
+ * montre des chiffres sans provenance est exactement ce qu'on veut éviter,
+ * même en aperçu.
+ */
+const parMetier = (provider: string) =>
+  Number(FIXTURE_USAGE.filter((u) => u.provider === provider).reduce((s, u) => s + u.cost_eur, 0).toFixed(5));
+
+export const FIXTURE_SUBSCRIBER_COSTS: SubscriberCostRow[] = [
+  {
+    user_id: U,
+    display_name: FIXTURE_VIEWER.displayName,
+    plan: 'createur',
+    member_since: day(60),
+    videos: FIXTURE_JOBS.filter((j) => j.stage === 'done').length,
+    credits_spent: FIXTURE_LEDGER.filter((l) => l.reason === 'reserve' || l.reason === 'refund').reduce((s, l) => s - l.delta, 0),
+    cost_writing: parMetier('openai'),
+    cost_staging: parMetier('anthropic'),
+    cost_voice: parMetier('elevenlabs'),
+    cost_render: parMetier('render'),
+    cost_total: Number(FIXTURE_USAGE.reduce((s, u) => s + u.cost_eur, 0).toFixed(5)),
+  },
+];
+
+/** L'aperçu n'a pas de compte administrateur distinct : rien à montrer. */
+export const FIXTURE_ADMIN_COST = { cout: 0, videos: 0 };
 
 export const FIXTURE_MODERATION: ModerationLogRow[] = [
   { id: 1, user_id: U, project_id: null, surface: 'idea', verdict: 'refused', categories: ['personne_reelle'], excerpt: 'Une histoire sur [nom d’une célébrité] qui…', model: 'claude-haiku-5-5', created_at: day(3) },

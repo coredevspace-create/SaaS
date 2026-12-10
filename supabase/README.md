@@ -58,7 +58,7 @@ Rejoue `apply-pending.sql` sur un Postgres jetable depuis neuf états de départ
 probable de la production, un état en dents de scie, le catalogue sans ses
 personnages, tout sauf les deux dernières, tout sauf la dernière, tout déjà
 appliqué — puis compare le schéma obtenu **dump à dump** à celui qu'on obtient
-en rejouant les 16 migrations dans l'ordre, et vérifie qu'une seconde exécution
+en rejouant les 17 migrations dans l'ordre, et vérifie qu'une seconde exécution
 ne change plus rien.
 
 Un dixième cas ne regarde pas le schéma mais les **données** : un solde écrit
