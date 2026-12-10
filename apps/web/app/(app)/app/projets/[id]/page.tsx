@@ -47,6 +47,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       regenerations={detail.regenerations}
       cost={creditsFor(detail.project.duration_s, detail.project.quality)}
       balance={viewer?.balance ?? 0}
+      unlimited={viewer?.isAdmin ?? false}
     />
   );
 }

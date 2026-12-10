@@ -63,7 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <Logo />
               </Link>
               <div className="ml-auto flex items-center gap-2">
-                <CreditBadge balance={viewer.balance} />
+                <CreditBadge balance={viewer.balance} unlimited={viewer.isAdmin} />
                 <AccountMenu name={viewer.displayName} email={viewer.email} isAdmin={viewer.isAdmin} />
               </div>
             </header>

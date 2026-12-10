@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- DIRE À LA CLI SUPABASE QUE LES 13 MIGRATIONS SONT DÉJÀ PASSÉES
+-- DIRE À LA CLI SUPABASE QUE LES 14 MIGRATIONS SONT DÉJÀ PASSÉES
 --
 -- À lancer UNE SEULE FOIS, dans l'éditeur SQL, APRÈS apply-pending.sql et
 -- AVANT que GitHub Actions ne pousse quoi que ce soit.
@@ -7,7 +7,7 @@
 -- POURQUOI. `supabase db push` compare supabase/migrations/ à la table
 -- supabase_migrations.schema_migrations et rejoue tout ce qui n'y figure pas.
 -- Les migrations ayant été appliquées à la main dans l'éditeur SQL, cette
--- table est vide : au premier passage, l'action essaierait de rejouer les 13
+-- table est vide : au premier passage, l'action essaierait de rejouer les 14
 -- fichiers et tomberait sur « type plan_tier already exists ». Ce script
 -- enregistre l'historique sans rejouer une ligne de SQL — c'est exactement ce
 -- que fait `supabase migration repair --status applied`, en SQL, pour ne pas
@@ -45,10 +45,11 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261209000001', 'characters_images'),
   ('20261209000002', 'expiration'),
   ('20261209000003', 'catalogue_personnages'),
-  ('20261209000004', 'catalogue_depart')
+  ('20261209000004', 'catalogue_depart'),
+  ('20261210000001', 'credits_admin')
 on conflict (version) do nothing;
 
--- Ce que la CLI verra au prochain `supabase db push` : 13 lignes, donc rien
+-- Ce que la CLI verra au prochain `supabase db push` : 14 lignes, donc rien
 -- à faire. Vérification :
 --   select version, name from supabase_migrations.schema_migrations order by version;
 

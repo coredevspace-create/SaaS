@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { isFixtureMode, isSupabaseConfigured } from '@/lib/supabase/env';
+import { isFixtureClient, isFixtureMode, isSupabaseConfigured } from '@/lib/supabase/env';
 import type { PlanTier } from '@/lib/supabase/types';
 import { FIXTURE_VIEWER } from './fixtures';
 
@@ -28,7 +28,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   // l'utilisateur pourrait être pré-rendue au build avec « pas d'utilisateur »
   // (c'est arrivé à /admin quand Supabase n'était pas configuré au build).
   await connection();
-  if (isFixtureMode()) return FIXTURE_VIEWER;
+  if (isFixtureMode()) return isFixtureClient() ? { ...FIXTURE_VIEWER, isAdmin: false } : FIXTURE_VIEWER;
   if (!isSupabaseConfigured()) return null;
 
   const supabase = await createClient();

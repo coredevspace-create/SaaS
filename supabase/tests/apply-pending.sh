@@ -2,7 +2,7 @@
 # Vérifie que supabase/apply-pending.sql rattrape N'IMPORTE QUEL état
 # intermédiaire, et qu'une seconde exécution ne change plus rien.
 #
-# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 13 migrations dans l'ordre,
+# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 14 migrations dans l'ordre,
 # puis `pg_dump --schema-only`. C'est la définition du « schéma courant ».
 #
 # POUR CHAQUE ÉTAT DE DÉPART. On applique les N premières migrations, puis
@@ -32,7 +32,9 @@ dumper() {
     | grep -vE '^[\]*(un)?restrict '
 }
 
-# Les 13 migrations, dans l'ordre du nom de fichier.
+# Toutes les migrations, dans l'ordre du nom de fichier. Le compte n'est pas
+# écrit en dur : ajouter un fichier suffit à l'inclure ici et dans l'état
+# « tout déjà appliqué ».
 mapfile -t MIGRATIONS < <(ls "$MIG"/*.sql | sort)
 N=${#MIGRATIONS[@]}
 
@@ -58,7 +60,7 @@ jouer() {
 }
 
 # ---------- la référence ----------
-echo "▸ référence : 13 migrations sur une base neuve"
+echo "▸ référence : $N migrations sur une base neuve"
 neuve ref_schema
 jouer ref_schema $(seq 1 "$N") || exit 1
 dumper ref_schema > "$TMP/reference.sql" || exit 1
@@ -138,8 +140,9 @@ verifier "schéma initial seul (20261130000001)"                             1
 verifier "tout sauf les migrations des 7 derniers jours (≤ 20261201000005)" 1 2 3 4 5
 verifier "état probable de la production : affiliation/CRM oui, voices non" 1 2 3 4 5 6 7
 verifier "état en dents de scie : 1, 2, 4, 7, 9 posées, les autres non"     1 2 4 7 9
-verifier "catalogue sans ses personnages de départ (12 sur 13)"            $(seq 1 12)
-verifier "tout déjà appliqué (les 13)"                                      $(seq 1 "$N")
+verifier "catalogue sans ses personnages de départ"                        $(seq 1 12)
+verifier "tout sauf la dernière migration (crédit illimité admin manquant)" $(seq 1 $((N - 1)))
+verifier "tout déjà appliqué (les $N)"                                      $(seq 1 "$N")
 
 $PSQL -d postgres -c "drop database if exists ref_schema;" >/dev/null
 

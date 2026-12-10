@@ -26,7 +26,7 @@
 -- production, un état en dents de scie (des fichiers posés dans le désordre,
 -- comme à la main dans l'éditeur SQL), le catalogue sans ses personnages, et
 -- tout déjà appliqué. Après chacun, il compare le schéma obtenu — dump à
--- dump — à celui qu'on obtient en rejouant les 13 migrations dans l'ordre, et
+-- dump — à celui qu'on obtient en rejouant les 14 migrations dans l'ordre, et
 -- vérifie qu'une SECONDE exécution ne change plus rien.
 --
 -- L'ORDRE DES SECTIONS SUIT L'ORDRE DES MIGRATIONS, fichier par fichier :
@@ -1730,6 +1730,58 @@ insert into character_catalog (slug, name, gender, age_bracket, style, position)
   ('senior-femme-01', 'Mamie',      'femme',  'senior', '{"skin":"#f0c39b","hair":"bob","hairColor":"#c9c4bd","outfitColor":"#8a6ea8","glasses":true}',      11),
   ('senior-homme-01', 'Papi',       'homme',  'senior', '{"skin":"#e8b89b","hair":"short","hairColor":"#b9b4ad","outfitColor":"#6b6256","glasses":true}',    12)
 on conflict (slug) do nothing;
+
+
+-- ═══ 20261210000001_credits_admin.sql ═════════════════════════════════════
+-- `reserve_credits` redéfinie : l'administrateur (app_metadata.role dans le
+-- jeton) passe sans contrôle de solde et sans ligne au registre. Le `create
+-- or replace` plus haut l'a déjà posée dans sa version précédente ; celui-ci
+-- la remplace, exactement comme les migrations jouées dans l'ordre.
+
+create or replace function reserve_credits(p_project uuid, p_job uuid)
+returns integer language plpgsql security definer set search_path = public as $$
+declare
+  v_user    uuid;
+  v_cost    integer;
+  v_balance integer;
+begin
+  select user_id into v_user from projects where id = p_project;
+  if v_user is null then
+    raise exception 'projet introuvable: %', p_project using errcode = 'P0002';
+  end if;
+
+  -- Administrateur : illimité. Rien n'est écrit au registre, et
+  -- `credits_charged` reste à 0 — ce rendu n'a coûté aucun crédit.
+  if is_admin() then
+    update render_jobs set credits_charged = 0 where id = p_job;
+    return 0;
+  end if;
+
+  -- Sérialise les réservations concurrentes de cet utilisateur.
+  perform 1 from profiles where id = v_user for update;
+
+  v_cost := credits_for_project(p_project);
+  v_balance := credit_balance(v_user);
+
+  if v_balance < v_cost then
+    raise exception 'crédits insuffisants: % requis, % disponibles', v_cost, v_balance
+      using errcode = 'P0001';
+  end if;
+
+  insert into credit_ledger (user_id, delta, reason, job_id, note)
+  values (v_user, -v_cost, 'reserve', p_job, 'rendu ' || p_project);
+
+  update render_jobs set credits_charged = v_cost where id = p_job;
+  return v_cost;
+exception
+  when unique_violation then
+    -- Déjà réservé pour ce job : on ne débite pas deux fois.
+    return (select -delta from credit_ledger
+            where job_id = p_job and reason = 'reserve' limit 1);
+end $$;
+
+comment on function reserve_credits(uuid, uuid) is
+  'Réserve les crédits d''un rendu. L''administrateur passe sans débit ni ligne au registre ; son coût réel est dans api_usage.';
 
 
 -- ═══ FIN ═══════════════════════════════════════════════════════════════════

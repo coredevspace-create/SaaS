@@ -69,12 +69,19 @@ export function NewVideoForm({
   balance,
   ratios = null,
   renderConfig,
+  unlimited = false,
   plan,
   characters,
   voix,
   defaultIdea = '',
 }: {
   balance: number;
+  /**
+   * Compte d'administration : crédits illimités. L'autorisation réelle est en
+   * base (`reserve_credits` laisse passer l'admin sans débiter) ; ici on
+   * n'affiche pas un solde manquant et on ne désactive pas le bouton.
+   */
+  unlimited?: boolean;
   ratios?: RatioStats | null;
   renderConfig?: RenderConfig;
   plan: string;
@@ -120,7 +127,7 @@ export function NewVideoForm({
   // Jamais une durée en dur : elle vient de l'historique réel dès qu'il existe,
   // et d'un modèle volontairement pessimiste en attendant.
   const eta = estimateRender(durationS, ratios, renderConfig);
-  const missing = Math.max(0, cost - balance);
+  const missing = unlimited ? 0 : Math.max(0, cost - balance);
 
   // Le mode qualité max est réservé au Pro : on le décoche si l'offre ne le permet pas.
   useEffect(() => {
@@ -302,7 +309,9 @@ export function NewVideoForm({
               <Coins aria-hidden className="size-5 text-accent-ink" />
               {t(cost === 1 ? c.costOne : c.costValue, { n: cost })}
             </p>
-            <p className="mt-1 text-[12.5px] text-muted">{t(c.balance, { n: balance })}</p>
+            <p className="mt-1 text-[12.5px] text-muted">
+              {unlimited ? c.balanceUnlimited : t(c.balance, { n: balance })}
+            </p>
 
             <p className="mt-3 text-[13px] text-muted">{c.renderTime}</p>
             <p className="mt-0.5 flex items-center gap-2 text-lg font-bold tracking-tight">

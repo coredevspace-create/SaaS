@@ -3,25 +3,45 @@
 import Link from 'next/link';
 import { useRef } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { ChevronsUpDown, Coins, LogOut, ShieldCheck } from 'lucide-react';
+import { ChevronsUpDown, Coins, Infinity as InfinityIcon, LogOut, ShieldCheck } from 'lucide-react';
 import { LOW_CREDITS } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
-export function CreditBadge({ balance, className }: { balance: number; className?: string }) {
-  const low = balance < LOW_CREDITS;
+/**
+ * Le solde, ou « Illimité » pour le compte d'administration.
+ *
+ * `unlimited` n'affiche pas un faux nombre : le solde réel de l'admin est
+ * zéro, et c'est très bien — la base le laisse passer sans débiter (migration
+ * 20261210000001). Montrer « 0 crédit » serait faux dans l'autre sens, puisque
+ * rien ne le bloque. Ce badge est de l'affichage : il n'autorise rien, et le
+ * cacher n'interdirait rien non plus. La décision est dans `reserve_credits`.
+ */
+export function CreditBadge({
+  balance,
+  unlimited,
+  className,
+}: {
+  balance: number;
+  unlimited?: boolean;
+  className?: string;
+}) {
+  const low = !unlimited && balance < LOW_CREDITS;
+  const Icone = unlimited ? InfinityIcon : Coins;
   return (
     <Link
       href="/app/abonnement"
-      aria-label={t(fr.app.creditsLabel, { n: balance })}
+      aria-label={unlimited ? fr.app.creditsUnlimitedLabel : t(fr.app.creditsLabel, { n: balance })}
       className={cn(
         'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors',
         low ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-fg/4 text-fg hover:border-line-strong',
         className,
       )}
     >
-      <Coins aria-hidden className="size-4" />
-      {t(balance === 1 ? fr.app.creditsOne : fr.app.credits, { n: balance })}
+      <Icone aria-hidden className="size-4" />
+      {unlimited
+        ? fr.app.creditsUnlimited
+        : t(balance === 1 ? fr.app.creditsOne : fr.app.credits, { n: balance })}
       {low && <span className="sr-only">({fr.app.creditsLow})</span>}
     </Link>
   );
@@ -153,7 +173,7 @@ export function SidebarFooter({
   const etiquette = name ?? email ?? fr.app.account;
   return (
     <div className="mt-auto space-y-2 pt-4">
-      <CreditBadge balance={balance} className="w-full justify-center" />
+      <CreditBadge balance={balance} unlimited={isAdmin} className="w-full justify-center" />
       <MenuCompte name={name} email={email} isAdmin={isAdmin}>
         <DropdownMenu.Trigger className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-fg/4">
           <Avatar etiquette={etiquette} className="size-8" />

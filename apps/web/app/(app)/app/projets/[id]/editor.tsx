@@ -46,6 +46,8 @@ export interface EditorProps {
   regenerations: number;
   cost: number;
   balance: number;
+  /** Compte d'administration : crédits illimités (voir `reserve_credits`). */
+  unlimited?: boolean;
 }
 
 type TaskState = { kind: string; status: string; error: string | null; id: string };
@@ -355,7 +357,8 @@ export function StoryboardEditor(p: EditorProps) {
   };
 
   const regenLeft = MAX_REGEN - p.regenerations;
-  const after = p.balance - p.cost;
+  // Pour l'admin, il n'y a pas de « solde après » : rien n'est débité.
+  const after = p.unlimited ? Number.POSITIVE_INFINITY : p.balance - p.cost;
 
   const columns = (
     <>
@@ -453,7 +456,11 @@ export function StoryboardEditor(p: EditorProps) {
             </DialogTrigger>
             <DialogContent title={S.confirmTitle} description={t(S.confirmText, { n: p.cost })}>
               <p className={cn('mt-3 text-sm font-medium', after < 0 ? 'text-accent-ink' : 'text-fg')}>
-                {after < 0 ? S.insufficient : t(S.confirmBalance, { n: after })}
+                {p.unlimited
+                  ? S.confirmBalanceUnlimited
+                  : after < 0
+                    ? S.insufficient
+                    : t(S.confirmBalance, { n: after })}
               </p>
               <div className="mt-6 flex justify-end gap-2">
                 <DialogClose asChild>

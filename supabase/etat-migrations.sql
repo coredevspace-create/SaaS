@@ -61,6 +61,12 @@ from (
                else coalesce((xpath('/row/c/text()',
                       query_to_xml('select count(*) as c from public.character_catalog',
                                    false, true, '')))[1]::text::bigint, 0) >= 12
-          end)
+          end),
+    -- Pas une table ni une colonne : une migration qui ne fait que redéfinir
+    -- une fonction. On cherche donc la marque qu'elle laisse DANS le corps de
+    -- `reserve_credits` — l'appel à is_admin(), absent de la version d'avant.
+    (14, '20261210000001_credits_admin.sql',        'reserve_credits() laisse passer l''administrateur',
+          exists (select 1 from pg_proc
+                   where proname = 'reserve_credits' and prosrc like '%is_admin()%'))
 ) as m(ordre, fichier, objet_teste, presente)
 order by m.ordre;

@@ -14,3 +14,14 @@ export const isFixtureMode = () => process.env.STORYBLOC_FIXTURES === '1' && !is
 
 /** Aperçu sans aucune donnée (STORYBLOC_FIXTURES_EMPTY=1) : sert à vérifier les états vides. */
 export const isFixtureEmpty = () => isFixtureMode() && process.env.STORYBLOC_FIXTURES_EMPTY === '1';
+
+/**
+ * Aperçu en client ordinaire (STORYBLOC_FIXTURES_CLIENT=1).
+ *
+ * Le compte d'aperçu est administrateur par défaut, pour qu'on puisse voir
+ * l'espace d'administration sans backend. Depuis que l'admin a des crédits
+ * illimités, ça cache l'affichage normal du solde : cette variable rend le
+ * compte d'aperçu ordinaire, le temps d'une capture ou d'une relecture. Elle
+ * ne donne aucun droit — elle en retire.
+ */
+export const isFixtureClient = () => isFixtureMode() && process.env.STORYBLOC_FIXTURES_CLIENT === '1';

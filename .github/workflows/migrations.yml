@@ -51,7 +51,7 @@ jobs:
       SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
       # Dernière migration posée à la main. Le garde-fou refuse de rejouer
       # celle-ci ou une plus ancienne.
-      SOCLE: '20261209000004'
+      SOCLE: '20261210000001'
     steps:
       - uses: actions/checkout@v4
 

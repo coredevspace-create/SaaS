@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Coins, Receipt } from 'lucide-react';
+import { Coins, Infinity as InfinityIcon, Receipt } from 'lucide-react';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -47,10 +47,23 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
         </Card>
         <Card className="p-6">
           <p className="text-[13px] font-medium text-muted">{B.balance}</p>
-          <p className={cn('mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight', viewer.balance < LOW_CREDITS && 'text-warn')}>
-            <Coins aria-hidden className="size-6" /> {t(B.credits, { n: viewer.balance })}
+          <p
+            className={cn(
+              'mt-1 flex items-center gap-2 text-3xl font-bold tracking-tight',
+              !viewer.isAdmin && viewer.balance < LOW_CREDITS && 'text-warn',
+            )}
+          >
+            {viewer.isAdmin ? (
+              <>
+                <InfinityIcon aria-hidden className="size-6" /> {B.creditsUnlimited}
+              </>
+            ) : (
+              <>
+                <Coins aria-hidden className="size-6" /> {t(B.credits, { n: viewer.balance })}
+              </>
+            )}
           </p>
-          <p className="mt-1 text-sm text-muted">{fr.pricing.lead}</p>
+          <p className="mt-1 text-sm text-muted">{viewer.isAdmin ? B.creditsUnlimitedNote : fr.pricing.lead}</p>
         </Card>
       </div>
 
