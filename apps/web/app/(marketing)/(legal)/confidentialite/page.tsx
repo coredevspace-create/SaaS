@@ -183,24 +183,29 @@ export default function Page() {
           important de cette page, et il mérite d’être dit sans détour :
         </P>
         <Liste>
-          <Item>l’idée ou le script saisi est envoyé à Anthropic, qui en déduit le scénario et la mise en scène ;</Item>
-          <Item>le texte de la narration est envoyé à ElevenLabs, qui le lit avec la voix choisie ;</Item>
-          <Item>la description d’un personnage ou d’un décor est envoyée à Google, qui en produit l’image.</Item>
+          <Item>l’idée ou le script saisi est envoyé à OpenAI, qui en écrit l’intrigue et le script ;</Item>
+          <Item>
+            ce script est ensuite envoyé à Anthropic, qui le relit (modération) et le découpe en
+            plans — c’est la mise en scène ;
+          </Item>
+          <Item>le texte de la narration est envoyé à ElevenLabs, qui le lit avec la voix choisie.</Item>
         </Liste>
         <P>
-          Ces prestataires agissent comme sous-traitants. Leurs politiques respectives, relevées le 9
-          décembre 2026, ne disent pas toutes la même chose quant à l’entraînement de leurs modèles,
-          et il serait malhonnête de résumer les trois d’une phrase :
+          Ces prestataires agissent comme sous-traitants. Leurs politiques respectives, relevées le
+          10 décembre 2026, ne disent pas toutes la même chose quant à l’entraînement de leurs
+          modèles, et il serait malhonnête de résumer les trois d’une phrase :
         </P>
         <Liste>
           <Item>
-            <strong className="text-fg">Anthropic</strong> s’interdit contractuellement d’entraîner
-            ses modèles sur les contenus transmis par son interface de programmation commerciale.
+            <strong className="text-fg">OpenAI</strong> n’entraîne pas ses modèles sur les données
+            envoyées à son interface de programmation depuis le 1<sup>er</sup> mars 2023, sauf
+            adhésion explicite — que {EDITEUR.marque} n’a pas donnée. Les entrées et les sorties
+            peuvent être conservées jusqu’à trente jours pour détecter les abus, puis sont
+            supprimées.
           </Item>
           <Item>
-            <strong className="text-fg">Google</strong> n’utilise pas les requêtes envoyées à son
-            interface payante pour améliorer ses produits ; il les conserve un temps limité pour
-            détecter les abus. {EDITEUR.marque} utilise exclusivement cette interface payante.
+            <strong className="text-fg">Anthropic</strong> s’interdit contractuellement d’entraîner
+            ses modèles sur les contenus transmis par son interface de programmation commerciale.
           </Item>
           <Item>
             <strong className="text-fg">ElevenLabs</strong> se réserve, dans sa politique générale,

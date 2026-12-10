@@ -12,7 +12,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string; sc
   const { id, sceneId } = await ctx.params;
   const body = await parseBody(req, regenerateSceneIn);
   if (!body.ok) return body.res;
-  const client = await pipelineClient();
+  // Refaire une scène, c'est rappeler Claude : mêmes clés, même garde.
+  const client = await pipelineClient({ ia: true });
   if (!client.ok) return client.res;
   const { data, error } = await client.supabase.rpc('request_scene_regeneration', {
     p_project: id,

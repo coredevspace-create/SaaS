@@ -42,9 +42,6 @@ const send: Deps['send'] = async (params) => {
   if (system.includes(MODERATION_SYSTEM.slice(0, 40))) {
     calls.push('moderation');
     body = refuse ? { verdict: 'refused', categories: ['personne_reelle'], reason: 'Ton idée vise une personne réelle.' } : { verdict: 'allowed', categories: [], reason: '' };
-  } else if (system.includes(SCRIPT_SYSTEM.slice(0, 40))) {
-    calls.push('script');
-    body = SCRIPT;
   } else if (user.includes('Tu régénères')) {
     calls.push('regen');
     body = { cast: [], shots: [shot(0, { camera: { type: 'top_down', target: 'hero', move: 'static' } }), shot(0, { camera: { type: 'wide', target: 'room', move: 'pan' } })] };
@@ -57,6 +54,22 @@ const send: Deps['send'] = async (params) => {
     content: [{ type: 'text', text: JSON.stringify(body), citations: null }],
     usage: { input_tokens: 1000, output_tokens: 400, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
   } as unknown as Anthropic.Beta.Messages.BetaMessage;
+};
+
+/**
+ * Fausse API OpenAI : c'est elle, et elle seule, qui écrit le script. Si un
+ * jour l'écriture repartait chez Claude, la fausse API Claude ci-dessus
+ * rangerait l'appel dans « staging » et la liste `calls` le dirait.
+ */
+const ask: Deps['ask'] = async (params) => {
+  assert.ok(params.instructions.includes(SCRIPT_SYSTEM.slice(0, 40)), 'OpenAI reçoit le prompt d’écriture');
+  calls.push('script');
+  return {
+    model: params.model,
+    status: 'completed',
+    output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(SCRIPT) }] }],
+    usage: { input_tokens: 1000, output_tokens: 400, input_tokens_details: { cached_tokens: 0 } },
+  };
 };
 
 /** Fausse voix : 320 ms par mot, mêmes mots que le texte. */
@@ -75,7 +88,7 @@ const renderVideo: RenderVideo = async ({ timeline, onProgress }) => {
 };
 
 const root = mkdtempSync(join(tmpdir(), 'storybloc-store-'));
-const deps = (): Deps => ({ db, storage: new LocalStorage(root), send, synthesize, renderVideo });
+const deps = (): Deps => ({ db, storage: new LocalStorage(root), send, ask, synthesize, renderVideo });
 
 /** Appel d'une fonction SQL AU NOM d'Alice, comme le ferait le web via PostgREST. */
 async function asUser<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -105,11 +118,13 @@ before(async () => {
 });
 after(async () => db?.end());
 
-test('storyboard : modération, script, mise en scène, voix, en une transaction', { skip }, async () => {
+test('storyboard : modération, script, relecture, mise en scène, voix, en une transaction', { skip }, async () => {
   await asUser('select request_storyboard($1, $2)', [P, JSON.stringify({ characterIds: [CH] })]);
   const r = await runOnce(deps(), 'w-test');
   assert.equal(r?.outcome, 'done');
-  assert.deepEqual(calls.splice(0), ['moderation', 'script', 'staging']);
+  /* Deux modérations : l'idée en entrée, puis le script écrit par OpenAI,
+     avant enregistrement. Toutes deux par Claude. */
+  assert.deepEqual(calls.splice(0), ['moderation', 'script', 'moderation', 'staging']);
 
   const p = await one<{ status: string; title: string; cast_styles: Record<string, { outfitColor: string }> }>('select * from projects where id = $1', [P]);
   assert.equal(p.status, 'storyboard');
@@ -123,8 +138,18 @@ test('storyboard : modération, script, mise en scène, voix, en une transaction
        from (select start_ms, lag(end_ms) over (order by idx) prev from shots where project_id = $1) x`, [P]);
   assert.equal(shots.n, GOOD_STAGING.shots.length);
   assert.equal(shots.gaps, 0, 'plans contigus, calés sur la voix');
-  assert.equal((await one<{ n: number }>(`select count(*)::int n from moderation_logs where project_id = $1 and verdict = 'allowed'`, [P])).n, 1);
-  assert.equal((await one<{ n: number }>(`select count(*)::int n from api_usage where user_id = $1`, [U])).n, 4, '3 appels Claude + 1 voix');
+  assert.equal((await one<{ n: number }>(`select count(*)::int n from moderation_logs where project_id = $1 and verdict = 'allowed'`, [P])).n, 2);
+  assert.deepEqual(
+    (await db.query(`select surface from moderation_logs where project_id = $1 order by created_at`, [P])).rows.map((r) => r.surface),
+    ['idea', 'script'],
+  );
+  assert.equal((await one<{ n: number }>(`select count(*)::int n from api_usage where user_id = $1`, [U])).n, 5, '3 Claude + 1 OpenAI + 1 voix');
+  // Chaque fournisseur est facturé sous son nom : c'est ce qui sépare les
+  // coûts dans l'espace d'administration.
+  assert.deepEqual(
+    (await db.query(`select provider, count(*)::int n from api_usage where user_id = $1 group by provider order by provider`, [U])).rows,
+    [{ provider: 'anthropic', n: 3 }, { provider: 'elevenlabs', n: 1 }, { provider: 'openai', n: 1 }],
+  );
 });
 
 test('régénération : seule la ligne visée change, le compteur avance', { skip }, async () => {

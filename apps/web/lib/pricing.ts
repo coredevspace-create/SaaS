@@ -165,17 +165,3 @@ export const planById = (id: string | null | undefined) => PLANS.find((p) => p.i
  */
 export const CHARACTER_LIMIT: Record<PlanId, number> = { free: 1, starter: 3, createur: Infinity, pro: Infinity };
 
-/**
- * Images de fiche générées par jour et par compte.
- *
- * PROVISOIRE, et dit comme tel. La grille de crédits de la phase 7 n'est pas
- * encore écrite : en attendant, une image coûte un appel facturé et rien ne
- * l'empêchait d'être relancée en boucle. Ce plafond est une protection de
- * marge, pas un palier commercial — il sera remplacé par un vrai coût en
- * crédits, plafond compris, quand la grille existera.
- *
- * Les valeurs tiennent compte de ce qu'une fiche demande en pratique :
- * une génération, puis deux ou trois retouches. Illimité n'a jamais de sens
- * sur un appel payant.
- */
-export const IMAGES_PAR_JOUR: Record<PlanId, number> = { free: 3, starter: 15, createur: 40, pro: 80 };

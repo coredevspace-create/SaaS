@@ -197,6 +197,26 @@ sont tenus identiques par `supabase/tests/10_normalisation_jumelle.sh`, qui
 rejoue les 29 entrées de référence de `lib/crm/handles.cases.ts` des deux
 côtés.
 
+## Variables d'environnement de la génération
+
+Deux clés, deux métiers, et il faut les deux : OpenAI écrit le script, Claude
+le relit et le met en scène. Elles sont lues **côté serveur uniquement** et
+n'atteignent jamais le navigateur.
+
+| Variable | Rôle | Sans elle |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | écriture de l'intrigue et du script | l'écran de création affiche « Bientôt disponible » |
+| `OPENAI_SCRIPT_MODEL` | modèle d'écriture | `gpt-6.2-sol` |
+| `OPENAI_SCRIPT_QUALITY_MODEL` | modèle de l'option « qualité max » (Pro) | `gpt-6.2-astra` |
+| `ANTHROPIC_API_KEY` | mise en scène et modération | idem |
+
+Tant qu'il en manque une, `/api/projects/{id}/storyboard` et la régénération
+d'une scène répondent **503 « Bientôt disponible »** sans rien mettre en file :
+le projet reste en brouillon, et rien n'échoue devant une barre de
+progression. Ce n'est pas une barrière de sécurité — le worker vérifie de son
+côté, puisque c'est lui qui appelle — c'est un aller simple vers un échec
+qu'on évite.
+
 ## Variables d'environnement du CRM
 
 Aucune n'est obligatoire : sans elles, la fiche se remplit à la main et le

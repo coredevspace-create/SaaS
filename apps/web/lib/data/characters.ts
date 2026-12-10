@@ -71,21 +71,3 @@ export async function listerFiches(): Promise<Fiche[]> {
   }));
 }
 
-/**
- * L'historique des images d'un personnage, les plus récentes d'abord, avec
- * leurs URL signées. Sert au retour en arrière après une retouche ratée :
- * chaque image a été payée, aucune n'est jetée.
- */
-export async function listerImages(characterId: string): Promise<Historique[]> {
-  if (isFixtureMode()) return [];
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('character_images')
-    .select('*')
-    .eq('character_id', characterId)
-    .order('created_at', { ascending: false })
-    .limit(12);
-  if (error || !data) return [];
-  const urls = await Promise.all(data.map((r) => signedUrl(r.path)));
-  return data.map((row, i) => ({ row, url: urls[i] ?? null }));
-}

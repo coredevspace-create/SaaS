@@ -5,15 +5,10 @@ import { z } from 'zod';
 import { VOICE_ID_RE } from '@storybloc/shared';
 import { getViewer } from '@/lib/data/viewer';
 import { voixActive } from '@/lib/data/voices';
-import { produireFiche } from '@/lib/characters/fiche';
 import { modeleActif } from '@/lib/catalogue/personnages';
 import { CHARACTER_LIMIT } from '@/lib/pricing';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureMode } from '@/lib/supabase/env';
-import { listerImages } from '@/lib/data/characters';
-import { signedUrl } from '@/lib/storage';
-import type { Historique } from '@/lib/characters/types';
 import { fr, t } from '@/messages/fr';
 
 export type CharacterResult = { ok: true; fixture?: boolean } | { ok: false; message: string };
@@ -110,127 +105,4 @@ export async function deleteCharacter(id: string): Promise<CharacterResult> {
   if (error) return { ok: false, message: fr.characters.error };
   revalidatePath('/app/personnages');
   return { ok: true };
-}
-
-export type FicheResult =
-  | { ok: true; image: string }
-  | { ok: false; message: string };
-
-const ficheInput = z.object({
-  id: z.uuid(),
-  instruction: z.string().trim().max(300).optional(),
-});
-
-/**
- * Génère (ou retouche) l'image de fiche d'un personnage ENREGISTRÉ.
- *
- * Pourquoi « enregistré » : l'image vit dans un dossier nommé par
- * l'identifiant du personnage, et son historique y est rattaché. Générer
- * avant d'enregistrer obligerait à déplacer des fichiers après coup, pour
- * gagner un clic.
- *
- * Une retouche part de l'image COURANTE, qui est renvoyée au modèle. Sans
- * image courante, l'instruction est ignorée et on fait une première
- * génération — plutôt que de refuser un bouton sur lequel on vient de
- * cliquer.
- */
-export async function genererFiche(raw: unknown): Promise<FicheResult> {
-  const parsed = ficheInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: fr.characters.error };
-  const { id, instruction } = parsed.data;
-
-  if (isFixtureMode()) {
-    return { ok: false, message: fr.characters.sheetPreview };
-  }
-
-  const viewer = await getViewer();
-  if (!viewer) return { ok: false, message: fr.app.errorText };
-
-  const supabase = await createClient();
-  /* Lecture sous RLS : si la ligne n'est pas à lui, elle n'existe pas pour
-     lui, et on n'a pas eu besoin de comparer un user_id à la main. */
-  const { data: perso } = await supabase
-    .from('characters')
-    .select('id, name, description, image_path')
-    .eq('id', id)
-    .maybeSingle();
-  if (!perso) return { ok: false, message: fr.characters.error };
-  if (!perso.description?.trim()) return { ok: false, message: fr.characters.sheetNeedsDescription };
-
-  /* L'image courante, pour une retouche. On la retélécharge au lieu de la
-     garder en session : une URL signée expire, et un navigateur qui renvoie
-     des octets n'est pas une source de confiance. */
-  let source: { donnees: Buffer; mime: string } | undefined;
-  if (instruction && perso.image_path) {
-    const admin = createAdminClient();
-    const [bucket, ...rest] = perso.image_path.split('/');
-    const telecharge = admin ? await admin.storage.from(bucket!).download(rest.join('/')) : null;
-    if (telecharge?.data) {
-      source = {
-        donnees: Buffer.from(await telecharge.data.arrayBuffer()),
-        mime: telecharge.data.type || 'image/png',
-      };
-    }
-  }
-
-  const res = await produireFiche({
-    userId: viewer.id,
-    plan: viewer.plan,
-    characterId: perso.id,
-    description: perso.description,
-    instruction: source ? instruction : undefined,
-    source,
-  });
-  if (!res.ok) return { ok: false, message: res.message };
-
-  /* Enregistrement sous l'identité de l'utilisateur : l'historique et la
-     fiche sont SES données, la RLS doit continuer de s'appliquer. */
-  await supabase.from('character_images').insert({
-    character_id: perso.id,
-    user_id: viewer.id,
-    path: res.chemin,
-    prompt: res.prompt,
-    instruction: source ? (instruction ?? null) : null,
-    model: res.modele,
-    style_version: res.styleVersion,
-  });
-  const { error } = await supabase.from('characters').update({ image_path: res.chemin }).eq('id', perso.id);
-  if (error) return { ok: false, message: fr.characters.error };
-
-  const url = await signedUrl(res.chemin);
-  revalidatePath('/app/personnages');
-  return url ? { ok: true, image: url } : { ok: false, message: fr.characters.error };
-}
-
-/**
- * Remet en avant une image déjà produite. Aucun appel payant : c'est
- * exactement la raison pour laquelle l'historique existe.
- */
-export async function choisirImage(raw: unknown): Promise<FicheResult> {
-  const parsed = z.object({ id: z.uuid(), imageId: z.uuid() }).safeParse(raw);
-  if (!parsed.success) return { ok: false, message: fr.characters.error };
-  if (isFixtureMode()) return { ok: false, message: fr.characters.sheetPreview };
-  const supabase = await createClient();
-  const { data: image } = await supabase
-    .from('character_images')
-    .select('path, character_id')
-    .eq('id', parsed.data.imageId)
-    .eq('character_id', parsed.data.id)
-    .maybeSingle();
-  if (!image) return { ok: false, message: fr.characters.error };
-  const { error } = await supabase.from('characters').update({ image_path: image.path }).eq('id', parsed.data.id);
-  if (error) return { ok: false, message: fr.characters.error };
-  const url = await signedUrl(image.path);
-  revalidatePath('/app/personnages');
-  return url ? { ok: true, image: url } : { ok: false, message: fr.characters.error };
-}
-
-/**
- * L'historique des images d'un personnage, pour le panneau de la fiche.
- * Chargé à la demande : la liste des personnages n'a pas besoin de porter
- * douze URL signées par carte.
- */
-export async function historique(id: string): Promise<Historique[]> {
-  if (!z.uuid().safeParse(id).success) return [];
-  return listerImages(id);
 }

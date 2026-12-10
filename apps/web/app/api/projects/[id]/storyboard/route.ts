@@ -12,7 +12,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const body = await parseBody(req, storyboardIn);
   if (!body.ok) return body.res;
-  const client = await pipelineClient();
+  // `ia: true` : sans les clés OpenAI et Anthropic, la tâche échouerait chez
+  // le worker. On répond « Bientôt disponible » avant de la mettre en file.
+  const client = await pipelineClient({ ia: true });
   if (!client.ok) return client.res;
   const { data, error } = await client.supabase.rpc('request_storyboard', { p_project: id, p_payload: body.data });
   if (error) return rpcFailure(error);

@@ -209,8 +209,14 @@ export const SOUS_TRAITANTS: SousTraitant[] = [
     site: 'https://stripe.com',
   },
   {
+    nom: 'OpenAI, L.L.C.',
+    role: "Écriture de l'intrigue et du script à partir de l'idée saisie",
+    pays: 'États-Unis',
+    site: 'https://openai.com',
+  },
+  {
     nom: 'Anthropic PBC',
-    role: "Génération des textes (intrigue, script, storyboard) à partir de l'idée saisie",
+    role: 'Mise en scène (découpage en plans) et modération des textes',
     pays: 'États-Unis',
     site: 'https://www.anthropic.com',
   },
@@ -219,12 +225,6 @@ export const SOUS_TRAITANTS: SousTraitant[] = [
     role: 'Synthèse des voix off à partir du script',
     pays: 'États-Unis',
     site: 'https://elevenlabs.io',
-  },
-  {
-    nom: 'Google LLC',
-    role: 'Génération des images de personnages et de décors (Gemini)',
-    pays: 'États-Unis',
-    site: 'https://ai.google.dev',
   },
   {
     nom: 'Amazon Web Services, Inc.',

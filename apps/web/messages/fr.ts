@@ -361,6 +361,8 @@ export const fr = {
     costValue: '{n} crédits',
     costOne: '{n} crédit',
     costNote: 'Débités seulement au lancement du rendu final, rendus si le rendu échoue.',
+    soon: 'Bientôt disponible',
+    soonText: 'La génération ouvre très bientôt. Tu peux déjà préparer ta vidéo : elle sera enregistrée en brouillon et tu la lanceras d’un clic le jour de l’ouverture.',
     renderTime: 'Durée du rendu',
     renderTimeMeasured: 'Estimé sur tes rendus précédents',
     renderTimeModelled: 'Estimation prudente, affinée dès tes premiers rendus',

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureMode, isSupabaseConfigured } from '@/lib/supabase/env';
+import { generationConfiguree } from '@/lib/ia/disponibilite';
 import { fail } from './respond';
 
 /**
@@ -30,8 +31,28 @@ export function rpcFailure(e: PostgrestError) {
   }
 }
 
-/** Client Supabase de l'utilisateur, ou la réponse à renvoyer si le pipeline est inaccessible. */
-export async function pipelineClient(): Promise<{ ok: true; supabase: Awaited<ReturnType<typeof createClient>> } | { ok: false; res: NextResponse }> {
+/**
+ * Client Supabase de l'utilisateur, ou la réponse à renvoyer si le pipeline
+ * est inaccessible.
+ *
+ * `ia: true` exige en plus que les deux clés de génération soient posées
+ * (OpenAI pour l'écriture, Anthropic pour la mise en scène et la modération).
+ * Sans elles, la demande n'est pas mise en file : elle échouerait chez le
+ * worker, après avoir fait patienter l'utilisateur devant une barre de
+ * progression. Il lit « Bientôt disponible », et son projet reste en
+ * brouillon — à relancer le jour où les clés sont là.
+ */
+export async function pipelineClient(opts: { ia?: boolean } = {}): Promise<{ ok: true; supabase: Awaited<ReturnType<typeof createClient>> } | { ok: false; res: NextResponse }> {
+  if (opts.ia && !generationConfiguree()) {
+    return {
+      ok: false,
+      res: fail(503, {
+        error: 'not_configured',
+        message: 'Bientôt disponible : la génération ouvre très bientôt. Ton projet est enregistré en brouillon.',
+        needs: 'OPENAI_API_KEY et ANTHROPIC_API_KEY',
+      }),
+    };
+  }
   if (isFixtureMode() || !isSupabaseConfigured()) {
     return {
       ok: false,

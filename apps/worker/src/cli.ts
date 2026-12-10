@@ -4,7 +4,7 @@
  *   pnpm --filter @storybloc/worker generate --idea "…" --duration 60 --tone drole
  *
  * Options :
- *   --quality            Opus au lieu de Sonnet (option « qualité max »)
+ *   --quality            les modèles phares des deux fournisseurs (option « qualité max »)
  *   --recurring <json>   personnages récurrents (tableau de { ref, role, style })
  *   --script <json>      saute l'étape 1 (script fourni par l'utilisateur ou repris)
  *   --staging <json>     saute aussi l'étape 2 ({ cast, specs })
@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { projectInputSchema, scriptSchema, type CharacterStyle, type Script, type ShotSpec } from '@storybloc/shared';
 import { anthropicSend, InvalidOutputError, RefusalError, type CallUsage } from './claude.ts';
+import { openaiSend } from './openai.ts';
 import { stageScript, writeScript } from './steps.ts';
 import { synthesize } from './voice.ts';
 import { assembleTimeline, narrationText, timelineDurationMs } from './timeline.ts';
@@ -65,7 +66,7 @@ try {
     console.log('script repris');
   } else {
     step('1. script');
-    const r = await writeScript(input, { send: anthropicSend(), quality: a.quality });
+    const r = await writeScript(input, { send: anthropicSend(), ask: openaiSend(), quality: a.quality });
     usage.push(...r.usage);
     script = r.script;
     console.log(`${script.lines.length} lignes, ${r.attempts} essai(s)`);
@@ -79,7 +80,7 @@ try {
     console.log('mise en scène reprise');
   } else {
     step('2. mise en scène');
-    const r = await stageScript(script, input, { send: anthropicSend(), quality: a.quality });
+    const r = await stageScript(script, input, { send: anthropicSend(), ask: openaiSend(), quality: a.quality });
     usage.push(...r.usage);
     staging = { cast: r.cast, specs: r.specs };
     console.log(`${r.specs.length} plans, ${r.attempts} essai(s)`);

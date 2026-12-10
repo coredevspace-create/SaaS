@@ -5,11 +5,13 @@
  *   pnpm --filter @storybloc/worker once      une tâche puis sortie (débogage)
  *
  * Variables : DATABASE_URL ; SUPABASE_URL + SUPABASE_SECRET_KEY (stockage) ou
- * STORYBLOC_LOCAL_STORAGE ; ANTHROPIC_API_KEY ; ELEVENLABS_API_KEY ou un proxy
- * qui l'injecte ; REMOTION_BROWSER_EXECUTABLE au besoin.
+ * STORYBLOC_LOCAL_STORAGE ; OPENAI_API_KEY (écriture) ; ANTHROPIC_API_KEY
+ * (mise en scène et modération) ; ELEVENLABS_API_KEY ou un proxy qui
+ * l'injecte ; REMOTION_BROWSER_EXECUTABLE au besoin.
  */
 import { hostname } from 'node:os';
 import { anthropicSend } from './claude.ts';
+import { openaiSend } from './openai.ts';
 import { connect } from './db.ts';
 import { renderVideo } from './render.ts';
 import { runLoop, runOnce } from './runner.ts';
@@ -22,6 +24,7 @@ const deps = {
   db,
   storage: storageFromEnv(),
   send: anthropicSend(),
+  ask: openaiSend(),
   synthesize: (text: string, voiceId?: string) => synthesize(text, { voiceId }),
   renderVideo,
   log: (m: string) => console.log(new Date().toISOString(), m),

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { ImageIcon, Pencil, Plus, Sparkles, Trash2, Users } from 'lucide-react';
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { HAIRSTYLES, type CharacterStyle } from '@storybloc/shared';
 import { CharacterPreview } from '@/components/app/character-preview';
 import { EmptyState } from '@/components/app/empty-state';
@@ -17,11 +17,11 @@ import { FieldError, Input, Label } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { useToast } from '@/components/ui/toast';
 import { AGES, type Age, type Modele } from '@/lib/catalogue/types';
-import type { Fiche, Historique } from '@/lib/characters/types';
+import type { Fiche } from '@/lib/characters/types';
 import type { Voix } from '@/lib/voices/types';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
-import { choisirImage, deleteCharacter, genererFiche, historique, saveCharacter } from './actions';
+import { deleteCharacter, saveCharacter } from './actions';
 
 const C = fr.characters;
 
@@ -36,126 +36,6 @@ const toStyle = (f: Fiche): CharacterStyle => ({
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-function PanneauFiche({ fiche, dispo }: { fiche: Fiche; dispo: boolean }) {
-  const [image, setImage] = useState(fiche.image);
-  const [meta, setMeta] = useState<{ date: string; modele: string } | null>(null);
-  const [passe, setPasse] = useState<Historique[] | null>(null);
-  const [instruction, setInstruction] = useState('');
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-
-  const recharger = async () => setPasse(await historique(fiche.row.id));
-
-  const lancer = (retouche: boolean) =>
-    start(async () => {
-      setErreur(null);
-      const res = await genererFiche({ id: fiche.row.id, instruction: retouche ? instruction : undefined });
-      if (!res.ok) {
-        setErreur(res.message);
-        return;
-      }
-      setImage(res.image);
-      setMeta(null);
-      setInstruction('');
-      await recharger();
-    });
-
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
-      <h3 className="text-sm font-semibold">{C.sheet}</h3>
-      <p className="mt-1 text-[11px] leading-snug text-subtle">{C.sheetNote}</p>
-
-      <div className="mt-3 flex gap-4">
-        <div className="relative aspect-3/4 w-28 shrink-0 overflow-hidden rounded-xl border border-line bg-raised">
-          {image ? (
-            /* `unoptimized` : l'URL est signée et expire, l'optimiseur la
-               mettrait en cache plus longtemps qu'elle n'est valable. */
-            <Image src={image} alt={`${C.sheet} ${fiche.row.name}`} fill unoptimized className="object-cover" sizes="112px" />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-1.5 p-2 text-center">
-              <ImageIcon aria-hidden className="size-5 text-subtle" />
-              <span className="text-[10px] leading-tight text-subtle">{C.sheetNone}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-2">
-          {meta && <p className="text-[11px] text-subtle">{t(C.sheetMeta, meta)}</p>}
-          {dispo ? (
-            <>
-              <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => lancer(false)}>
-                <Sparkles aria-hidden /> {image ? C.sheetRegenerate : C.sheetGenerate}
-              </Button>
-              {image && (
-                <div className="flex flex-wrap gap-1.5">
-                  <Input
-                    value={instruction}
-                    onChange={(e) => setInstruction(e.target.value)}
-                    maxLength={300}
-                    placeholder={C.sheetRetouchPlaceholder}
-                    aria-label={C.sheetRetouch}
-                    className="min-w-0 flex-1"
-                  />
-                  <Button type="button" variant="secondary" size="sm" disabled={pending || instruction.trim().length < 3} onClick={() => lancer(true)}>
-                    {C.sheetRetouchSend}
-                  </Button>
-                </div>
-              )}
-              {pending && <p className="text-[11px] text-muted">{C.sheetWorking}</p>}
-            </>
-          ) : (
-            <p className="text-[11px] text-muted">{C.sheetPreview}</p>
-          )}
-          {erreur && (
-            <p role="alert" className="text-[11px] font-medium text-warn">
-              {erreur}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* L'historique : chaque image a coûté un appel facturé, on peut y
-          revenir sans la repayer. Chargé à la demande. */}
-      {passe === null ? (
-        /* Pas d'image, pas d'historique : un bouton qui n'ouvre rien quand on
-           clique dessus est pire que pas de bouton. */
-        image && (
-          <button type="button" onClick={() => void recharger()} className="mt-3 text-[11px] font-semibold text-muted underline-offset-2 hover:underline">
-            {C.sheetHistory}
-          </button>
-        )
-      ) : passe.length > 1 ? (
-        <div className="mt-3">
-          <p className="text-[11px] font-semibold text-muted">{C.sheetHistory}</p>
-          <ul className="mt-1.5 flex flex-wrap gap-2">
-            {passe.map((h) => (
-              <li key={h.row.id}>
-                <button
-                  type="button"
-                  disabled={pending || h.row.path === fiche.row.image_path}
-                  aria-label={`${C.sheetRestore} — ${jour(h.row.created_at)}`}
-                  onClick={() =>
-                    start(async () => {
-                      const res = await choisirImage({ id: fiche.row.id, imageId: h.row.id });
-                      if (res.ok) {
-                        setImage(res.image);
-                        setMeta({ date: jour(h.row.created_at), modele: h.row.model });
-                        await recharger();
-                      } else setErreur(res.message);
-                    })
-                  }
-                  className="relative block aspect-3/4 w-14 overflow-hidden rounded-lg border border-line transition hover:border-accent disabled:opacity-40"
-                >
-                  {h.url && <Image src={h.url} alt="" fill unoptimized className="object-cover" sizes="56px" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 /**
  * La grille de sélection : une vignette par modèle du catalogue.
@@ -228,13 +108,11 @@ function CharacterForm({
   fiche,
   modeles,
   voix,
-  imagesDispo,
   onDone,
 }: {
   fiche: Fiche | null;
   modeles: Modele[];
   voix: Voix[];
-  imagesDispo: boolean;
   onDone: (enregistre: boolean, fixture?: boolean) => void;
 }) {
   const [pending, start] = useTransition();
@@ -329,11 +207,6 @@ function CharacterForm({
           <p className="text-[11px] text-subtle">{C.nameHelp}</p>
         </div>
 
-        {/* --- La fiche illustrée. Fermée par défaut depuis la bibliothèque
-            fixe (IMAGE_GENERATION_ENABLED) : le panneau n'apparaît que si la
-            génération est ouverte ET le personnage déjà enregistré. */}
-        {fiche && imagesDispo && <PanneauFiche fiche={fiche} dispo={imagesDispo} />}
-
         {/* --- Sa voix. Le même sélecteur que l'écran « Nouvelle vidéo ». */}
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">{C.voice}</legend>
@@ -369,13 +242,11 @@ export function CharacterManager({
   modeles,
   voix,
   limit,
-  imagesDispo,
 }: {
   fiches: Fiche[];
   modeles: Modele[];
   voix: Voix[];
   limit: number;
-  imagesDispo: boolean;
 }) {
   const router = useRouter();
   /* `undefined` = fermé, `null` = création, une fiche = modification. */
@@ -538,7 +409,7 @@ export function CharacterManager({
       <Dialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)}>
         {editing !== undefined && (
           <DialogContent title={editing ? `${C.edit} ${editing.row.name}` : C.create} className="max-h-[90dvh] max-w-2xl overflow-y-auto">
-            <CharacterForm fiche={editing} modeles={modeles} voix={voix} imagesDispo={imagesDispo} onDone={close} />
+            <CharacterForm fiche={editing} modeles={modeles} voix={voix} onDone={close} />
           </DialogContent>
         )}
       </Dialog>

@@ -122,11 +122,10 @@ export const FIXTURE_SCRIPT: ScriptRow = {
   created_at: day(0),
 };
 
-/* `image_path` est volontairement null partout : en aperçu, AUCUNE image n'a
-   été générée (il n'y a pas de clé Gemini en aperçu). La fiche affiche donc
-   le personnage procédural et un bouton « Générer la fiche », ce qui est
-   l'état réel d'un compte neuf — plutôt qu'une jolie image qui ferait croire
-   que la génération a déjà tourné. */
+/* `image_path` est volontairement null partout : les personnages viennent
+   d'une bibliothèque fixe, et la fiche affiche le personnage procédural. Plus
+   aucune image n'est produite à la demande — c'est l'état réel d'un compte,
+   pas seulement de l'aperçu. */
 /* ------------------------------------------------------------------ */
 /*  La bibliothèque fixe de personnages                                */
 /* ------------------------------------------------------------------ */

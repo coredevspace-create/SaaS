@@ -2,6 +2,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { estimateCostUsd, type Effort } from './config.ts';
+import { InvalidOutputError, RefusalError, correctionMessage, type CallUsage } from './ia.ts';
+
+/* Types et erreurs communs aux deux fournisseurs : définis dans ia.ts,
+   réexportés ici pour ne pas obliger chaque appelant à savoir d'où ils
+   viennent. */
+export { InvalidOutputError, RefusalError, type CallUsage };
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type BetaParams = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
@@ -11,39 +17,6 @@ export type Send = (params: BetaParams) => Promise<BetaMessage>;
 
 export function anthropicSend(client = new Anthropic()): Send {
   return (params) => client.beta.messages.stream(params).finalMessage();
-}
-
-export interface CallUsage {
-  label: string;
-  attempt: number;
-  model: string;
-  input_tokens: number;
-  output_tokens: number;
-  cache_read_input_tokens: number;
-  cache_creation_input_tokens: number;
-  cost_usd: number | null;
-}
-
-/** Claude a refusé la demande : on ne relance pas, c'est une décision de modération. */
-export class RefusalError extends Error {
-  readonly category: string | null;
-  readonly usage: CallUsage[];
-  constructor(category: string | null, usage: CallUsage[]) {
-    super(`refus du modèle${category ? ` (${category})` : ''}`);
-    this.category = category;
-    this.usage = usage;
-  }
-}
-
-/** Sortie toujours invalide après toutes les relances. */
-export class InvalidOutputError extends Error {
-  readonly problems: string[];
-  readonly usage: CallUsage[];
-  constructor(problems: string[], usage: CallUsage[]) {
-    super(`sortie invalide après relances :\n- ${problems.slice(0, 12).join('\n- ')}`);
-    this.problems = problems;
-    this.usage = usage;
-  }
 }
 
 /** Les catégories de refus pour lesquelles Anthropic propose un modèle de repli. */
@@ -91,6 +64,7 @@ export async function structuredCall<W, R>(opts: {
     });
 
     usage.push({
+      provider: 'anthropic',
       label: opts.label,
       attempt,
       model: res.model,
@@ -127,13 +101,7 @@ export async function structuredCall<W, R>(opts: {
     }
 
     messages.push({ role: 'assistant', content: res.content as Anthropic.Beta.Messages.BetaContentBlockParam[] });
-    messages.push({
-      role: 'user',
-      content:
-        `Ta réponse ne passe pas la validation (${problems.length} problème${problems.length > 1 ? 's' : ''}) :\n` +
-        problems.map((p) => `- ${p}`).join('\n') +
-        '\n\nCorrige uniquement ce qui est signalé et renvoie le JSON complet.',
-    });
+    messages.push({ role: 'user', content: correctionMessage(problems) });
   }
 
   throw new InvalidOutputError(problems, usage);

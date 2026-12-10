@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { PageHeader } from '@/components/app/page-header';
 import { getRenderTimeRatios, listCharacters } from '@/lib/data/projects';
 import { getViewer } from '@/lib/data/viewer';
+import { generationConfiguree } from '@/lib/ia/disponibilite';
 import { listerVoix } from '@/lib/data/voices';
 import { readRenderConfig } from '@storybloc/shared';
 import { fr } from '@/messages/fr';
@@ -18,7 +19,7 @@ export default async function NouvellePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title={fr.create.title} lead={fr.create.lead} />
-      <NewVideoForm balance={viewer?.balance ?? 0} unlimited={viewer?.isAdmin ?? false} plan={viewer?.plan ?? 'free'} characters={characters} voix={voix} defaultIdea={idee?.slice(0, 600) ?? ''} ratios={ratios} renderConfig={renderConfig} />
+      <NewVideoForm balance={viewer?.balance ?? 0} unlimited={viewer?.isAdmin ?? false} generationDispo={generationConfiguree()} plan={viewer?.plan ?? 'free'} characters={characters} voix={voix} defaultIdea={idee?.slice(0, 600) ?? ''} ratios={ratios} renderConfig={renderConfig} />
     </>
   );
 }

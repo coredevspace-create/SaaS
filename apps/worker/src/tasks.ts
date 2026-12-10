@@ -16,10 +16,12 @@ import {
   type TimelineShot,
   type Word,
 } from '@storybloc/shared';
-import { InvalidOutputError, RefusalError, type CallUsage, type Send } from './claude.ts';
-import { EUR_PER_USD, VOICE_USD_PER_CHAR } from './config.ts';
+import type { Send } from './claude.ts';
+import { EUR_PER_USD, VOICE_USD_PER_CHAR, config } from './config.ts';
 import { tx, type Db, type TaskRow } from './db.ts';
-import { moderate } from './moderation.ts';
+import { InvalidOutputError, MissingKeyError, RefusalError, type CallUsage } from './ia.ts';
+import { moderate, moderateScript } from './moderation.ts';
+import { OpenAIHttpError, type AskOpenAI } from './openai.ts';
 import type { RenderVideo } from './render.ts';
 import { toSrt } from './srt.ts';
 import { stageScript, structureUserScript, writeScript } from './steps.ts';
@@ -30,7 +32,10 @@ import { VoiceError, type Narration } from './voice.ts';
 export interface Deps {
   db: Db;
   storage: Storage;
+  /** Claude : mise en scène et modération. */
   send: Send;
+  /** OpenAI : écriture de l'intrigue et du script. */
+  ask: AskOpenAI;
   /** `voiceId` : la voix choisie par l'utilisateur (`projects.voice`). */
   synthesize: (text: string, voiceId?: string) => Promise<Narration>;
   renderVideo: RenderVideo;
@@ -47,7 +52,10 @@ export class FinalError extends Error {}
 /** Passager (réseau, surcharge, 5xx) ou définitif ? */
 export function isRetryable(e: unknown): boolean {
   if (e instanceof FinalError || e instanceof RefusalError || e instanceof InvalidOutputError) return false;
+  // Clé absente ou refusée : relancer ne pose pas la variable d'environnement.
+  if (e instanceof MissingKeyError) return false;
   if (e instanceof VoiceError) return !e.final;
+  if (e instanceof OpenAIHttpError) return e.status === 408 || e.status === 409 || e.status === 429 || e.status >= 500;
   if (e instanceof Anthropic.APIError) return e.status === undefined || e.status === 408 || e.status === 409 || e.status === 429 || e.status >= 500;
   return true;
 }
@@ -55,6 +63,9 @@ export function isRetryable(e: unknown): boolean {
 /** Message montré à l'utilisateur pour une erreur qui n'en porte pas un. */
 export function userMessage(e: unknown, kind: TaskRow['kind']): string {
   if (e instanceof FinalError) return e.message;
+  /* Pas de clé : ce n'est pas une panne, c'est une étape pas encore ouverte.
+     L'utilisateur lit « bientôt disponible », jamais le nom de la variable. */
+  if (e instanceof MissingKeyError) return 'Cette étape est bientôt disponible. Ton projet est enregistré.';
   if (e instanceof VoiceError) return e.message;
   if (e instanceof RefusalError) return 'Cette histoire ne peut pas être traitée. Reformule ton idée.';
   return kind === 'render'
@@ -120,7 +131,7 @@ async function recordUsage(c: pg.PoolClient, userId: string, jobId: string | nul
     await c.query('insert into api_usage (job_id, user_id, provider, model, units, cost_eur) values ($1,$2,$3,$4,$5,$6)', [
       jobId,
       userId,
-      'anthropic',
+      u.provider,
       u.model,
       u.input_tokens + u.output_tokens + u.cache_read_input_tokens + u.cache_creation_input_tokens,
       ((u.cost_usd ?? 0) * EUR_PER_USD).toFixed(5),
@@ -207,9 +218,24 @@ async function storyboard(t: TaskRow, d: Deps) {
   );
   if (mod.result.verdict === 'refused') throw new FinalError(`Idée refusée : ${mod.result.reason}`);
 
-  // 1-2. Script puis mise en scène.
-  const opts = { send: d.send, quality: p.quality };
+  // 1. Script, écrit par OpenAI.
+  const opts = { send: d.send, ask: d.ask, quality: p.quality };
   const s = payload.script ? await structureUserScript(payload.script, input, opts) : await writeScript(input, opts);
+
+  /* 1 bis. Relecture du script par Claude, AVANT de l'enregistrer. L'idée de
+     départ a déjà été jugée ; c'est le texte produit qui sera mis en voix et
+     publié, et ce n'est pas le même texte. Relu par l'autre fournisseur :
+     un modèle juge mal sa propre sortie. */
+  const modScript = await moderateScript(s.script, d.send);
+  await d.db.query(
+    'insert into moderation_logs (user_id, project_id, surface, verdict, categories, excerpt, model) values ($1,$2,$3,$4,$5,$6,$7)',
+    [p.user_id, p.id, 'script', modScript.result.verdict, modScript.result.categories, s.script.lines.map((l) => l.text).join(' ').slice(0, 200), modScript.model],
+  );
+  if (modScript.result.verdict === 'refused') {
+    throw new FinalError(`Le script écrit n'a pas passé la relecture : ${modScript.result.reason} Reformule ton idée.`);
+  }
+
+  // 2. Mise en scène, par Claude.
   const staged = await stageScript(s.script, input, opts);
 
   // 3. Voix et timings, puis timeline.
@@ -218,7 +244,7 @@ async function storyboard(t: TaskRow, d: Deps) {
 
   const roles = new Map(s.script.characters.map((ch) => [ch.ref, ch.role]));
   const cast = Object.fromEntries(Object.entries(staged.cast).map(([k, v]) => [k, { ...v, role: roles.get(k) ?? '' }]));
-  const usage = [...mod.usage, ...s.usage, ...staged.usage];
+  const usage = [...mod.usage, ...s.usage, ...modScript.usage, ...staged.usage];
 
   await tx(d.db, async (c) => {
     const { rows } = await c.query<{ v: number }>('select coalesce(max(version), 0) + 1 as v from scripts where project_id = $1', [p.id]);
@@ -228,7 +254,7 @@ async function storyboard(t: TaskRow, d: Deps) {
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         p.id, rows[0]!.v, JSON.stringify(s.script.lines), s.script.lines[0]?.text ?? null, s.script.description, s.script.hashtags,
-        s.usage[0]?.model ?? 'claude', narration.model, tokensIn, usage.reduce((n, u) => n + u.output_tokens, 0), ref, JSON.stringify(narration.words),
+        s.usage[0]?.model ?? config.openaiScriptModel, narration.model, tokensIn, usage.reduce((n, u) => n + u.output_tokens, 0), ref, JSON.stringify(narration.words),
       ],
     );
     await rewriteShots(c, p.id, shots);
@@ -269,7 +295,7 @@ async function regenerateScene(t: TaskRow, d: Deps) {
     `Tu régénères la mise en scène de cette seule ligne (line 0) dans une vidéo plus longue. ` +
     `Plans actuels de cette ligne : ${current}. Propose une mise en scène nettement différente.` +
     (instruction ? `\nConsigne de l'utilisateur : ${instruction}` : '');
-  const staged = await stageScript(sub, { recurring: cast }, { send: d.send, quality: p.quality, extra });
+  const staged = await stageScript(sub, { recurring: cast }, { send: d.send, ask: d.ask, quality: p.quality, extra });
 
   // Les nouveaux plans remplacent ceux de la ligne, à la même place.
   const specs: ShotSpec[] = [];

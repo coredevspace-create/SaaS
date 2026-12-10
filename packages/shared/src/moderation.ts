@@ -6,8 +6,8 @@ import { z } from 'zod';
  * Il est appliqué à DEUX moments, et c'est pour ça qu'il vit ici :
  *   · dans le worker, sur l'idée ou le script, avant le moindre appel payant
  *     (§10) ;
- *   · dans l'application web, sur la description d'un personnage ou d'un
- *     décor, avant de demander une image à Gemini.
+ *   · dans l'application web, sur les textes libres qu'un utilisateur
+ *     écrit à propos d'un personnage ou d'un décor.
  *
  * Deux copies de ces règles finiraient par diverger, et la divergence se
  * ferait toujours dans le même sens : celle qu'on oublie de mettre à jour

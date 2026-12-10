@@ -48,7 +48,9 @@ export function GenerationScreen({ projectId }: { projectId: string }) {
       if (!res) return setPhase({ kind: 'error', message: fr.app.errorText });
       const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string; taskId?: string };
       if (!res.ok) {
-        return setPhase({ kind: 'error', message: res.status === 503 ? g.notReady : body.message ?? fr.app.errorText });
+        // Le serveur sait POURQUOI c'est indisponible (clés absentes, aperçu) :
+        // son message est meilleur que le nôtre quand il y en a un.
+        return setPhase({ kind: 'error', message: body.message ?? (res.status === 503 ? g.notReady : fr.app.errorText) });
       }
       // Suivi de LA tâche mise en file, jusqu'au storyboard prêt ou à l'échec
       // (dont le refus de modération, avec sa raison).

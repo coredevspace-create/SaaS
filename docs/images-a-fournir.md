@@ -87,11 +87,11 @@ de un.
 
 ## 5. Le prompt de style
 
-C'est le cœur du document. Le texte ci-dessous est **exactement** celui que le
-code utilisait pour produire les fiches par Gemini
-(`apps/web/lib/characters/style.ts`). En l'employant, tes images appartiennent
-au même monde que celles que l'application pourrait générer plus tard, et —
-surtout — au même monde que le rendu 3D des vidéos.
+C'est le cœur du document. Le texte ci-dessous est **exactement** celui que porte
+le code (`apps/web/lib/characters/style.ts`). Il n'est plus envoyé à une API :
+c'est toi qui le colles dans **ChatGPT** (génération d'images). En l'employant, tes images appartiennent
+toutes au même monde, et — surtout — au même monde que le rendu 3D des
+vidéos.
 
 Il est en anglais : les modèles d'image suivent nettement mieux des consignes
 de cadrage en anglais. Ce texte n'est jamais montré à un utilisateur.
@@ -116,7 +116,7 @@ No text, no letters, no logo, no watermark, no signature, no frame, no border, n
 Not photorealistic, not anime, not pixel art, not a line drawing.
 ```
 
-Dans Gemini (ou tout autre générateur), demande un **rapport 3:4**.
+Dans ChatGPT (ou tout autre générateur), demande un **rapport 3:4**.
 
 ### Les douze descriptions à glisser dans le trou
 
@@ -170,8 +170,10 @@ travail de réglage consiste à rapprocher les deux**. Une illustration
 magnifique dont les réglages ne correspondent pas donne un créateur déçu à la
 première vidéo.
 
-La question de faire entrer ces images dans le rendu lui-même est traitée dans
-`docs/personnages-images.md` (option C). Elle reste ouverte.
+Faire entrer ces images dans le rendu lui-même — en plaquer une sur un
+panneau à l'écran plutôt que de dessiner le personnage en 3D — reste une
+question ouverte. Elle coûterait un plan fixe là où le moteur sait animer, et
+n'a donc jamais été tranchée en sa faveur.
 
 ---
 

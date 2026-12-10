@@ -70,6 +70,7 @@ export function NewVideoForm({
   ratios = null,
   renderConfig,
   unlimited = false,
+  generationDispo = true,
   plan,
   characters,
   voix,
@@ -82,6 +83,12 @@ export function NewVideoForm({
    * n'affiche pas un solde manquant et on ne désactive pas le bouton.
    */
   unlimited?: boolean;
+  /**
+   * Les deux clés de génération sont-elles posées ? Non = « Bientôt
+   * disponible », dit AVANT qu'on écrive six cents caractères, pas après.
+   * Le projet reste créable : il part en brouillon.
+   */
+  generationDispo?: boolean;
   ratios?: RatioStats | null;
   renderConfig?: RenderConfig;
   plan: string;
@@ -329,6 +336,12 @@ export function NewVideoForm({
               <Link href="/app/abonnement" className="font-semibold underline underline-offset-2">
                 {c.recharge}
               </Link>
+            </p>
+          )}
+
+          {!generationDispo && (
+            <p className="rounded-xl border border-line bg-fg/4 px-3 py-2.5 text-[13px] text-muted">
+              <strong className="font-semibold text-fg">{c.soon}</strong> — {c.soonText}
             </p>
           )}
 
