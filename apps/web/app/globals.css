@@ -360,6 +360,23 @@
   to { transform: translate3d(-50%, 0, 0); }
 }
 
+/* ---------------------------------------------------------------------------
+   Le héros : l'idée qui s'écrit à gauche, la flèche qui rejoint la vidéo.
+   ------------------------------------------------------------------------- */
+
+/* Le curseur du champ « Ton idée ». `steps(2, start)` et non une transition :
+   un curseur de saisie est allumé ou éteint, il ne s'estompe pas. */
+@keyframes clignote {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Les tirets de la flèche qui avancent vers la vidéo. Le décalage vaut la
+   somme du motif (9 + 7) : la boucle revient donc exactement sur elle-même. */
+@keyframes fourmis {
+  to { stroke-dashoffset: -16; }
+}
+
 @keyframes mur-defile {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

@@ -341,3 +341,71 @@ export const STORY_WALL: StoryWallCard[] = [
   { title: "L'anniversaire oublié de mon père", genre: 'Émouvante', duree: '75 s', perso: ['S', 'O'] },
   { title: 'Le raccourci que tout le monde évitait', genre: 'Mystère', duree: '60 s', perso: ['E', 'D'] },
 ];
+
+/* ---------------------------------------------------------------------------
+ * HÉROS : les paires idée → vidéo.
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Une démonstration du héros : à gauche l'idée qui s'écrit, à droite la vidéo
+ * qu'elle a produite.
+ *
+ * LA VIDÉO DOIT CORRESPONDRE À L'IDÉE AFFICHÉE À GAUCHE. C'est toute la
+ * promesse de la section : montrer l'entrée et la sortie du même passage.
+ * Mettre côte à côte une idée et une vidéo sans rapport reviendrait à faire
+ * une démonstration truquée, sur la première chose que voit un visiteur.
+ */
+export type HeroDemo = {
+  /** L'idée telle qu'un client l'écrirait, en une phrase. */
+  idea: string;
+  /** Le MP4, dans apps/web/public/hero/. 1,5 Mo au plus, muet. */
+  videoSrc: string;
+  /** L'affiche WebP, montrée avant le chargement et sous reduced-motion. */
+  poster: string;
+  /**
+   * Les compteurs de l'interface TikTok, SEULEMENT s'ils ont été relevés sur
+   * la vraie publication. Sans eux, les icônes s'affichent nues : voir la
+   * règle 1 de phone-ui.tsx. Aucun chiffre n'est inventé ici.
+   */
+  stats?: InfosVideoHero;
+};
+
+/** Les compteurs relevés. Même forme que `InfosVideo` de phone-ui.tsx. */
+export type InfosVideoHero = {
+  handle?: string;
+  likes?: number;
+  comments?: number;
+  saves?: number;
+  shares?: number;
+  caption?: string;
+  sound?: string;
+};
+
+/**
+ * TODO(contenu) — à remplir avec de VRAIES paires : une idée, et la vidéo
+ * que Storybloc en a tirée. Tant que ce tableau est vide, le téléphone de
+ * droite affiche une affiche sombre et un bouton de lecture : pas de fausse
+ * vidéo, pas de faux compteurs.
+ *
+ * Exemple de ligne, une fois les fichiers déposés :
+ *
+ *   {
+ *     idea: 'Mon prof m’a humilié devant toute la classe…',
+ *     videoSrc: '/hero/prof.mp4',
+ *     poster: '/hero/prof.webp',
+ *     stats: { handle: 'storybloc', likes: 12400, caption: '…' },
+ *   }
+ */
+export const HERO_DEMOS: HeroDemo[] = [];
+
+/**
+ * L'idée tapée tant que `HERO_DEMOS` est vide.
+ *
+ * Elle n'est pas une fausse démonstration : c'est une idée, et c'est tout ce
+ * que le téléphone de gauche montre. Le téléphone de droite, lui, n'affiche
+ * aucune vidéo tant qu'il n'y en a pas — seulement son affiche et un bouton
+ * de lecture. L'animation garde donc son sens (voilà ce qu'on écrit) sans
+ * rien promettre qu'on ne puisse montrer.
+ */
+export const HERO_IDEE_DEMO =
+  'Mon prof m’a humilié devant toute la classe… et le lendemain, c’est lui qui a eu honte.';

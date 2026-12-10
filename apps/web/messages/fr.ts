@@ -27,6 +27,19 @@ export const fr = {
       "Écris une phrase. Storybloc écrit le script, met en scène des personnages 3D, ajoute la voix off et les sous-titres. Tu télécharges une vidéo verticale prête à poster.",
     cta: 'Créer ma première vidéo',
     secondary: 'Voir des exemples',
+    /**
+     * Les deux téléphones qui encadrent le titre. Ils sont décoratifs
+     * (`aria-hidden`) : ces textes ne sont jamais lus à voix haute, sauf
+     * celui du bouton de lecture, qui est le seul élément actionnable.
+     */
+    demo: {
+      champ: 'Ton idée',
+      bouton: 'Générer ma vidéo',
+      etiquette: 'Exemple',
+      /** Tant qu'aucune vidéo n'a été déposée dans HERO_DEMOS. */
+      bientot: 'Vidéo d’exemple bientôt disponible',
+      lire: 'Lire la vidéo d’exemple',
+    },
   },
   vsl: {
     titleStart: 'Regarde comment une phrase',
