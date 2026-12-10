@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Handshake, Mic, UserSquare2, Users } from 'lucide-react';
+import { ArrowRight, Handshake, Image as ImageIcon, Mic, UserSquare2, Users } from 'lucide-react';
 import { PageHeader } from '@/components/app/page-header';
 import { Card } from '@/components/ui/card';
 import { adminData } from '@/lib/data/admin';
@@ -75,6 +75,7 @@ export default async function AdminPage() {
             { href: '/admin/affiliation', icon: Handshake, ...A.sections.affiliation },
             { href: '/admin/voix', icon: Mic, ...A.sections.voix },
             { href: '/admin/catalogue/personnages', icon: UserSquare2, ...A.sections.catalogue },
+            { href: '/admin/catalogue/decors', icon: ImageIcon, ...A.sections.decors },
           ] as const
         ).map(({ href, icon: Icon, title, text }) => (
           <li key={href}>

@@ -11,8 +11,6 @@ import {
   CAPTION_STYLES,
   CAPTION_STYLE_INFO,
   DURATIONS_S,
-  RENDERED_SETS,
-  SET_INFO,
   TONES,
   TONE_LABELS,
   newProjectSchema,
@@ -26,6 +24,7 @@ import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { SelecteurVoix } from '@/components/voices/selecteur';
 import type { Voix } from '@/lib/voices/types';
+import type { Decor } from '@/lib/catalogue/types';
 import { creditsFor, formatCredits, videos60For } from '@/lib/pricing';
 import { estimateRender, type RatioStats } from '@/lib/estimate';
 import type { CharacterRow } from '@/lib/supabase/types';
@@ -33,9 +32,6 @@ import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 import { createProject } from './actions';
 
-/** Vignettes des décors : images d'un vrai rendu. */
-const SET_THUMBS: Record<string, string> = { classroom_day: '/examples/large.jpg' };
-const SET_NAMES: Record<string, string> = { classroom_day: 'Salle de classe' };
 
 function Fieldset({ legend, hint, children, className }: { legend: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -74,6 +70,7 @@ export function NewVideoForm({
   plan,
   characters,
   voix,
+  decors,
   defaultIdea = '',
 }: {
   balance: number;
@@ -95,6 +92,8 @@ export function NewVideoForm({
   characters: CharacterRow[];
   /** Le catalogue, lu en base par la page. Vide = aucune voix active. */
   voix: Voix[];
+  /** Les décors proposables. Vide = la grille se réduit au choix « l'IA décide ». */
+  decors: Decor[];
   /** « Faire une variante » : l'idée d'une vidéo existante. */
   defaultIdea?: string;
 }) {
@@ -120,15 +119,16 @@ export function NewVideoForm({
       tone: 'drole',
       voice: voix[0]?.id ?? '',
       set: null,
+      decorId: null,
       captionStyle: 'reference',
       quality: false,
       characterIds: [],
     },
   });
 
-  const [mode, idea, durationS, quality, set, voice, captionStyle, characterIds] = useWatch({
+  const [mode, idea, durationS, quality, decorId, voice, captionStyle, characterIds] = useWatch({
     control,
-    name: ['mode', 'idea', 'durationS', 'quality', 'set', 'voice', 'captionStyle', 'characterIds'],
+    name: ['mode', 'idea', 'durationS', 'quality', 'decorId', 'voice', 'captionStyle', 'characterIds'],
   });
   const cost = creditsFor(durationS, quality);
   // Jamais une durée en dur : elle vient de l'historique réel dès qu'il existe,
@@ -226,7 +226,7 @@ export function NewVideoForm({
 
         <Fieldset legend={c.set} hint={c.setMore}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <ChoiceCard inputProps={{ name: 'set', value: '', checked: set === null, onChange: () => setValue('set', null) }} className="overflow-hidden">
+            <ChoiceCard inputProps={{ name: 'set', value: '', checked: decorId == null, onChange: () => { setValue('decorId', null); setValue('set', null); } }} className="overflow-hidden">
               <span className="flex aspect-[4/5] items-center justify-center bg-[linear-gradient(160deg,rgb(var(--brand-from)/0.15),rgb(var(--brand-to)/0.15))] text-accent-ink">
                 <Wand2 aria-hidden className="size-7" />
               </span>
@@ -235,14 +235,31 @@ export function NewVideoForm({
                 <span className="block text-xs text-muted">{c.setAutoHint}</span>
               </span>
             </ChoiceCard>
-            {RENDERED_SETS.map((s) => (
-              <ChoiceCard key={s} inputProps={{ name: 'set', value: s, checked: set === s, onChange: () => setValue('set', s) }} className="overflow-hidden">
-                <span className="relative block aspect-[4/5]">
-                  <Image src={SET_THUMBS[s] ?? '/examples/large.jpg'} alt="" fill sizes="200px" className="object-cover" />
+            {/* Les vignettes viennent du catalogue de décors, pas d'un
+                dictionnaire écrit en dur : jusqu'ici, les quatre décors
+                montraient la MÊME photo d'exemple. On choisit la fiche
+                (`decorId`) ; `set` suit, et l'action serveur relit la fiche
+                de toute façon. */}
+            {decors.map((d) => (
+              <ChoiceCard
+                key={d.id}
+                inputProps={{
+                  name: 'set',
+                  value: d.id,
+                  checked: decorId === d.id,
+                  onChange: () => {
+                    setValue('decorId', d.id);
+                    setValue('set', d.set);
+                  },
+                }}
+                className="overflow-hidden"
+              >
+                <span className="relative block aspect-[4/5] bg-surface">
+                  {d.image && <Image src={d.image} alt="" fill unoptimized sizes="200px" className="object-cover" />}
                 </span>
                 <span className="block px-3 py-2.5">
-                  <span className="block text-sm font-semibold">{SET_NAMES[s] ?? s}</span>
-                  <span className="line-clamp-1 block text-xs text-muted">{SET_INFO[s].description.split(':')[0]}</span>
+                  <span className="block text-sm font-semibold">{d.nom}</span>
+                  {d.legende && <span className="line-clamp-1 block text-xs text-muted">{d.legende}</span>}
                 </span>
               </ChoiceCard>
             ))}

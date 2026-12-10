@@ -30,7 +30,6 @@ import { cn } from '@/lib/utils';
 import { saveStoryboard } from './actions';
 
 const S = fr.storyboard;
-const SET_NAMES: Record<string, string> = { classroom_day: 'Salle de classe' };
 const MAX_REGEN = 5;
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
@@ -190,7 +189,7 @@ function SettingsPanel({
           <Select id="scene-set" value={spec.set} onChange={(e) => onChange({ set: e.target.value as ShotSpec['set'] })}>
             {RENDERED_SETS.map((s) => (
               <option key={s} value={s}>
-                {SET_NAMES[s] ?? s}
+                {SET_INFO[s].label}
               </option>
             ))}
           </Select>

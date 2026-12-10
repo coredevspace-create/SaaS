@@ -4,6 +4,7 @@ import { newProjectSchema } from '@storybloc/shared';
 import { createClient } from '@/lib/supabase/server';
 import { isFixtureMode } from '@/lib/supabase/env';
 import { voixActive } from '@/lib/data/voices';
+import { decorActif } from '@/lib/catalogue/decors';
 
 export type CreateResult = { ok: true; id: string } | { ok: false; message: string };
 
@@ -29,6 +30,16 @@ export async function createProject(input: unknown): Promise<CreateResult> {
     return { ok: false, message: 'Cette voix n’est plus disponible. Choisis-en une autre.' };
   }
 
+  /* Le décor, relu EN BASE. Ce que rend le moteur vient de la fiche, pas du
+     champ `set` que le navigateur a posté : deux valeurs voyagent, une seule
+     fait autorité. Sans fiche choisie (parcours /start, ancien écran), on
+     retombe sur `set`, déjà borné par le schéma à RENDERED_SETS. */
+  const fiche = v.decorId ? await decorActif(v.decorId) : null;
+  if (v.decorId && !fiche) {
+    return { ok: false, message: 'Ce décor n’est plus disponible. Choisis-en un autre.' };
+  }
+  const setMoteur = fiche?.set ?? v.set;
+
   // Aperçu : aucune écriture, on enchaîne sur un brouillon d'exemple.
   if (isFixtureMode()) return { ok: true, id: 'p-voisin' };
 
@@ -46,7 +57,8 @@ export async function createProject(input: unknown): Promise<CreateResult> {
       duration_s: v.durationS,
       tone: v.tone,
       voice: v.voice,
-      set_default: v.set,
+      set_default: setMoteur,
+      set_catalog_id: fiche?.id ?? null,
       caption_style: v.captionStyle,
       quality: v.quality,
       status: 'draft',

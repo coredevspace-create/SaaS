@@ -28,7 +28,7 @@
 -- tout déjà appliqué. Le même script vérifie en plus, sur des données
 -- écrites avant l'échelle ×100, qu'un solde existant est multiplié par 100
 -- une fois et une seule. Après chacun, il compare le schéma obtenu — dump à
--- dump — à celui qu'on obtient en rejouant les 15 migrations dans l'ordre, et
+-- dump — à celui qu'on obtient en rejouant les 16 migrations dans l'ordre, et
 -- vérifie qu'une SECONDE exécution ne change plus rien.
 --
 -- L'ORDRE DES SECTIONS SUIT L'ORDRE DES MIGRATIONS, fichier par fichier :
@@ -1829,6 +1829,97 @@ $$;
 
 comment on function credits_for_project(uuid) is
   'Coût d''un rendu en crédits : ceil(durée / 30 × qualité) × 100. L''arrondi porte sur les blocs de 30 s, le ×100 vient après.';
+
+
+-- ═══ 20261210000003_catalogue_decors.sql ═══════════════════════════════════
+
+create table if not exists set_catalog (
+  id          uuid primary key default gen_random_uuid(),
+  slug        text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 60),
+  name        text not null check (length(trim(name)) between 1 and 40),
+  engine_set  text not null check (engine_set in ('classroom_day', 'bedroom_night', 'corridor', 'street_day')),
+  category    text not null check (category in ('ecole', 'maison', 'exterieur', 'autre')),
+  blurb       text check (blurb is null or length(trim(blurb)) between 1 and 120),
+  image_path  text,
+  active      boolean not null default false,
+  constraint set_catalog_actif_a_une_image check (not active or image_path is not null),
+  position    integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists set_catalog_ordre on set_catalog (position, created_at) where active;
+
+comment on table set_catalog is
+  'Bibliothèque fixe de décors : habille les décors du moteur (SETS) d''un nom, d''une catégorie et d''une image 9:16 du lieu vide.';
+comment on column set_catalog.engine_set is
+  'Clé du décor dans packages/shared/src/catalog.ts. La table ne crée aucun décor : elle en présente un qui existe.';
+comment on column set_catalog.image_path is
+  'Rendu 9:16 du décor SANS personnage. Avec un personnage, la vignette promettrait une scène.';
+
+create or replace function touch_set_catalog() returns trigger
+  language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+
+drop trigger if exists set_catalog_touch on set_catalog;
+create trigger set_catalog_touch before update on set_catalog
+  for each row execute function touch_set_catalog();
+
+alter table set_catalog enable row level security;
+
+drop policy if exists set_catalog_read_active on set_catalog;
+create policy set_catalog_read_active on set_catalog
+  for select to anon, authenticated using (active);
+
+drop policy if exists set_catalog_admin_all on set_catalog;
+create policy set_catalog_admin_all on set_catalog
+  for all to authenticated using (is_admin()) with check (is_admin());
+
+-- Droits de table. La RLS filtre les lignes, elle ne donne pas le droit
+-- d'interroger la table. `voices` et `character_catalog` tenaient jusqu'ici
+-- sur les privilèges par défaut d'un projet Supabase : on l'écrit.
+grant select on set_catalog to anon, authenticated;
+grant insert, update, delete on set_catalog to authenticated;
+grant select on voices, character_catalog to anon, authenticated;
+grant insert, update, delete on voices, character_catalog to authenticated;
+
+alter table projects
+  add column if not exists set_catalog_id uuid references set_catalog(id) on delete set null;
+
+comment on column projects.set_catalog_id is
+  'Fiche de décor choisie. Null pour un projet créé avant le catalogue, ou quand l''IA choisit. La clé moteur reste dans set_default : c''est elle qui rend.';
+
+create index if not exists projects_set_catalog on projects (set_catalog_id) where set_catalog_id is not null;
+
+create or replace function set_catalog_usage()
+returns table (set_catalog_id uuid, stories bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select c.id, count(p.id)
+  from set_catalog c
+  left join projects p on p.set_catalog_id = c.id
+  where is_admin()
+  group by c.id
+$$;
+
+comment on function set_catalog_usage() is
+  'Nombre d''histoires par fiche de décor. security definer pour traverser la RLS de projects, mais ne renvoie rien si l''appelant n''est pas administrateur.';
+
+revoke all on function set_catalog_usage() from public;
+grant execute on function set_catalog_usage() to authenticated;
+
+insert into set_catalog (slug, name, engine_set, category, blurb, position) values
+  ('salle-de-classe', 'Salle de classe', 'classroom_day', 'ecole',     'Pupitres en rangées, grand tableau, fenêtres à gauche.', 1),
+  ('chambre-nuit',    'Chambre de nuit', 'bedroom_night',  'maison',    'Lumière bleue, lit, bureau avec console.',              2),
+  ('couloir',         'Couloir',         'corridor',       'ecole',     'Couloir du collège, casiers des deux côtés.',           3),
+  ('rue',             'Rue',             'street_day',     'exterieur', 'Rue de ville en journée.',                              4)
+on conflict (slug) do nothing;
 
 
 -- ═══ FIN ═══════════════════════════════════════════════════════════════════

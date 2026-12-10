@@ -77,6 +77,8 @@ from (
                       query_to_xml('select count(*) as c from public.data_migrations'
                                    || ' where name = ''credits_x100''',
                                    false, true, '')))[1]::text::bigint, 0) = 1
-          end)
+          end),
+    (16, '20261210000003_catalogue_decors.sql',     'table set_catalog (bibliothèque de décors)',
+          to_regclass('public.set_catalog') is not null)
 ) as m(ordre, fichier, objet_teste, presente)
 order by m.ordre;

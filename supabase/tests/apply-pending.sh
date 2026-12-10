@@ -2,7 +2,7 @@
 # Vérifie que supabase/apply-pending.sql rattrape N'IMPORTE QUEL état
 # intermédiaire, et qu'une seconde exécution ne change plus rien.
 #
-# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 15 migrations dans l'ordre,
+# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 16 migrations dans l'ordre,
 # puis `pg_dump --schema-only`. C'est la définition du « schéma courant ».
 #
 # POUR CHAQUE ÉTAT DE DÉPART. On applique les N premières migrations, puis
@@ -37,6 +37,19 @@ dumper() {
 # « tout déjà appliqué ».
 mapfile -t MIGRATIONS < <(ls "$MIG"/*.sql | sort)
 N=${#MIGRATIONS[@]}
+
+# Le rang de la migration de DONNÉES (l'échelle ×100), cherché par son nom et
+# non écrit en dur : le cas « échelle » doit partir d'une base où elle n'a PAS
+# encore tourné, et un `N - 1` se décalait à chaque migration ajoutée ensuite
+# — le test est alors passé au vert pour la mauvaise raison (constaté en
+# ajoutant le catalogue de décors).
+RANG_X100=0
+for i in "${!MIGRATIONS[@]}"; do
+  case "${MIGRATIONS[$i]}" in *credits_x100.sql) RANG_X100=$((i + 1));; esac
+done
+if [ "$RANG_X100" -eq 0 ]; then
+  echo "✗ migration credits_x100 introuvable : le cas « échelle » ne teste plus rien"; exit 1
+fi
 
 neuve() {  # neuve <db>
   $PSQL -d postgres -c "drop database if exists $1;" >/dev/null
@@ -146,14 +159,15 @@ verifier "tout sauf la dernière migration (échelle ×100 manquante)"        $(
 verifier "tout déjà appliqué (les $N)"                                      $(seq 1 "$N")
 
 # ---------- l'échelle ×100 sur des DONNÉES déjà écrites ----------
-# Tout ce qui précède compare des schémas. La migration 15 est la seule qui
+# Tout ce qui précède compare des schémas. La migration credits_x100 est la seule qui
 # réécrit des données : il faut donc la vérifier sur des lignes posées AVANT
 # elle, et vérifier surtout qu'une seconde exécution ne multiplie pas encore.
 echelle() {
   local db=etat_echelle
   echo "── échelle ×100 : un solde écrit avant la migration"
   neuve "$db"
-  if ! jouer "$db" $(seq 1 $((N - 1))); then failed=1; return; fi
+  # Tout ce qui PRÉCÈDE l'échelle ×100 : les crédits sont encore à l'ancienne.
+  if ! jouer "$db" $(seq 1 $((RANG_X100 - 1))); then failed=1; return; fi
 
   $PSQL -d "$db" >/dev/null <<'EOF'
 insert into auth.users (id,email) values ('e9000000-0000-0000-0000-0000000000e9','avant@storybloc.test');

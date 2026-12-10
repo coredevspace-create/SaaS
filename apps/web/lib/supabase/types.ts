@@ -105,6 +105,25 @@ export type CharacterCatalogRow = {
   created_at: string;
   updated_at: string;
 };
+/**
+ * Une entrée de la bibliothèque FIXE de décors : elle HABILLE un décor que
+ * le moteur sait déjà dessiner (`engine_set`), elle n'en crée pas.
+ */
+export type SetCatalogRow = {
+  id: string;
+  slug: string;
+  name: string;
+  /** Clé du décor dans packages/shared/src/catalog.ts. */
+  engine_set: 'classroom_day' | 'bedroom_night' | 'corridor' | 'street_day';
+  category: 'ecole' | 'maison' | 'exterieur' | 'autre';
+  blurb: string | null;
+  /** « bucket/chemin » dans le bucket PUBLIC `catalogue`. Rendu 9:16 du lieu vide. */
+  image_path: string | null;
+  active: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+};
 /** Quelles histoires utilisent quel personnage (écrit au lancement du
  *  storyboard, lu par la fiche du personnage). */
 export type ProjectCharacterRow = {
@@ -134,6 +153,8 @@ export type ProjectRow = {
   tone: string;
   voice: string;
   set_default: string | null;
+  /** Fiche de décor choisie. La clé moteur qui REND reste set_default. */
+  set_catalog_id: string | null;
   caption_style: string;
   status: ProjectStatus;
   catalog_version: number;
@@ -402,6 +423,7 @@ export type Database = {
       characters: Table<CharacterRow, 'user_id' | 'name' | 'skin' | 'hair' | 'hair_color' | 'outfit_color'>;
       character_images: Table<CharacterImageRow, 'character_id' | 'user_id' | 'path' | 'prompt' | 'model'>;
       character_catalog: Table<CharacterCatalogRow, 'slug' | 'name' | 'gender' | 'age_bracket' | 'style'>;
+      set_catalog: Table<SetCatalogRow, 'slug' | 'name' | 'engine_set' | 'category'>;
       project_characters: Table<ProjectCharacterRow, 'project_id' | 'character_id'>;
       projects: Table<ProjectRow, 'user_id' | 'idea' | 'duration_s' | 'tone' | 'voice'>;
       scripts: Table<ScriptRow, 'project_id' | 'version' | 'lines' | 'model'>;
@@ -444,6 +466,8 @@ export type Database = {
         Returns: { created: string[]; existing: string[]; invalid: string[] };
       };
       normalize_tiktok_handle: { Args: { p_input: string }; Returns: string | null };
+      /** Nombre d'histoires par fiche de décor. Vide pour un non-administrateur. */
+      set_catalog_usage: { Args: Record<string, never>; Returns: { set_catalog_id: string; stories: number }[] };
     };
     Enums: {
       plan_tier: PlanTier;

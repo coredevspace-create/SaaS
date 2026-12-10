@@ -23,7 +23,11 @@ const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 
 
 const SQL = lire('../../../../supabase/migrations/20261209000004_catalogue_depart.sql');
 const FIXTURES = lire('../data/fixtures.ts');
-const DOC = lire('../../../../docs/images-a-fournir.md');
+/* Le document couvre maintenant DEUX bibliothèques. Les tableaux des décors
+   ont exactement la même forme markdown que ceux des personnages : sans cette
+   coupe, « salle-de-classe » comptait pour un treizième personnage. On ne lit
+   donc que la partie I. */
+const DOC = lire('../../../../docs/images-a-fournir.md').split('# Partie II')[0]!;
 
 /** ('ado-fille-01', 'Léa', 'fille', 'ado', '{…}', 1) */
 const enSql = [...SQL.matchAll(/\(\s*'([a-z0-9-]+)',\s*'([^']+)',\s*'(\w+)',\s*'(\w+)',\s*'(\{[^']*\})',\s*(\d+)\)/g)].map((m) => ({

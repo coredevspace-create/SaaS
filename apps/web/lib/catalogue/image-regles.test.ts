@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LARGEUR_MIN, POIDS_MAX, controler } from './image-regles.ts';
+import { LARGEUR_MIN, POIDS_MAX, REGLES_DECOR, controler } from './image-regles.ts';
 
 /** Un en-tête PNG minimal : c'est tout ce que la vérification lit. */
 function png(l: number, h: number): Uint8Array {
@@ -67,4 +67,32 @@ test('le format annoncé est celui des octets, pas celui du nom', () => {
   // Celui-ci est en paysage : refusé, mais reconnu comme WebP au passage.
   assert.equal(r.ok, false);
   assert.match((r as { message: string }).message, /646×432/);
+});
+
+/* ------------------------------------------------------------------ */
+/*  Les décors : 9:16, le format de la vidéo                           */
+/* ------------------------------------------------------------------ */
+
+test('un décor 1080×1920 passe', () => {
+  const r = controler(png(1080, 1920), 300_000, REGLES_DECOR);
+  assert.deepEqual(r, { ok: true, format: 'png', largeur: 1080, hauteur: 1920 });
+});
+
+test('un décor au format portrait 3:4 est refusé : ce n’est pas le cadrage de la vidéo', () => {
+  const r = controler(png(900, 1200), 120_000, REGLES_DECOR);
+  assert.equal(r.ok, false);
+  assert.match((r as { message: string }).message, /9:16/);
+  assert.match((r as { message: string }).message, /900×1200/);
+});
+
+test('et l’inverse : une image 9:16 n’est pas une fiche de personnage', () => {
+  const r = controler(png(1080, 1920), 300_000);
+  assert.equal(r.ok, false);
+  assert.match((r as { message: string }).message, /3:4/);
+});
+
+test('un décor trop petit est refusé, avec le minimum qui lui est propre', () => {
+  const r = controler(png(540, 960), 80_000, REGLES_DECOR);
+  assert.equal(r.ok, false);
+  assert.match((r as { message: string }).message, /608 px/);
 });

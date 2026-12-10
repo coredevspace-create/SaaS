@@ -38,3 +38,49 @@ export interface ModeleAdministre extends Modele {
   imagePath: string | null;
   modifieLe: string;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Les décors                                                         */
+/* ------------------------------------------------------------------ */
+
+export const CATEGORIES_DECOR = ['ecole', 'maison', 'exterieur', 'autre'] as const;
+export type CategorieDecor = (typeof CATEGORIES_DECOR)[number];
+
+export const LIBELLES_CATEGORIE: Record<CategorieDecor, string> = {
+  ecole: 'École',
+  maison: 'Maison',
+  exterieur: 'Extérieur',
+  autre: 'Autre',
+};
+
+/**
+ * Une fiche de décor, telle que la grille de sélection l'affiche.
+ *
+ * `set` est la clé du décor dans le catalogue FERMÉ du moteur
+ * (packages/shared/src/catalog.ts). C'est elle qui rend ; la fiche n'est que
+ * son habillage.
+ */
+export interface Decor {
+  id: string;
+  slug: string;
+  nom: string;
+  /** Clé moteur. Le rendu ne connaît que celle-là. */
+  set: string;
+  categorie: CategorieDecor;
+  /** Légende courte, ou null. */
+  legende: string | null;
+  /** URL PUBLIQUE du rendu 9:16, ou null si l'image n'a pas été déposée. */
+  image: string | null;
+}
+
+/** Une fiche vue depuis l'administration : tout, y compris les inactives. */
+export interface DecorAdministre extends Decor {
+  active: boolean;
+  position: number;
+  imagePath: string | null;
+  modifieLe: string;
+  /** Le moteur sait-il dessiner ce décor aujourd'hui ? Vient de SET_INFO. */
+  dessine: boolean;
+  /** Nombre d'histoires qui l'utilisent. */
+  histoires: number;
+}

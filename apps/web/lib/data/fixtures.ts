@@ -7,6 +7,7 @@ import type {
   AffiliateStats,
   ApiUsageRow,
   CharacterCatalogRow,
+  SetCatalogRow,
   CharacterRow,
   CommissionRow,
   CreditLedgerRow,
@@ -56,7 +57,7 @@ export const FIXTURE_VIEWER: Viewer = {
  */
 const ilYa = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day', quality: false, regenerations: 0, cast_styles: {}, files_expired_at: null, expiry_warned_at: null };
+const base = { user_id: U, voice: 'N6vE6dp4ouYqQlMCBL5j', caption_style: 'reference', catalog_version: 1, set_default: 'classroom_day', set_catalog_id: 'dec-salle-de-classe', quality: false, regenerations: 0, cast_styles: {}, files_expired_at: null, expiry_warned_at: null };
 
 export const FIXTURE_PROJECTS: ProjectRow[] = [
   { ...base, regenerations: 1, cast_styles: timeline.cast, id: 'p-cheval', title: 'Le cheval imaginaire', idea: "Un élève ment en disant qu'il a un cheval, et toute la classe finit par le croire.", duration_s: 30, tone: 'drole', status: 'ready', created_at: day(0) },
@@ -179,6 +180,50 @@ export const FIXTURE_CATALOG: CharacterCatalogRow[] = [
   modele('senior-femme-01', 'Mamie', 'femme', 'senior', { skin: '#f0c39b', hair: 'bob', hairColor: '#c9c4bd', outfitColor: '#8a6ea8', glasses: true }, 11),
   modele('senior-homme-01', 'Papi', 'homme', 'senior', { skin: '#e8b89b', hair: 'short', hairColor: '#b9b4ad', outfitColor: '#6b6256', glasses: true }, 12),
 ];
+
+/* ------------------------------------------------------------------ */
+/*  Les décors                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Les quatre fiches de décor, dans l'état EXACT où la migration les pose :
+ * sans image, et donc inactives.
+ *
+ * Tentation écartée : montrer « salle-de-classe » publiée et illustrée pour
+ * que la grille d'aperçu ait meilleure allure. L'image n'existe pas encore
+ * (aucun rendu n'a été déposé), et en mode aperçu il n'y a pas de bucket
+ * public d'où la servir : la fiche s'affichait « Publiée » et « Image
+ * manquante » en même temps. L'aperçu montre donc ce que l'administrateur
+ * verra vraiment en ouvrant l'écran : une liste à remplir.
+ */
+const decor = (
+  slug: string,
+  name: string,
+  engine_set: SetCatalogRow['engine_set'],
+  category: SetCatalogRow['category'],
+  blurb: string,
+  position: number,
+): SetCatalogRow => ({
+  id: `dec-${slug}`,
+  slug,
+  name,
+  engine_set,
+  category,
+  blurb,
+  image_path: null,
+  active: false,
+  position,
+  created_at: day(30),
+  updated_at: day(30),
+});
+
+export const FIXTURE_DECORS: SetCatalogRow[] = [
+  decor('salle-de-classe', 'Salle de classe', 'classroom_day', 'ecole', 'Pupitres en rangées, grand tableau, fenêtres à gauche.', 1),
+  decor('chambre-nuit', 'Chambre de nuit', 'bedroom_night', 'maison', 'Lumière bleue, lit, bureau avec console.', 2),
+  decor('couloir', 'Couloir', 'corridor', 'ecole', 'Couloir du collège, casiers des deux côtés.', 3),
+  decor('rue', 'Rue', 'street_day', 'exterieur', 'Rue de ville en journée.', 4),
+];
+
 
 export const FIXTURE_CHARACTERS: CharacterRow[] = [
   { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', catalog_id: 'cat-ado-garcon-01', created_at: day(10) },

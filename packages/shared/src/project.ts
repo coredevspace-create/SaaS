@@ -17,8 +17,19 @@ export const newProjectSchema = projectInputSchema
     /** Identifiant ElevenLabs. L'existence et l'activité de la voix sont
      *  vérifiées en base par l'action serveur, pas ici (cf. VOICE_ID_RE). */
     voice: z.string().trim().regex(VOICE_ID_RE, 'voix invalide'),
-    /** null = laisser l'IA choisir. */
+    /** null = laisser l'IA choisir. Clé MOTEUR : c'est elle qui rend. */
     set: z.enum(RENDERED_SETS as unknown as [string, ...string[]]).nullable(),
+    /**
+     * Fiche du catalogue de décors choisie, quand l'écran en propose une.
+     *
+     * Elle ne remplace pas `set` : `set` est ce que le moteur dessine, et
+     * reste la seule chose dont dépend le rendu. `decorId` n'est que la
+     * provenance — le nom et la vignette que la personne a vus. L'action
+     * serveur RELIT la fiche pour en tirer la clé moteur, au lieu de croire
+     * celle que le navigateur annonce : sans ça, poster `set` à la main
+     * contournerait le catalogue fermé.
+     */
+    decorId: z.uuid().nullable().optional(),
     captionStyle: z.enum(CAPTION_STYLES),
     /** Mode qualité max (Opus) : 1,5 crédit par tranche de 30 s, offre Pro. */
     quality: z.boolean(),
