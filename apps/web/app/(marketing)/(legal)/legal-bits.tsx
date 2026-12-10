@@ -115,11 +115,17 @@ export function PageLegale({
       {children}
 
       {/* Dit en bas, en gris, et pas en bandeau : ce n'est pas un avertissement
-          à l'utilisateur, c'est une note de chantier qui doit rester vraie
-          jusqu'à la relecture. */}
+          à l'utilisateur, c'est la provenance du texte.
+
+          La phrase « Il doit être relu par un juriste avant l'ouverture
+          commerciale » a été retirée de l'affichage le 10/12/2026 : elle
+          s'adressait à l'équipe, pas au lecteur, et sur une page de
+          conditions contractuelles elle revenait à prévenir le client que le
+          contrat qu'on lui oppose n'est pas sûr. La relecture reste à faire,
+          et c'est écrit là où elle se pilote : docs/pages-legales.md. */}
       <p className="mt-12 border-t border-line pt-5 text-[12.5px] leading-relaxed text-subtle">
         Ce texte a été rédigé à partir du fonctionnement réel du service et des textes
-        applicables en France. Il doit être relu par un juriste avant l’ouverture commerciale.
+        applicables en France.
       </p>
 
       <Link href="/" className="mt-14 inline-block text-sm font-semibold hover:underline">
