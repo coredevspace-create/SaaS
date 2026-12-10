@@ -21,12 +21,14 @@
 -- de ne pas utiliser la valeur ajoutée avant le commit — ce qu'on ne fait pas.
 --
 -- COMMENT IL EST VÉRIFIÉ. supabase/tests/apply-pending.sh le rejoue sur un
--- PostgreSQL jetable depuis sept états de départ : base vide, schéma initial
+-- PostgreSQL jetable depuis neuf états de départ : base vide, schéma initial
 -- seul, tout sauf les migrations des 7 derniers jours, l'état probable de la
 -- production, un état en dents de scie (des fichiers posés dans le désordre,
 -- comme à la main dans l'éditeur SQL), le catalogue sans ses personnages, et
--- tout déjà appliqué. Après chacun, il compare le schéma obtenu — dump à
--- dump — à celui qu'on obtient en rejouant les 14 migrations dans l'ordre, et
+-- tout déjà appliqué. Le même script vérifie en plus, sur des données
+-- écrites avant l'échelle ×100, qu'un solde existant est multiplié par 100
+-- une fois et une seule. Après chacun, il compare le schéma obtenu — dump à
+-- dump — à celui qu'on obtient en rejouant les 15 migrations dans l'ordre, et
 -- vérifie qu'une SECONDE exécution ne change plus rien.
 --
 -- L'ORDRE DES SECTIONS SUIT L'ORDRE DES MIGRATIONS, fichier par fichier :
@@ -1782,6 +1784,51 @@ end $$;
 
 comment on function reserve_credits(uuid, uuid) is
   'Réserve les crédits d''un rendu. L''administrateur passe sans débit ni ligne au registre ; son coût réel est dans api_usage.';
+
+
+-- ═══ 20261210000002_credits_x100.sql ═══════════════════════════════════════
+
+-- Table de MARQUE des migrations de données. Un `update … * 100` ne laisse
+-- aucune trace dans le schéma : sans cette marque, une seconde exécution de
+-- ce script multiplierait les soldes par 10 000.
+create table if not exists data_migrations (
+  name       text primary key,
+  applied_at timestamptz not null default now()
+);
+
+comment on table data_migrations is
+  'Marques des migrations qui réécrivent des DONNÉES (et non le schéma), pour qu''une seconde exécution du script de rattrapage ne les rejoue pas.';
+
+alter table data_migrations enable row level security;
+
+do $$
+begin
+  if exists (select 1 from data_migrations where name = 'credits_x100') then
+    return;
+  end if;
+
+  -- `credit_ledger` est en ajout seul, imposé par un déclencheur. Le recalage
+  -- de l'échelle est le seul cas où le registre doit être réécrit : ajouter
+  -- des lignes d'ajustement ×99 fausserait l'historique que le client lit.
+  alter table credit_ledger disable trigger credit_ledger_no_update;
+  update credit_ledger set delta = delta * 100;
+  alter table credit_ledger enable trigger credit_ledger_no_update;
+
+  update render_jobs set credits_charged = credits_charged * 100 where credits_charged <> 0;
+
+  insert into data_migrations (name) values ('credits_x100');
+end $$;
+
+-- L'arrondi porte sur les blocs de 30 s ; le × 100 vient après. Le mettre
+-- dans le ceil() baisserait le prix de toutes les durées non multiples de 30.
+create or replace function credits_for_project(p_project uuid)
+returns integer language sql stable security definer set search_path = public as $$
+  select (ceil((p.duration_s::numeric / 30) * case when p.quality then 1.5 else 1 end) * 100)::integer
+  from projects p where p.id = p_project;
+$$;
+
+comment on function credits_for_project(uuid) is
+  'Coût d''un rendu en crédits : ceil(durée / 30 × qualité) × 100. L''arrondi porte sur les blocs de 30 s, le ×100 vient après.';
 
 
 -- ═══ FIN ═══════════════════════════════════════════════════════════════════

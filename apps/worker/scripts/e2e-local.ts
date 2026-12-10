@@ -60,7 +60,7 @@ const q = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).row
 
 await db.query(`insert into auth.users (id, email) values ($1, 'e2e@local') on conflict do nothing`, [U]);
 await db.query(`update profiles set plan = 'createur' where id = $1`, [U]);
-await db.query(`insert into credit_ledger (user_id, delta, reason) values ($1, 10, 'pack')`, [U]);
+await db.query(`insert into credit_ledger (user_id, delta, reason) values ($1, 1000, 'pack')`, [U]);
 await db.query(`insert into characters (user_id, name, skin, hair, hair_color, outfit_color) values ($1, 'Moi', '#e8b89b', 'short', '#3a2a22', '#3f7fe8')`, [U]);
 const ch = await q(`select id from characters where user_id = $1`, [U]);
 await db.query(`insert into projects (id, user_id, idea, duration_s, tone, voice) values ($1, $2, $3, 30, 'drole', 'N6vE6dp4ouYqQlMCBL5j')`, [P, U, "Un élève ment en disant qu'il a un cheval."]);
@@ -75,7 +75,7 @@ console.log(`   projet : ${sb.status}, ${sb.shots} plans, ${(sb.dur / 1000).toFi
 t0 = Date.now();
 console.log('2. l’utilisateur lance le rendu (request_render)');
 const [job] = await asUser('select * from request_render($1)', [P]);
-console.log(`   ${job.credits} crédit(s) réservé(s), solde ${(await q('select credit_balance($1) b', [U])).b}`);
+console.log(`   ${job.credits} crédits réservés, solde ${(await q('select credit_balance($1) b', [U])).b}`);
 console.log('   le worker rend la vidéo :', (await runOnce(deps, 'e2e'))?.outcome, `(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 const j = await q('select stage, progress, output_url, srt_url, thumbnail_url, error from render_jobs where id = $1', [job.job_id]);
 console.log('   render_job :', j);

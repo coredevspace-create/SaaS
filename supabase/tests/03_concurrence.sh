@@ -3,7 +3,7 @@
 #
 # Ce test a besoin de DEUX sessions simultanées : il ne peut pas vivre dans un
 # fichier .sql. C'est pourtant le seul qui exerce le verrou de reserve_credits,
-# et sans ce verrou le solde part en négatif (vérifié : -2).
+# et sans ce verrou le solde part en négatif (vérifié : -200).
 set -uo pipefail
 PGDIR=${PGDIR:-/var/lib/postgresql/spike}
 PORT=${PGPORT:-55432}
@@ -14,7 +14,7 @@ U=66666666-6666-6666-6666-666666666666
 $Q >/dev/null <<EOF
 delete from auth.users where email='race@storybloc.test';
 insert into auth.users (id,email) values ('$U','race@storybloc.test');
-insert into credit_ledger (user_id,delta,reason) values ('$U',2,'subscription');
+insert into credit_ledger (user_id,delta,reason) values ('$U',200,'subscription');
 insert into projects (id,user_id,idea,duration_s,tone,voice) values
  ('cafe0000-0000-0000-0000-000000000001','$U','a',60,'drole','g'),
  ('cafe0000-0000-0000-0000-000000000002','$U','b',60,'drole','g');

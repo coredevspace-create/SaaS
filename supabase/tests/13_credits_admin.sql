@@ -51,7 +51,7 @@ insert into auth.users (id,email) values
   ('c0000000-0000-0000-0000-0000000000c0','client@storybloc.test');
 
 -- Deux projets prêts à rendre pour l'admin, un pour le client. Même durée,
--- donc même coût : 60 s = 2 crédits (avant l'étape ×100).
+-- donc même coût : 60 s = 200 crédits.
 insert into projects (id,user_id,idea,duration_s,tone,voice,status) values
   ('ad100000-0000-0000-0000-000000000001','ad000000-0000-0000-0000-0000000000ad','essai admin',60,'drole','g','storyboard'),
   ('ad200000-0000-0000-0000-000000000002','ad000000-0000-0000-0000-0000000000ad','qualité max admin',60,'drole','g','storyboard'),

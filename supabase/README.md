@@ -53,17 +53,24 @@ Aucun des trois n'est écrit dans le dépôt : il est public.
 PGDIR=/var/lib/postgresql/spike ./supabase/tests/apply-pending.sh
 ```
 
-Rejoue `apply-pending.sql` sur un Postgres jetable depuis sept états de départ
+Rejoue `apply-pending.sql` sur un Postgres jetable depuis neuf états de départ
 — base vide, schéma initial seul, tout sauf les 7 derniers jours, l'état
 probable de la production, un état en dents de scie, le catalogue sans ses
-personnages, tout déjà appliqué — puis compare le schéma obtenu **dump à dump**
-à celui qu'on obtient en rejouant les 13 migrations dans l'ordre, et vérifie
-qu'une seconde exécution ne change plus rien.
+personnages, tout sauf les deux dernières, tout sauf la dernière, tout déjà
+appliqué — puis compare le schéma obtenu **dump à dump** à celui qu'on obtient
+en rejouant les 15 migrations dans l'ordre, et vérifie qu'une seconde exécution
+ne change plus rien.
+
+Un dixième cas ne regarde pas le schéma mais les **données** : un solde écrit
+avant la migration `credits_x100` doit valoir ×100 après le rattrapage, et ne
+plus bouger quand on rejoue le script. C'est la seule migration qui réécrit
+des lignes ; sans cette vérification, un second passage multiplierait les
+soldes par 10 000.
 
 C'est aussi le garde-fou contre la dérive : le jour où une migration est
 ajoutée sans être reportée dans `apply-pending.sql`, la comparaison tombe.
 Contre-épreuve faite : en retirant une seule ligne d'`apply-pending.sql` (un
-index partiel), quatre des sept états passent au rouge en nommant l'index
+index partiel), quatre des neuf états passent au rouge en nommant l'index
 manquant.
 
 ## Lancer les tests

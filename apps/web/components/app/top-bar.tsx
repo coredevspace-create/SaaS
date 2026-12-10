@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { ChevronsUpDown, Coins, Infinity as InfinityIcon, LogOut, ShieldCheck } from 'lucide-react';
-import { LOW_CREDITS } from '@/lib/pricing';
+import { LOW_CREDITS, formatCredits, videos60For } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
@@ -28,10 +28,16 @@ export function CreditBadge({
 }) {
   const low = !unlimited && balance < LOW_CREDITS;
   const Icone = unlimited ? InfinityIcon : Coins;
+  // L'équivalent concret ne tient pas dans la pastille : il est porté par le
+  // libellé accessible et par l'infobulle.
+  const label = unlimited
+    ? fr.app.creditsUnlimitedLabel
+    : t(fr.app.creditsLabel, { n: formatCredits(balance), v: videos60For(balance) });
   return (
     <Link
       href="/app/abonnement"
-      aria-label={unlimited ? fr.app.creditsUnlimitedLabel : t(fr.app.creditsLabel, { n: balance })}
+      aria-label={label}
+      title={label}
       className={cn(
         'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors',
         low ? 'border-warn/40 bg-warn-soft text-warn' : 'border-line bg-fg/4 text-fg hover:border-line-strong',
@@ -41,7 +47,7 @@ export function CreditBadge({
       <Icone aria-hidden className="size-4" />
       {unlimited
         ? fr.app.creditsUnlimited
-        : t(balance === 1 ? fr.app.creditsOne : fr.app.credits, { n: balance })}
+        : t(balance === 1 ? fr.app.creditsOne : fr.app.credits, { n: formatCredits(balance) })}
       {low && <span className="sr-only">({fr.app.creditsLow})</span>}
     </Link>
   );

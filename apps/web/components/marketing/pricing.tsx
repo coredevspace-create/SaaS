@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Pills } from '@/components/ui/pills';
-import { PLANS, annualPerMonth, annualPrice, formatEuros, type Plan } from '@/lib/pricing';
+import { PLANS, annualPerMonth, annualPrice, formatCredits, formatEuros, type Plan } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 
@@ -38,7 +38,7 @@ export function PlanCard({ plan, period, cta }: { plan: Plan; period: Period; ct
       <p className="mt-1 h-5 text-[13px] text-teal">
         {annual ? t(p.perMonth, { x: formatEuros(annualPerMonth(plan)) }) : ''}
       </p>
-      <p className="mt-4 text-sm font-semibold">{t(p.credits, { n: plan.credits })}</p>
+      <p className="mt-4 text-sm font-semibold">{t(p.credits, { n: formatCredits(plan.credits) })}</p>
       <p className="text-[13px] text-muted">{t(p.videos, { n: plan.videos60 })}</p>
       <ul className="mt-5 mb-6 space-y-2.5 text-sm">
         {plan.features.map((f) => (

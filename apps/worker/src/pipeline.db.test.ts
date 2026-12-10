@@ -174,17 +174,17 @@ test('voix : nouvelle narration et nouveaux timings sur le dernier script', { sk
 });
 
 test('rendu raté : crédits rendus, storyboard de nouveau modifiable', { skip }, async () => {
-  await db.query(`insert into credit_ledger (user_id, delta, reason) values ($1, 5, 'pack')`, [U]);
+  await db.query(`insert into credit_ledger (user_id, delta, reason) values ($1, 500, 'pack')`, [U]);
   renderFails = true;
   const [job] = await asUser<{ job_id: string; credits: number }>('select * from request_render($1)', [P]);
-  assert.equal(job!.credits, 1);
+  assert.equal(job!.credits, 100);
   // Erreur passagère : remise en file une fois, puis échec définitif.
   assert.equal((await runOnce(deps(), 'w-test'))?.outcome, 'queued');
   assert.equal((await runOnce(deps(), 'w-test'))?.outcome, 'failed');
   const j = await one<{ stage: string; error: string }>('select stage, error from render_jobs where id = $1', [job!.job_id]);
   assert.equal(j.stage, 'failed');
   assert.match(j.error, /crédits ont été rendus/);
-  assert.equal((await one<{ b: number }>('select credit_balance($1) b', [U])).b, 5);
+  assert.equal((await one<{ b: number }>('select credit_balance($1) b', [U])).b, 500);
   assert.equal((await one<{ status: string }>('select status from projects where id = $1', [P])).status, 'storyboard');
 });
 
@@ -197,7 +197,7 @@ test('rendu réussi : MP4, SRT, vignette, projet prêt', { skip }, async () => {
   assert.equal(Number(j.progress), 100);
   for (const f of [j.output_url, j.srt_url, j.thumbnail_url]) assert.ok(existsSync(join(root, f)), f);
   assert.equal((await one<{ status: string }>('select status from projects where id = $1', [P])).status, 'ready');
-  assert.equal((await one<{ b: number }>('select credit_balance($1) b', [U])).b, 4, '1 crédit débité pour 30 s');
+  assert.equal((await one<{ b: number }>('select credit_balance($1) b', [U])).b, 400, '100 crédits débités pour 30 s');
 });
 
 test('modération : une idée refusée ne coûte aucun appel suivant', { skip }, async () => {

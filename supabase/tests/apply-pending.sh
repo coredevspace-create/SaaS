@@ -2,7 +2,7 @@
 # Vérifie que supabase/apply-pending.sql rattrape N'IMPORTE QUEL état
 # intermédiaire, et qu'une seconde exécution ne change plus rien.
 #
-# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 14 migrations dans l'ordre,
+# LA RÉFÉRENCE. Une base neuve où l'on rejoue les 15 migrations dans l'ordre,
 # puis `pg_dump --schema-only`. C'est la définition du « schéma courant ».
 #
 # POUR CHAQUE ÉTAT DE DÉPART. On applique les N premières migrations, puis
@@ -141,8 +141,66 @@ verifier "tout sauf les migrations des 7 derniers jours (≤ 20261201000005)" 1 
 verifier "état probable de la production : affiliation/CRM oui, voices non" 1 2 3 4 5 6 7
 verifier "état en dents de scie : 1, 2, 4, 7, 9 posées, les autres non"     1 2 4 7 9
 verifier "catalogue sans ses personnages de départ"                        $(seq 1 12)
-verifier "tout sauf la dernière migration (crédit illimité admin manquant)" $(seq 1 $((N - 1)))
+verifier "tout sauf les deux dernières (admin illimité et échelle ×100)"    $(seq 1 $((N - 2)))
+verifier "tout sauf la dernière migration (échelle ×100 manquante)"        $(seq 1 $((N - 1)))
 verifier "tout déjà appliqué (les $N)"                                      $(seq 1 "$N")
+
+# ---------- l'échelle ×100 sur des DONNÉES déjà écrites ----------
+# Tout ce qui précède compare des schémas. La migration 15 est la seule qui
+# réécrit des données : il faut donc la vérifier sur des lignes posées AVANT
+# elle, et vérifier surtout qu'une seconde exécution ne multiplie pas encore.
+echelle() {
+  local db=etat_echelle
+  echo "── échelle ×100 : un solde écrit avant la migration"
+  neuve "$db"
+  if ! jouer "$db" $(seq 1 $((N - 1))); then failed=1; return; fi
+
+  $PSQL -d "$db" >/dev/null <<'EOF'
+insert into auth.users (id,email) values ('e9000000-0000-0000-0000-0000000000e9','avant@storybloc.test');
+insert into credit_ledger (user_id,delta,reason) values ('e9000000-0000-0000-0000-0000000000e9',20,'subscription');
+insert into credit_ledger (user_id,delta,reason) values ('e9000000-0000-0000-0000-0000000000e9',-2,'adjustment');
+insert into projects (id,user_id,idea,duration_s,tone,voice) values
+ ('e9100000-0000-0000-0000-000000000001','e9000000-0000-0000-0000-0000000000e9','idee',60,'drole','g');
+insert into render_jobs (id,project_id,credits_charged) values
+ ('e9200000-0000-0000-0000-000000000001','e9100000-0000-0000-0000-000000000001',2);
+EOF
+
+  local avant
+  avant=$($PSQL -d "$db" -tAc "select credit_balance('e9000000-0000-0000-0000-0000000000e9')")
+  total=$((total + 1))
+  if [ "$avant" = "18" ]; then
+    echo "   PASS solde avant rattrapage : 18"
+  else
+    echo "   FAIL solde avant rattrapage attendu 18, obtenu $avant"; failed=1
+  fi
+
+  $PSQL -d "$db" -f "$PENDING" >/dev/null 2>&1
+  local apres
+  apres=$($PSQL -d "$db" -tAc "select credit_balance('e9000000-0000-0000-0000-0000000000e9') || '/' ||
+            (select credits_charged from render_jobs where id='e9200000-0000-0000-0000-000000000001') || '/' ||
+            credits_for_project('e9100000-0000-0000-0000-000000000001')")
+  total=$((total + 1))
+  if [ "$apres" = "1800/200/200" ]; then
+    echo "   PASS après rattrapage : solde 1800, job 200, 60 s = 200 crédits"
+  else
+    echo "   FAIL après rattrapage attendu 1800/200/200, obtenu $apres"; failed=1
+  fi
+
+  # Le point qui compte : rejouer ne doit PAS refaire ×100 (sinon ×10 000).
+  $PSQL -d "$db" -f "$PENDING" >/dev/null 2>&1
+  $PSQL -d "$db" -f "$PENDING" >/dev/null 2>&1
+  local encore
+  encore=$($PSQL -d "$db" -tAc "select credit_balance('e9000000-0000-0000-0000-0000000000e9')")
+  total=$((total + 1))
+  if [ "$encore" = "1800" ]; then
+    echo "   PASS deux exécutions de plus : le solde reste 1800"
+  else
+    echo "   FAIL le solde a bougé après rattrapages répétés : $encore"; failed=1
+  fi
+
+  $PSQL -d postgres -c "drop database if exists $db;" >/dev/null
+}
+echelle
 
 $PSQL -d postgres -c "drop database if exists ref_schema;" >/dev/null
 

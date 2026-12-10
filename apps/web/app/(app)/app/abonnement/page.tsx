@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { getSubscription, listLedger } from '@/lib/data/ledger';
 import { getViewer } from '@/lib/data/viewer';
 import { PAY_AGE, ageOn } from '@/lib/age';
-import { LOW_CREDITS, planById } from '@/lib/pricing';
+import { LOW_CREDITS, formatCredits, planById, videos60For } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 import { PlanPicker, PortalButton } from './billing-actions';
@@ -59,10 +59,17 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
               </>
             ) : (
               <>
-                <Coins aria-hidden className="size-6" /> {t(B.credits, { n: viewer.balance })}
+                <Coins aria-hidden className="size-6" />{' '}
+                {t(B.credits, { n: formatCredits(viewer.balance) })}
               </>
             )}
           </p>
+          {/* L'équivalent concret : ce qu'il reste à faire avec ce solde. */}
+          {!viewer.isAdmin && (
+            <p className="mt-0.5 text-sm font-medium text-muted">
+              {t(B.creditsEquiv, { v: videos60For(viewer.balance) })}
+            </p>
+          )}
           <p className="mt-1 text-sm text-muted">{viewer.isAdmin ? B.creditsUnlimitedNote : fr.pricing.lead}</p>
         </Card>
       </div>
@@ -91,7 +98,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
                     <td className="px-5 py-3 whitespace-nowrap text-muted">{shortFmt.format(new Date(l.created_at))}</td>
                     <td className="px-5 py-3">{B.reasons[l.reason]}</td>
                     <td className={cn('px-5 py-3 text-right font-semibold tabular-nums', l.delta > 0 ? 'text-gain' : 'text-fg')}>
-                      {l.delta > 0 ? `+${l.delta}` : `−${Math.abs(l.delta)}`}
+                      {l.delta > 0 ? `+${formatCredits(l.delta)}` : `−${formatCredits(Math.abs(l.delta))}`}
                     </td>
                   </tr>
                 ))}

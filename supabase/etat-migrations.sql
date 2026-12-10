@@ -67,6 +67,16 @@ from (
     -- `reserve_credits` — l'appel à is_admin(), absent de la version d'avant.
     (14, '20261210000001_credits_admin.sql',        'reserve_credits() laisse passer l''administrateur',
           exists (select 1 from pg_proc
-                   where proname = 'reserve_credits' and prosrc like '%is_admin()%'))
+                   where proname = 'reserve_credits' and prosrc like '%is_admin()%')),
+    -- Migration de DONNÉES : elle multiplie par 100 les crédits déjà écrits.
+    -- Elle ne laisse donc rien de reconnaissable dans le schéma, sinon sa
+    -- propre marque — c'est précisément à quoi sert `data_migrations`.
+    (15, '20261210000002_credits_x100.sql',         'échelle ×100 des crédits (marque credits_x100)',
+          case when to_regclass('public.data_migrations') is null then false
+               else coalesce((xpath('/row/c/text()',
+                      query_to_xml('select count(*) as c from public.data_migrations'
+                                   || ' where name = ''credits_x100''',
+                                   false, true, '')))[1]::text::bigint, 0) = 1
+          end)
 ) as m(ordre, fichier, objet_teste, presente)
 order by m.ordre;

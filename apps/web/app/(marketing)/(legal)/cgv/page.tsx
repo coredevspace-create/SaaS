@@ -5,11 +5,14 @@ import { PAY_AGE } from '@/lib/age';
 import {
   ANNUAL_MONTHS_PAID,
   CARRY_OVER_MONTHS,
+  CREDITS_PER_BLOCK,
   PLANS,
   QUALITY_MULTIPLIER,
   REGENERATIONS_OFFERTES,
-  SECONDS_PER_CREDIT,
+  SECONDS_PER_BLOCK,
   annualPrice,
+  creditsFor,
+  formatCredits,
   formatEuros,
 } from '@/lib/pricing';
 import { getAffiliateSettings } from '@/lib/data/affiliation';
@@ -77,8 +80,8 @@ export default async function Page() {
             <Item key={p.id}>
               <strong className="text-fg">{p.name}</strong> — {formatEuros(p.monthly)} par mois, ou{' '}
               {formatEuros(annualPrice(p))} par an ({ANNUAL_MONTHS_PAID} mois payés, 12 mois
-              servis). {p.credits} crédits rechargés chaque mois, soit environ {p.videos60} vidéos de
-              60 secondes.
+              servis). {formatCredits(p.credits)} crédits rechargés chaque mois, soit environ{' '}
+              {p.videos60} vidéos de 60 secondes.
             </Item>
           ))}
         </Liste>
@@ -91,14 +94,20 @@ export default async function Page() {
 
       <Section titre="Ce qu’un crédit paie">
         <P>
-          L’unité de facturation est le crédit. <strong className="text-fg">1 crédit = {SECONDS_PER_CREDIT} secondes de vidéo rendue</strong> :
-          une vidéo de 60 secondes coûte 2 crédits, une vidéo de 120 secondes en coûte 4. Le mode
-          qualité maximale, réservé à l’offre Pro, consomme {String(QUALITY_MULTIPLIER).replace('.', ',')} fois
-          plus de crédits pour la même durée.
+          L’unité de facturation est le crédit.{' '}
+          <strong className="text-fg">
+            {formatCredits(CREDITS_PER_BLOCK)} crédits = {SECONDS_PER_BLOCK} secondes de vidéo
+            rendue
+          </strong>{' '}
+          : une vidéo de 60 secondes coûte {formatCredits(creditsFor(60))} crédits, une vidéo de 120
+          secondes en coûte {formatCredits(creditsFor(120))}. Toute tranche de {SECONDS_PER_BLOCK}{' '}
+          secondes entamée est due. Le mode qualité maximale, réservé à l’offre Pro, consomme{' '}
+          {String(QUALITY_MULTIPLIER).replace('.', ',')} fois plus de crédits pour la même durée.
         </P>
         <Liste>
           <Item>
-            <strong className="text-fg">Le crédit n’est débité qu’au rendu final.</strong> Écrire
+            <strong className="text-fg">Les crédits ne sont débités qu’au rendu final.</strong>{' '}
+            Écrire
             une idée, obtenir un script, corriger le storyboard et écouter les voix ne consomment
             rien.
           </Item>

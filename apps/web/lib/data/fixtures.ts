@@ -41,7 +41,7 @@ export const FIXTURE_VIEWER: Viewer = {
   displayName: 'Léa Martin',
   plan: 'createur',
   birthDate: '2001-04-12',
-  balance: 14,
+  balance: 1400,
   isAdmin: true,
   fixture: true,
 };
@@ -72,14 +72,14 @@ export const FIXTURE_PROJECTS: ProjectRow[] = [
 ];
 
 const job = (id: string, project_id: string, stage: RenderJobRow['stage'], progress: number, extra: Partial<RenderJobRow> = {}): RenderJobRow => ({
-  id, project_id, stage, progress, attempt: 1, error: null, credits_charged: 2, cost_eur: null,
+  id, project_id, stage, progress, attempt: 1, error: null, credits_charged: 200, cost_eur: null,
   output_url: null, srt_url: null, thumbnail_url: null, started_at: day(0), finished_at: null, created_at: day(0), ...extra,
 });
 
 export const FIXTURE_JOBS: RenderJobRow[] = [
-  job('j-cheval', 'p-cheval', 'done', 100, { credits_charged: 1, cost_eur: 0.31, output_url: '/examples/cheval-imaginaire.mp4', thumbnail_url: '/examples/large.jpg', finished_at: day(0) }),
+  job('j-cheval', 'p-cheval', 'done', 100, { credits_charged: 100, cost_eur: 0.31, output_url: '/examples/cheval-imaginaire.mp4', thumbnail_url: '/examples/large.jpg', finished_at: day(0) }),
   job('j-cantine', 'p-cantine', 'shots', 46),
-  job('j-devoir', 'p-devoir', 'failed', 62, { credits_charged: 3, error: 'Le rendu a échoué sur la scène 7.', finished_at: day(2) }),
+  job('j-devoir', 'p-devoir', 'failed', 62, { credits_charged: 300, error: 'Le rendu a échoué sur la scène 7.', finished_at: day(2) }),
   job('j-meteo', 'p-meteo', 'done', 100, { thumbnail_url: '/examples/texte-flottant.jpg', output_url: '/examples/cheval-imaginaire.mp4', cost_eur: 0.42, finished_at: day(6) }),
   job('j-echeance', 'p-echeance', 'done', 100, { output_url: '/examples/cheval-imaginaire.mp4', thumbnail_url: '/examples/ecran-reve.jpg', cost_eur: 0.29, finished_at: ilYa(85) }),
   /* Rendu terminé, colonnes vidées par le balayage : c'est exactement l'état
@@ -191,13 +191,13 @@ const led = (delta: number, reason: CreditLedgerRow['reason'], d: number, note: 
   id: ++n, user_id: U, delta, reason, job_id, note, created_at: day(d),
 });
 export const FIXTURE_LEDGER: CreditLedgerRow[] = [
-  led(-1, 'reserve', 0, 'rendu p-cheval', 'j-cheval'),
-  led(-2, 'reserve', 0, 'rendu p-cantine', 'j-cantine'),
-  led(3, 'refund', 2, 'échec du rendu', 'j-devoir'),
-  led(-3, 'reserve', 2, 'rendu p-devoir', 'j-devoir'),
-  led(-2, 'reserve', 6, 'rendu p-meteo', 'j-meteo'),
-  led(60, 'subscription', 9, 'Créateur, décembre'),
-  led(-41, 'reserve', 12, 'rendus de novembre'),
+  led(-100, 'reserve', 0, 'rendu p-cheval', 'j-cheval'),
+  led(-200, 'reserve', 0, 'rendu p-cantine', 'j-cantine'),
+  led(300, 'refund', 2, 'échec du rendu', 'j-devoir'),
+  led(-300, 'reserve', 2, 'rendu p-devoir', 'j-devoir'),
+  led(-200, 'reserve', 6, 'rendu p-meteo', 'j-meteo'),
+  led(6000, 'subscription', 9, 'Créateur, décembre'),
+  led(-4100, 'reserve', 12, 'rendus de novembre'),
 ].reverse() as CreditLedgerRow[];
 
 export const FIXTURE_SUBSCRIPTION: SubscriptionRow = {

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, Loader2, ShieldCheck } from 'lucide-react';
 import { TONE_LABELS, startAnswersCompleteSchema } from '@storybloc/shared';
 import { Button, ArrowIcon } from '@/components/ui/button';
-import { PLANS, annualPerMonth, annualPrice, formatEuros, perDay, type Plan } from '@/lib/pricing';
+import { PLANS, annualPerMonth, annualPrice, formatCredits, formatEuros, perDay, type Plan } from '@/lib/pricing';
 import { useStart } from '@/lib/start/store';
 import { EVENTS, track } from '@/lib/start/track';
 import { cn } from '@/lib/utils';
@@ -126,7 +126,7 @@ export function Paywall({ signedIn }: { signedIn: boolean }) {
                 </span>
               </div>
               <p className="mt-1 text-[13.5px] text-muted">
-                {p.credits} crédits par mois · environ {p.videos60} vidéos de 60 s
+                {formatCredits(p.credits)} crédits par mois · environ {p.videos60} vidéos de 60 s
               </p>
               <p className="mt-0.5 text-[12px] text-subtle">
                 soit {formatEuros(perDay(monthly))} par jour

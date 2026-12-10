@@ -26,7 +26,7 @@ import { FieldError, FieldHint, Label, Textarea } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { SelecteurVoix } from '@/components/voices/selecteur';
 import type { Voix } from '@/lib/voices/types';
-import { creditsFor } from '@/lib/pricing';
+import { creditsFor, formatCredits, videos60For } from '@/lib/pricing';
 import { estimateRender, type RatioStats } from '@/lib/estimate';
 import type { CharacterRow } from '@/lib/supabase/types';
 import { fr, t } from '@/messages/fr';
@@ -314,10 +314,16 @@ export function NewVideoForm({
             <p className="text-[13px] text-muted">{c.cost}</p>
             <p className="mt-0.5 flex items-center gap-2 text-2xl font-bold tracking-tight">
               <Coins aria-hidden className="size-5 text-accent-ink" />
-              {t(cost === 1 ? c.costOne : c.costValue, { n: cost })}
+              {t(cost === 1 ? c.costOne : c.costValue, { n: formatCredits(cost) })}
+            </p>
+            {/* L'équivalent concret d'un coût, c'est la durée qu'il paie. */}
+            <p className="mt-0.5 text-[12.5px] text-muted">
+              {t(c.costEquiv, { d: durationS })}
             </p>
             <p className="mt-1 text-[12.5px] text-muted">
-              {unlimited ? c.balanceUnlimited : t(c.balance, { n: balance })}
+              {unlimited
+                ? c.balanceUnlimited
+                : t(c.balance, { n: formatCredits(balance), v: videos60For(balance) })}
             </p>
 
             <p className="mt-3 text-[13px] text-muted">{c.renderTime}</p>
@@ -332,7 +338,7 @@ export function NewVideoForm({
 
           {missing > 0 && (
             <p id="cost-warning" role="alert" className="rounded-xl border border-warn/30 bg-warn-soft px-3 py-2.5 text-[13px] text-warn">
-              {t(c.insufficient, { n: missing })}{' '}
+              {t(c.insufficient, { n: formatCredits(missing) })}{' '}
               <Link href="/app/abonnement" className="font-semibold underline underline-offset-2">
                 {c.recharge}
               </Link>

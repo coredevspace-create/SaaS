@@ -79,12 +79,12 @@ select t.fails($$select * from claim_task('pirate')$$, '42501', 'un client ne pe
 
 -- Rendu payé : job + réservation + tâche, ensemble.
 reset role;
-insert into credit_ledger (user_id,delta,reason) values ('a0000000-0000-0000-0000-00000000000a',10,'pack');
+insert into credit_ledger (user_id,delta,reason) values ('a0000000-0000-0000-0000-00000000000a',1000,'pack');
 set local role authenticated;
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-00000000000a';
 create temp table r on commit drop as select * from request_render('a2000000-0000-0000-0000-000000000002');
-select case when (select credits from r)=2 and credit_balance('a0000000-0000-0000-0000-00000000000a')=8
-       then 'PASS' else 'FAIL' end || ' · le rendu réserve 2 crédits';
+select case when (select credits from r)=200 and credit_balance('a0000000-0000-0000-0000-00000000000a')=800
+       then 'PASS' else 'FAIL' end || ' · le rendu réserve 200 crédits';
 select case when (select status from projects where id='a2000000-0000-0000-0000-000000000002')='rendering'
        then 'PASS' else 'FAIL' end || ' · le projet passe en rendu';
 
@@ -102,7 +102,7 @@ update pipeline_tasks set status='running', attempts=1 where id=(select task fro
 select case when fail_task((select task from job),'réseau',true)='queued' then 'PASS' else 'FAIL' end || ' · erreur passagère : remise en file';
 update pipeline_tasks set status='running', attempts=2 where id=(select task from job);
 select case when fail_task((select task from job),'réseau',true)='failed' then 'PASS' else 'FAIL' end || ' · essais épuisés : échec définitif';
-select case when credit_balance('a0000000-0000-0000-0000-00000000000a')=10
+select case when credit_balance('a0000000-0000-0000-0000-00000000000a')=1000
        then 'PASS' else 'FAIL' end || ' · rendu échoué : crédits rendus';
 select case when (select stage from render_jobs where id=(select id from job))='failed'
             and (select status from projects where id='a2000000-0000-0000-0000-000000000002')='storyboard'

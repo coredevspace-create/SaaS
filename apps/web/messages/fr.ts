@@ -92,7 +92,7 @@ export const fr = {
     eyebrow: 'Tarifs',
     titleStart: 'Des crédits,',
     titleEnd: 'pas de surprise.',
-    lead: "1 crédit = 30 secondes de vidéo. Le crédit n'est débité qu'au rendu final, et rendu si le rendu échoue.",
+    lead: "100 crédits = 30 secondes de vidéo. Les crédits ne sont débités qu'au rendu final, et rendus si le rendu échoue.",
     monthly: 'Mensuel',
     annual: 'Annuel',
     annualHint: '2 mois offerts',
@@ -112,7 +112,7 @@ export const fr = {
     items: [
       {
         q: 'Comment fonctionnent les crédits ?',
-        a: "1 crédit correspond à 30 secondes de vidéo rendue : une vidéo de 60 s coûte 2 crédits. Écrire et corriger le storyboard est gratuit (jusqu'à 5 régénérations par projet) ; seul le rendu final consomme des crédits.",
+        a: "100 crédits correspondent à 30 secondes de vidéo rendue : une vidéo de 60 s coûte 200 crédits. Écrire et corriger le storyboard est gratuit (jusqu'à 5 régénérations par projet) ; seul le rendu final consomme des crédits.",
       },
       {
         q: 'Que se passe-t-il si le rendu échoue ?',
@@ -297,7 +297,9 @@ export const fr = {
     credits: '{n} crédits',
     creditsOne: '{n} crédit',
     creditsLow: 'Solde bas',
-    creditsLabel: 'Solde : {n} crédits. Voir l’abonnement',
+    // La pastille est trop étroite pour l'équivalent concret : il est dit au
+    // lecteur d'écran, et répété en infobulle au survol.
+    creditsLabel: 'Solde : {n} crédits, soit environ {v} vidéos de 60 s. Voir l’abonnement',
     creditsUnlimited: 'Illimité',
     creditsUnlimitedLabel: 'Crédits illimités (compte d’administration). Voir l’abonnement',
     account: 'Mon compte',
@@ -355,11 +357,16 @@ export const fr = {
     charactersEmpty: 'Aucun personnage pour l’instant.',
     charactersCreate: 'Créer un personnage',
     quality: 'Qualité max',
-    qualityHint: 'Script et mise en scène plus soignés. 1,5 crédit par tranche de 30 s.',
+    qualityHint: 'Script et mise en scène plus soignés. 150 crédits par tranche de 30 s au lieu de 100.',
     qualityPro: 'Réservé à l’offre Pro',
     cost: 'Coût du rendu',
     costValue: '{n} crédits',
     costOne: '{n} crédit',
+    /**
+     * L'équivalent concret d'un coût : la durée qu'il paie, pas un nombre de
+     * vidéos. Le montant est déjà écrit juste au-dessus, en gros.
+     */
+    costEquiv: 'soit {d} s de vidéo rendue',
     costNote: 'Débités seulement au lancement du rendu final, rendus si le rendu échoue.',
     soon: 'Bientôt disponible',
     soonText: 'La génération ouvre très bientôt. Tu peux déjà préparer ta vidéo : elle sera enregistrée en brouillon et tu la lanceras d’un clic le jour de l’ouverture.',
@@ -367,7 +374,7 @@ export const fr = {
     renderTimeMeasured: 'Estimé sur tes rendus précédents',
     renderTimeModelled: 'Estimation prudente, affinée dès tes premiers rendus',
     renderTimeNote: 'Tu reçois un email quand c’est prêt : pas besoin d’attendre devant l’écran.',
-    balance: 'Ton solde : {n}',
+    balance: 'Ton solde : {n} crédits · environ {v} vidéos de 60 s',
     balanceUnlimited: 'Crédits illimités (compte d’administration)',
     insufficient: 'Il te manque {n} crédit(s) pour cette durée. Raccourcis la vidéo ou recharge ton solde.',
     recharge: 'Recharger',
@@ -422,8 +429,8 @@ export const fr = {
     generateOne: 'Générer la vidéo · {n} crédit',
     generateShort: 'Générer · {n}',
     confirmTitle: 'Lancer le rendu ?',
-    confirmText: '{n} crédit(s) seront réservés maintenant et débités à la réussite. Si le rendu échoue, ils te sont rendus automatiquement.',
-    confirmBalance: 'Solde après réservation : {n} crédit(s).',
+    confirmText: '{n} crédits ({d} s de vidéo) seront réservés maintenant et débités à la réussite. Si le rendu échoue, ils te sont rendus automatiquement.',
+    confirmBalance: 'Solde après réservation : {n} crédits, soit environ {v} vidéos de 60 s.',
     confirmBalanceUnlimited: 'Crédits illimités (compte d’administration) : rien ne sera débité.',
     confirm: 'Lancer le rendu',
     cancel: 'Annuler',
@@ -635,6 +642,7 @@ export const fr = {
     noPlan: 'Aucune offre',
     balance: 'Solde',
     credits: '{n} crédits',
+    creditsEquiv: 'environ {v} vidéos de 60 s',
     creditsUnlimited: 'Illimité',
     creditsUnlimitedNote: 'Compte d’administration : les rendus ne débitent aucun crédit. Le coût réel des appels aux fournisseurs reste suivi dans l’espace d’administration.',
     renews: 'Renouvellement le {date}',

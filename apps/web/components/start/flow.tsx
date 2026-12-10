@@ -9,7 +9,7 @@ import {
   startAnswersCompleteSchema, type Platform, type StartStep, type Tone,
 } from '@storybloc/shared';
 import { Button, ArrowIcon } from '@/components/ui/button';
-import { creditsFor } from '@/lib/pricing';
+import { creditsFor, formatCredits } from '@/lib/pricing';
 import { useStart } from '@/lib/start/store';
 import { EVENTS, track } from '@/lib/start/track';
 import { cn } from '@/lib/utils';
@@ -141,7 +141,7 @@ export function StartFlow({ step, voix }: { step: StartStep; voix: Voix[] }) {
                 selected={answers.durationS === d}
                 onSelect={() => pick('durationS', d)}
                 label={`${d} secondes`}
-                hint={`${creditsFor(d)} crédit${creditsFor(d) > 1 ? 's' : ''}`}
+                hint={`${formatCredits(creditsFor(d))} crédits`}
               />
             ))}
           </div>
@@ -302,7 +302,10 @@ function Recap({ onEdit, voix }: { onEdit: (s: StartStep) => void; voix: Voix[] 
         ))}
       </ul>
       <p className="mt-4 text-[14px] text-muted">
-        Coût du rendu : <span className="font-semibold text-fg">{cost} crédit{cost > 1 ? 's' : ''}</span>
+        Coût du rendu :{' '}
+        <span className="font-semibold text-fg">
+          {formatCredits(cost)} crédits · {answers.durationS ?? 0} s de vidéo
+        </span>
       </p>
     </StepFrame>
   );

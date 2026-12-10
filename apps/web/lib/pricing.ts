@@ -2,6 +2,25 @@
  * Offres et crédits — source unique, copiée du §9 du cahier des charges.
  * Utilisée par la landing (tarifs) ET par la page Abonnement : un prix ne doit
  * exister qu'à un seul endroit.
+ *
+ * ÉCHELLE DES CRÉDITS — changée le 10/12/2026.
+ *
+ * Un bloc de 30 s de vidéo coûte 100 crédits, là où il en coûtait 1. Rien
+ * n'a changé de valeur : toutes les quantités stockées et configurées ont
+ * été multipliées par 100 d'un coup (migration 20261210000002 pour la base,
+ * ce fichier pour les offres), et aucun multiplicateur d'affichage n'existe
+ * nulle part. Un solde de 14 crédits est devenu 1 400 crédits, une vidéo de
+ * 60 s coûte 200 crédits au lieu de 2.
+ *
+ * Pourquoi : « 2 crédits » pour une vidéo laissait croire qu'il ne restait
+ * presque rien, et interdisait tout tarif plus fin qu'une demi-vidéo. Avec
+ * 100 crédits par bloc, il reste de la place pour facturer un jour la
+ * seconde, une option ou une régénération sans toucher à l'échelle.
+ *
+ * L'ARRONDI RESTE AU BLOC DE 30 s, volontairement : `creditsFor` arrondit le
+ * nombre de blocs au supérieur PUIS multiplie par 100. C'est ce qui garantit
+ * que le passage à la nouvelle échelle n'a changé aucun prix — une vidéo de
+ * 45 s coûtait 2 crédits, elle coûte 200, et non 150.
  */
 
 /**
@@ -32,7 +51,7 @@ export const PLANS: Plan[] = [
     id: 'starter',
     name: 'Starter',
     monthly: 17.99,
-    credits: 20,
+    credits: 2000,
     videos60: 10,
     tagline: 'Pour poster régulièrement',
     features: [{ label: '1080p, sans filigrane' }, { label: '3 personnages récurrents' }],
@@ -41,7 +60,7 @@ export const PLANS: Plan[] = [
     id: 'createur',
     name: 'Créateur',
     monthly: 34.99,
-    credits: 60,
+    credits: 6000,
     videos60: 30,
     recommended: true,
     tagline: 'Une vidéo par jour',
@@ -57,18 +76,18 @@ export const PLANS: Plan[] = [
     name: 'Pro',
     monthly: 54.99,
     /**
-     * 100 crédits, et non 160.
+     * 10 000 crédits (50 vidéos de 60 s), et non 16 000.
      *
-     * À 54,99 € avec 160 crédits, un client qui consomme tout rend 80 vidéos
-     * de 60 s. Au coût haut du §11 (0,70 € la vidéo) cela ferait 56 € de coût
-     * pour 54,99 € encaissés : marge négative sur le meilleur client, avant
-     * même les frais Stripe et les coûts fixes. À 100 crédits, soit 50 vidéos,
-     * le pire cas tombe à 35 € et la marge reste positive.
+     * À 54,99 € avec 16 000 crédits, un client qui consomme tout rend 80
+     * vidéos de 60 s. Au coût haut du §11 (0,70 € la vidéo) cela ferait 56 €
+     * de coût pour 54,99 € encaissés : marge négative sur le meilleur client,
+     * avant même les frais Stripe et les coûts fixes. À 10 000 crédits, soit
+     * 50 vidéos, le pire cas tombe à 35 € et la marge reste positive.
      *
      * À revoir dès que le banc de rendu distribué aura donné le vrai coût :
-     * si le rendu tombe sous 0,10 €, les 160 crédits redeviennent tenables.
+     * si le rendu tombe sous 0,10 €, les 16 000 crédits redeviennent tenables.
      */
-    credits: 100,
+    credits: 10000,
     videos60: 50,
     tagline: 'Plusieurs vidéos par jour',
     features: [
@@ -113,18 +132,38 @@ export const STRIPE_PRICE_IDS = {
 /** Les crédits mensuels non utilisés sont reportés un seul mois. */
 export const CARRY_OVER_MONTHS = 1;
 
-/** 1 crédit = 30 secondes de vidéo rendue. */
-export const SECONDS_PER_CREDIT = 30;
-/** Le mode qualité max (Opus) consomme 1,5 crédit par tranche de 30 s (§11). */
+/** L'unité facturée : un bloc de 30 secondes de vidéo rendue. */
+export const SECONDS_PER_BLOCK = 30;
+/** Ce que coûte un bloc de 30 s. Voir l'en-tête : échelle ×100. */
+export const CREDITS_PER_BLOCK = 100;
+/** Le mode qualité max (Opus) consomme 1,5 bloc par tranche de 30 s (§11). */
 export const QUALITY_MULTIPLIER = 1.5;
 
 /**
- * Coût d'une vidéo. Même formule que la fonction SQL `credits_for_project` :
- * ceil(durée / 30 × multiplicateur).
+ * Coût d'une vidéo, en crédits. Même formule que la fonction SQL
+ * `credits_for_project` : ceil(durée / 30 × multiplicateur) × 100.
+ *
+ * L'arrondi porte sur les BLOCS, pas sur les crédits : voir l'en-tête.
  */
 export function creditsFor(durationS: number, quality = false): number {
-  return Math.ceil((durationS / SECONDS_PER_CREDIT) * (quality ? QUALITY_MULTIPLIER : 1));
+  return blocksFor(durationS, quality) * CREDITS_PER_BLOCK;
 }
+
+/** Nombre de blocs de 30 s facturés. Exporté pour les tests et les textes. */
+export function blocksFor(durationS: number, quality = false): number {
+  return Math.ceil((durationS / SECONDS_PER_BLOCK) * (quality ? QUALITY_MULTIPLIER : 1));
+}
+
+/**
+ * Combien de vidéos de 60 s un solde permet encore. Sert à écrire
+ * l'équivalent concret affiché à côté de chaque solde et de chaque coût —
+ * « 4 000 crédits · environ 20 vidéos de 60 s » —, pour qu'un nombre de
+ * crédits veuille dire quelque chose.
+ */
+export const videos60For = (credits: number) => Math.floor(credits / creditsFor(60));
+
+/** « 4 000 », « 200 ». Un nombre de crédits n'est jamais affiché brut. */
+export const formatCredits = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
 
 /**
  * Régénérations de scène offertes par projet.
@@ -136,8 +175,11 @@ export function creditsFor(durationS: number, quality = false): number {
  */
 export const REGENERATIONS_OFFERTES = 5;
 
-/** Seuil sous lequel le solde passe en alerte. */
-export const LOW_CREDITS = 4;
+/**
+ * Seuil sous lequel le solde passe en alerte : 400 crédits, soit deux vidéos
+ * de 60 s. Même valeur qu'avant l'échelle ×100 (c'était 4).
+ */
+export const LOW_CREDITS = 400;
 
 /**
  * Format français : « 17,99 € », « 0 € ». Jamais de prix écrit en dur dans un

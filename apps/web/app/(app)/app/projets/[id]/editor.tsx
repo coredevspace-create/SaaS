@@ -24,6 +24,7 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import type { Scene } from '@/lib/data/projects';
+import { formatCredits, videos60For } from '@/lib/pricing';
 import { fr, t } from '@/messages/fr';
 import { cn } from '@/lib/utils';
 import { saveStoryboard } from './actions';
@@ -45,6 +46,8 @@ export interface EditorProps {
   audioUrl: string | null;
   regenerations: number;
   cost: number;
+  /** Durée de la vidéo, en secondes : c'est ce que les crédits paient. */
+  durationS: number;
   balance: number;
   /** Compte d'administration : crédits illimités (voir `reserve_credits`). */
   unlimited?: boolean;
@@ -450,17 +453,20 @@ export function StoryboardEditor(p: EditorProps) {
             <DialogTrigger asChild>
               <Button size="md" className="ml-auto" disabled={busy !== null || !allValid || dirty}>
                 <Coins aria-hidden />
-                <span className="sm:hidden">{t(S.generateShort, { n: p.cost })}</span>
-                <span className="hidden sm:inline">{t(p.cost === 1 ? S.generateOne : S.generate, { n: p.cost })}</span>
+                <span className="sm:hidden">{t(S.generateShort, { n: formatCredits(p.cost) })}</span>
+                <span className="hidden sm:inline">{t(p.cost === 1 ? S.generateOne : S.generate, { n: formatCredits(p.cost) })}</span>
               </Button>
             </DialogTrigger>
-            <DialogContent title={S.confirmTitle} description={t(S.confirmText, { n: p.cost })}>
+            <DialogContent
+              title={S.confirmTitle}
+              description={t(S.confirmText, { n: formatCredits(p.cost), d: p.durationS })}
+            >
               <p className={cn('mt-3 text-sm font-medium', after < 0 ? 'text-accent-ink' : 'text-fg')}>
                 {p.unlimited
                   ? S.confirmBalanceUnlimited
                   : after < 0
                     ? S.insufficient
-                    : t(S.confirmBalance, { n: after })}
+                    : t(S.confirmBalance, { n: formatCredits(after), v: videos60For(after) })}
               </p>
               <div className="mt-6 flex justify-end gap-2">
                 <DialogClose asChild>
