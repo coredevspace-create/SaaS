@@ -1,4 +1,4 @@
-import type { Pose } from '@storybloc/shared';
+import { CORPS, POSE_ROOT_Y, type Pose } from '@storybloc/shared';
 
 /**
  * Le personnage est du CODE, pas un GLB.
@@ -33,79 +33,85 @@ export type PoseRig = {
 
 const D = Math.PI / 180;
 
+/**
+ * `rootY` n'est pas écrit ici : il vient de POSE_ROOT_Y, dans le paquet
+ * partagé, parce que le calcul de cadrage en a besoin sans charger Three.js.
+ * Deux copies auraient divergé au premier ajustement de pose, et le symptôme
+ * aurait été un gros plan décadré, pas une erreur.
+ */
 export const POSE_RIG: Record<Pose, PoseRig> = {
   standing: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.standing,
     torso: {}, head: {},
     armL: { z: 4 * D }, armR: { z: -4 * D },
     legL: {}, legR: {},
   },
   seated: {
-    rootY: -0.42,
+    rootY: POSE_ROOT_Y.seated,
     torso: {}, head: {},
     armL: { x: -15 * D, z: 6 * D }, armR: { x: -15 * D, z: -6 * D },
     legL: { x: -85 * D }, legR: { x: -85 * D },
     shinL: { x: 85 * D }, shinR: { x: 85 * D },
   },
   seated_slumped: {
-    rootY: -0.46,
+    rootY: POSE_ROOT_Y.seated_slumped,
     torso: { x: 16 * D }, head: { x: 14 * D },
     armL: { x: -28 * D, z: 10 * D }, armR: { x: -28 * D, z: -10 * D },
     legL: { x: -80 * D }, legR: { x: -78 * D },
     shinL: { x: 72 * D }, shinR: { x: 70 * D },
   },
   seated_hand_up: {
-    rootY: -0.42,
+    rootY: POSE_ROOT_Y.seated_hand_up,
     torso: { x: -4 * D }, head: { x: -6 * D },
     armL: { x: -15 * D, z: 6 * D }, armR: { x: -165 * D, z: -12 * D },
     legL: { x: -85 * D }, legR: { x: -85 * D },
     shinL: { x: 85 * D }, shinR: { x: 85 * D },
   },
   walking: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.walking,
     torso: {}, head: {},
     armL: { x: 28 * D }, armR: { x: -28 * D },
     legL: { x: -22 * D }, legR: { x: 22 * D },
   },
   running: {
-    rootY: 0.04,
+    rootY: POSE_ROOT_Y.running,
     torso: { x: 14 * D }, head: { x: -10 * D },
     armL: { x: 62 * D }, armR: { x: -62 * D },
     legL: { x: -48 * D }, legR: { x: 38 * D },
     shinL: { x: 30 * D },
   },
   pointing: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.pointing,
     torso: { y: -8 * D }, head: { y: -10 * D },
     armL: { z: 4 * D }, armR: { x: -92 * D, z: -14 * D },
     legL: {}, legR: {},
   },
   hands_on_head: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.hands_on_head,
     torso: {}, head: { x: 6 * D },
     armL: { x: -150 * D, z: 34 * D }, armR: { x: -150 * D, z: -34 * D },
     legL: {}, legR: {},
   },
   arms_crossed: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.arms_crossed,
     torso: {}, head: {},
     armL: { x: -72 * D, z: 52 * D }, armR: { x: -72 * D, z: -52 * D },
     legL: {}, legR: {},
   },
   waving: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.waving,
     torso: {}, head: { z: -4 * D },
     armL: { z: 6 * D }, armR: { x: -8 * D, z: -138 * D },
     legL: {}, legR: {},
   },
   shrug: {
-    rootY: 0,
+    rootY: POSE_ROOT_Y.shrug,
     torso: {}, head: { x: 4 * D },
     armL: { x: -34 * D, z: 46 * D }, armR: { x: -34 * D, z: -46 * D },
     legL: {}, legR: {},
   },
   sitting_floor: {
-    rootY: -0.68,
+    rootY: POSE_ROOT_Y.sitting_floor,
     torso: { x: 8 * D }, head: {},
     armL: { x: -34 * D, z: 22 * D }, armR: { x: -34 * D, z: -22 * D },
     legL: { x: -92 * D, z: 10 * D }, legR: { x: -92 * D, z: -10 * D },
@@ -116,21 +122,9 @@ export const POSE_RIG: Record<Pose, PoseRig> = {
 /** Proportions. Volontairement DIFFÉRENTES de l'avatar Roblox (cf. §10 du CdC) :
  *  tête plus petite par rapport au corps, torse en boîte et non en cylindre,
  *  jambes séparées et non un bloc unique. */
-export const BODY = {
-  // Ratio tête/corps de 38 % : c'est ce qui fait lire le personnage comme un
-  // dessin plutôt que comme un mannequin. À 30 % (valeur précédente) la
-  // silhouette était correcte mais fade.
-  headSize: 0.56,
-  // Les HAUTEURS ne bougent plus : la caméra vise `neckY + headSize / 2`, donc
-  // y toucher décadre tous les gros plans déjà validés. Seules les largeurs et
-  // les profondeurs ont été reprises, parce que la silhouette d'origine était
-  // filiforme à côté des références : des membres trop fins sous une tête
-  // large donnent une marionnette, pas un personnage de jeu en briques.
-  torsoW: 0.50, torsoH: 0.44, torsoD: 0.29,
-  armW: 0.150, armH: 0.205, armD: 0.165,
-  legW: 0.180, legH: 0.235, legD: 0.195,
-  shoulderY: 0.86,
-  hipY: 0.47,
-  neckY: 0.91,
-  totalH: 1.47,
-};
+/**
+ * Les mesures du corps vivent dans `@storybloc/shared` (CORPS) : le cadrage et
+ * ses tests en ont besoin sans charger Three.js. Ici on ne fait que le
+ * ré-exporter sous son ancien nom, pour ne pas réécrire tous les appels.
+ */
+export const BODY = CORPS;
