@@ -44,7 +44,16 @@ export interface RenderInput {
 export interface RenderOutput {
   mp4: Buffer;
   thumbnail: Buffer;
+  /** Temps mur du rendu, en secondes. Pour les journaux, pas pour le prix. */
   seconds: number;
+  /**
+   * Durée de la VIDÉO produite, en secondes.
+   *
+   * C'est elle qui est facturée : le prix du rendu (`couts.ts`) est un prix
+   * par seconde de vidéo, pas par seconde de machine. Les confondre revenait
+   * à facturer 229 s pour une vidéo de 29 s, soit huit fois trop.
+   */
+  videoSeconds: number;
 }
 export type RenderVideo = (input: RenderInput) => Promise<RenderOutput>;
 
@@ -82,7 +91,12 @@ export const renderVideo: RenderVideo = async ({ timeline, captionStyle, scale, 
       browserExecutable: BROWSER,
       chromiumOptions: { gl: 'swangle' },
     });
-    return { mp4: readFileSync(out), thumbnail: readFileSync(thumb), seconds: (Date.now() - t0) / 1000 };
+    return {
+      mp4: readFileSync(out),
+      thumbnail: readFileSync(thumb),
+      seconds: (Date.now() - t0) / 1000,
+      videoSeconds: composition.durationInFrames / composition.fps,
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

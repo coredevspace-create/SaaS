@@ -84,7 +84,7 @@ const renderVideo: RenderVideo = async ({ timeline, onProgress }) => {
   if (renderFails) throw new Error('Chrome a planté');
   onProgress?.(0.5);
   onProgress?.(1);
-  return { mp4: Buffer.from('mp4'), thumbnail: Buffer.from('jpg'), seconds: 12 };
+  return { mp4: Buffer.from('mp4'), thumbnail: Buffer.from('jpg'), seconds: 12, videoSeconds: 30 };
 };
 
 const root = mkdtempSync(join(tmpdir(), 'storybloc-store-'));

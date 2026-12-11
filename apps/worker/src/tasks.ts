@@ -393,11 +393,12 @@ async function render(t: TaskRow, d: Deps) {
       p.user_id,
       'render',
       'remotion-local',
-      out.seconds.toFixed(2),
-      (out.seconds * RENDER_EUR_PER_SECOND).toFixed(5),
+      // L'unité facturée est la SECONDE DE VIDÉO, pas la seconde de machine.
+      out.videoSeconds.toFixed(2),
+      (out.videoSeconds * RENDER_EUR_PER_SECOND).toFixed(5),
     ]);
   });
-  d.log?.(`rendu ${p.id} : ${(out.mp4.length / 1e6).toFixed(1)} Mo en ${out.seconds.toFixed(0)} s`);
+  d.log?.(`rendu ${p.id} : ${out.videoSeconds.toFixed(1)} s de vidéo, ${(out.mp4.length / 1e6).toFixed(1)} Mo, calculés en ${out.seconds.toFixed(0)} s`);
 }
 
 export const HANDLERS: Record<TaskRow['kind'], (t: TaskRow, d: Deps) => Promise<void>> = {

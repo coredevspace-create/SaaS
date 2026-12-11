@@ -57,6 +57,15 @@ const ROOM = {
   minZ: -8.6, maxZ: 2.15,
 };
 
+/**
+ * Recul horizontal minimal entre la caméra et ce qu'elle vise, en mètres.
+ *
+ * Un personnage fait une cinquantaine de centimètres de large : en deçà, la
+ * caméra est dans le sujet et l'image est un aplat de la couleur de ses
+ * cheveux. Au-delà, le cadrage est peut-être serré, mais l'image existe.
+ */
+const RECUL_MIN = 1.2;
+
 const clampToRoom = (p: THREE.Vector3) => {
   p.x = Math.min(ROOM.maxX, Math.max(ROOM.minX, p.x));
   p.y = Math.min(ROOM.maxY, Math.max(ROOM.minY, p.y));
@@ -120,13 +129,32 @@ export const CameraRig: React.FC<{
     pos.copy(new THREE.Vector3(heroPos[0], heroHeadY + f.dy, heroPos[2])).addScaledVector(behind, dist);
     pos.x += side;
   } else {
-    // Côté d'où l'on filme : la classe est en -Z, le tableau en +Z.
-    // On filme donc le tableau depuis -Z, et tout le reste depuis +Z.
-    const base = target === 'board' ? Math.PI : 0;
-    const dir = new THREE.Vector3(Math.sin(base), 0, Math.cos(base)).applyAxisAngle(UP, orbit);
-    pos.copy(look).addScaledVector(dir, dist);
-    pos.y = height;
-    pos.x += side;
+    /* Côté d'où l'on filme : la classe est en −Z, le tableau en +Z. On filme
+       donc le tableau depuis −Z, et tout le reste depuis +Z.
+
+       SAUF QUAND IL N'Y A PAS LA PLACE. Un personnage placé devant le tableau
+       (anchor 3, la prof) est à 40 cm du mur +Z. Reculer de 2,9 m de ce
+       côté-là sort de la pièce, `clampToRoom` ramène la caméra contre le mur,
+       et on filme l'INTÉRIEUR DE SA TÊTE : l'image est un aplat brun. C'est
+       arrivé sur deux plans de la première vidéo réelle (un medium et une
+       contre-plongée sur la prof), soit 3,5 s de vidéo illisibles.
+
+       On essaie donc les deux côtés et on garde celui qui laisse vraiment du
+       recul. Le critère est un recul MINIMAL en mètres, pas une fraction de
+       la distance demandée : un plan large sur un élève que le mur ramène de
+       4,4 m à 2,15 m reste une image correcte, alors que 40 cm ne l'est
+       jamais, quelle que soit la distance visée. */
+    const place = (base: number) => {
+      const dir = new THREE.Vector3(Math.sin(base), 0, Math.cos(base)).applyAxisAngle(UP, orbit);
+      const p = look.clone().addScaledVector(dir, dist);
+      p.y = height;
+      p.x += side;
+      return clampToRoom(p);
+    };
+    const recul = (p: THREE.Vector3) => Math.hypot(p.x - look.x, p.z - look.z);
+    const prefere = place(target === 'board' ? Math.PI : 0);
+    const autre = place(target === 'board' ? 0 : Math.PI);
+    pos.copy(recul(prefere) >= RECUL_MIN || recul(prefere) >= recul(autre) ? prefere : autre);
   }
 
   cam.position.copy(clampToRoom(pos));
