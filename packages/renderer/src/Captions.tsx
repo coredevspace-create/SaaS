@@ -20,12 +20,23 @@ export type CaptionStyle = 'reference' | 'karaoke';
 
 const MAX_CHARS = 18;
 
+/**
+ * La voix renvoie la ponctuation isolée comme un mot à part entière : un
+ * guillemet ouvrant « reçoit son propre horodatage. En mode `reference`, où
+ * l'on affiche UN mot à la fois, ça donne une image de sous-titre qui ne
+ * contient qu'un chevron — vu deux fois dans la deuxième vidéo d'essai.
+ *
+ * On les écarte. Leur durée n'est pas perdue : le mot suivant commence là où
+ * il commençait déjà, et c'est lui qui couvre l'intervalle.
+ */
+const estPonctuation = (w: Word) => !/[\p{L}\p{N}]/u.test(w.text);
+
 function groupWords(words: Word[], style: CaptionStyle): Word[][] {
   const maxWords = style === 'reference' ? 1 : 3;
   const groups: Word[][] = [];
   let cur: Word[] = [];
   let chars = 0;
-  for (const w of words) {
+  for (const w of words.filter((x) => !estPonctuation(x))) {
     if (cur.length && (cur.length >= maxWords || chars + w.text.length > MAX_CHARS)) {
       groups.push(cur);
       cur = [];
@@ -65,6 +76,11 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
   const pop = interpolate(since, [0, 90], [0.88, 1], { extrapolateRight: 'clamp', extrapolateLeft: 'clamp' });
 
   const ref = style === 'reference';
+  // Garde-fou de largeur : « extraordinaire » à 122 px fait 1 400 px de long
+  // dans un cadre qui en compte 1 080. `nowrap` l'aurait laissé déborder des
+  // deux côtés plutôt que de le couper.
+  const longueur = group.reduce((n, w) => n + w.text.length, 0) + group.length - 1;
+  const taille = ref ? Math.min(122, Math.round(1960 / Math.max(5, longueur))) : 92;
 
   return (
     <div
@@ -72,7 +88,7 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
         position: 'absolute',
         left: 0,
         right: 0,
-        top: ref ? height * 0.555 : undefined,
+        top: ref ? height * 0.63 : undefined,
         bottom: ref ? undefined : 300,
         display: 'flex',
         justifyContent: 'center',
@@ -92,7 +108,12 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
               fontFamily: ref
                 ? '"Trebuchet MS", "Segoe UI", Verdana, sans-serif'
                 : 'Impact, Haettenschweiler, "Arial Black", sans-serif',
-              fontSize: ref ? 74 : 92,
+              // 74 px, c'était la moitié de la taille des références une fois
+              // mesuré sur l'image : un mot y occupe environ 55 % de la
+              // largeur du cadre, contre 25 % ici. Sur un téléphone tenu à
+              // bout de bras, c'est la différence entre un sous-titre qu'on
+              // lit sans y penser et un qu'on déchiffre.
+              fontSize: taille,
               lineHeight: 1,
               fontWeight: 900,
               letterSpacing: ref ? 0 : -1,
@@ -100,9 +121,9 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
               color: !ref && active ? '#ffd400' : '#ffffff',
               // Contour FIN + ombre portée : c'est ce qui distingue le style
               // de la référence du gros contour façon Impact.
-              WebkitTextStroke: ref ? '5px #000000' : '12px #000000',
+              WebkitTextStroke: ref ? '9px #000000' : '12px #000000',
               paintOrder: 'stroke fill',
-              textShadow: ref ? '0 5px 10px rgba(0,0,0,0.55)' : 'none',
+              textShadow: ref ? '0 7px 14px rgba(0,0,0,0.6)' : 'none',
               transform: !ref && active ? 'scale(1.06)' : 'scale(1)',
             }}
           >

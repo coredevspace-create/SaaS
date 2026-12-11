@@ -121,9 +121,14 @@ export const BODY = {
   // dessin plutôt que comme un mannequin. À 30 % (valeur précédente) la
   // silhouette était correcte mais fade.
   headSize: 0.56,
-  torsoW: 0.44, torsoH: 0.44, torsoD: 0.25,
-  armW: 0.125, armH: 0.205, armD: 0.135,
-  legW: 0.155, legH: 0.235, legD: 0.165,
+  // Les HAUTEURS ne bougent plus : la caméra vise `neckY + headSize / 2`, donc
+  // y toucher décadre tous les gros plans déjà validés. Seules les largeurs et
+  // les profondeurs ont été reprises, parce que la silhouette d'origine était
+  // filiforme à côté des références : des membres trop fins sous une tête
+  // large donnent une marionnette, pas un personnage de jeu en briques.
+  torsoW: 0.50, torsoH: 0.44, torsoD: 0.29,
+  armW: 0.150, armH: 0.205, armD: 0.165,
+  legW: 0.180, legH: 0.235, legD: 0.195,
   shoulderY: 0.86,
   hipY: 0.47,
   neckY: 0.91,

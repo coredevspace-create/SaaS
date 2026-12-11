@@ -19,15 +19,41 @@ function make(key: string, w: number, h: number, draw: (c: CanvasRenderingContex
   return t;
 }
 
-/** Carrelage : des joints suffisent à casser l'aplat du sol. */
+/**
+ * Parquet.
+ *
+ * C'était un carrelage beige, et sous la lumière des fenêtres il virait au
+ * blanc : un plan large se retrouvait avec un tiers d'image vide et froide.
+ * Les salles de classe des comptes de référence ont toutes un sol en bois
+ * chaud, et ce n'est pas un détail — c'est lui qui réchauffe tout le cadre et
+ * qui fait ressortir les couleurs vives des chaises.
+ *
+ * Les lames sont décalées d'une rangée à l'autre, sinon la répétition de la
+ * texture dessine une grille visible à travers toute la pièce.
+ */
 export const floorTex = () =>
-  make('floor', 128, 128, (c) => {
-    c.fillStyle = '#cdc2b2'; c.fillRect(0, 0, 128, 128);
-    c.fillStyle = '#c3b7a6'; c.fillRect(0, 0, 64, 64); c.fillRect(64, 64, 64, 64);
-    c.strokeStyle = '#b4a897'; c.lineWidth = 3;
-    c.strokeRect(0, 0, 128, 128); c.beginPath();
-    c.moveTo(64, 0); c.lineTo(64, 128); c.moveTo(0, 64); c.lineTo(128, 64); c.stroke();
-  }, [8, 9]);
+  make('floor', 256, 256, (c) => {
+    c.fillStyle = '#b98b5a'; c.fillRect(0, 0, 256, 256);
+    const tons = ['#c2946230', '#a87c4e30', '#cb9d6a30', '#b4855630'];
+    const hauteur = 64;
+    for (let rangee = 0; rangee < 4; rangee++) {
+      const y = rangee * hauteur;
+      const decalage = (rangee % 2) * 64;
+      for (let i = -1; i < 3; i++) {
+        const x = decalage + i * 128;
+        c.fillStyle = tons[(rangee + i + 8) % tons.length]!;
+        c.fillRect(x, y, 128, hauteur);
+        c.strokeStyle = '#8d6338'; c.lineWidth = 2;
+        c.strokeRect(x, y, 128, hauteur);
+      }
+      // veines
+      c.strokeStyle = '#a97c4b'; c.lineWidth = 1;
+      for (let k = 0; k < 3; k++) {
+        const vy = y + 14 + k * 17;
+        c.beginPath(); c.moveTo(0, vy); c.lineTo(256, vy + (k % 2 ? 1.5 : -1.5)); c.stroke();
+      }
+    }
+  }, [7, 8]);
 
 /** Affiche murale : aplats vifs, c'est ce qui donne de la vie au haut du cadre. */
 export const posterTex = (variant: number) =>

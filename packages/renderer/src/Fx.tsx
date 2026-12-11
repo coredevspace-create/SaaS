@@ -56,7 +56,19 @@ export const Fx: React.FC<{ fx: NonNullable<ShotSpec['fx']>; progress: number }>
   }
 
   if (fx.kind === 'shout') {
-    // Cartouche blanc arrondi : les repères temporels (« IL Y A 3 ANS »).
+    /**
+     * Un cri, écrit comme un cri.
+     *
+     * La version précédente posait un cartouche blanc à 52 px, hérité du
+     * repère temporel (« IL Y A 3 ANS »). Un fond blanc discret convient à une
+     * indication de temps ; pour une exclamation, il annule justement ce qu'on
+     * cherche. Les comptes de référence écrivent ces mots-là en capitales
+     * jaunes à gros contour noir, posées sur l'image sans support.
+     *
+     * Le léger pivot et le sursaut d'échelle font le reste : un texte
+     * parfaitement horizontal a l'air d'un sous-titre, pas d'une réaction.
+     */
+    const tilt = -2.5 + (fx.text.length % 3) * 2.5;
     return (
       <div
         style={{
@@ -66,21 +78,23 @@ export const Fx: React.FC<{ fx: NonNullable<ShotSpec['fx']>; progress: number }>
           top,
           display: 'flex',
           justifyContent: 'center',
+          padding: '0 48px',
           opacity: fade,
-          transform: `scale(${pop})`,
+          transform: `scale(${pop}) rotate(${tilt}deg)`,
         }}
       >
         <span
           style={{
-            background: '#ffffff',
-            color: '#15131c',
-            borderRadius: 999,
-            padding: '14px 36px',
-            fontFamily: '"Trebuchet MS", "Segoe UI", sans-serif',
-            fontSize: 52,
+            fontFamily: 'Impact, Haettenschweiler, "Arial Black", sans-serif',
+            fontSize: fx.text.length > 14 ? 78 : 98,
+            lineHeight: 1,
             fontWeight: 900,
-            letterSpacing: 0.5,
-            boxShadow: '0 8px 22px rgba(0,0,0,0.45)',
+            letterSpacing: -1,
+            textTransform: 'uppercase',
+            color: '#ffd400',
+            WebkitTextStroke: '16px #000000',
+            paintOrder: 'stroke fill',
+            textShadow: '0 8px 18px rgba(0,0,0,0.5)',
             whiteSpace: 'nowrap',
           }}
         >

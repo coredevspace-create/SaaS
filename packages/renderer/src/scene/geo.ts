@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
  * Géométries et matériaux mis en cache au niveau module.
@@ -26,6 +27,51 @@ export function roundedBox(w: number, h: number, d: number, r = 0.035, seg = 2):
     // Le rayon ne peut pas dépasser la moitié de la plus petite dimension.
     const rr = Math.min(r, Math.min(w, h, d) / 2 - 0.001);
     g = new RoundedBoxGeometry(w, h, d, seg, rr);
+    geoCache.set(k, g);
+  }
+  return g;
+}
+
+/** Sphère basse résolution. C'est ce qui donne du volume à une chevelure. */
+export function sphere(r: number, seg = 10): THREE.BufferGeometry {
+  const k = `sp:${r}:${seg}`;
+  let g = geoCache.get(k);
+  if (!g) {
+    g = new THREE.SphereGeometry(r, seg, Math.max(4, Math.round(seg * 0.6)));
+    geoCache.set(k, g);
+  }
+  return g;
+}
+
+/**
+ * Fusionne plusieurs boîtes en UNE géométrie, pour pouvoir instancier un objet
+ * composé.
+ *
+ * Sans ça, un pupitre à quatre pieds coûte cinq InstancedMesh distincts, qu'il
+ * faut tenir synchronisés à la main. Avec, un pupitre complet est un seul
+ * `instancedMesh` : même coût de rendu qu'une boîte nue, et le mobilier cesse
+ * d'être un bloc plein.
+ */
+export function mergedBoxes(
+  key: string,
+  parts: { w: number; h: number; d: number; at: [number, number, number]; r?: number }[],
+): THREE.BufferGeometry {
+  const k = `mg:${key}`;
+  let g = geoCache.get(k);
+  if (!g) {
+    const geos = parts.map((p) => {
+      const b = new RoundedBoxGeometry(
+        p.w,
+        p.h,
+        p.d,
+        2,
+        Math.min(p.r ?? 0.02, Math.min(p.w, p.h, p.d) / 2 - 0.001),
+      );
+      b.translate(p.at[0], p.at[1], p.at[2]);
+      return b;
+    });
+    g = mergeGeometries(geos, false)!;
+    geos.forEach((b) => b.dispose());
     geoCache.set(k, g);
   }
   return g;
