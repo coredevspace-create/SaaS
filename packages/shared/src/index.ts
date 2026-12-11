@@ -11,3 +11,5 @@ export * from './start.ts';
 export * from './couts.ts';
 export * from './framing.ts';
 export * from './corps.ts';
+export * from './tableau.ts';
+export * from './plan-camera.ts';

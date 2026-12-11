@@ -1,4 +1,5 @@
 import { MIN_SHOT_MS } from './catalog.ts';
+import { BOARD_MAX_MS } from './tableau.ts';
 import type { ShotSpec, TimelineShot, Word } from './schema.ts';
 
 /**
@@ -73,7 +74,36 @@ export function buildTimeline(specs: ShotSpec[], words: Word[]): TimelineShot[] 
     });
   });
 
-  return enforceMinDuration(shots);
+  return plafonnerTableau(enforceMinDuration(shots));
+}
+
+/**
+ * Plafond des plans de tableau.
+ *
+ * Une ardoise ne joue pas : passé une seconde et demie, elle arrête la vidéo.
+ * Le temps retiré n'est pas perdu — il va au plan voisin, sinon on ouvrirait
+ * un trou noir dans la bande.
+ */
+function plafonnerTableau(shots: TimelineShot[]): TimelineShot[] {
+  if (shots.length <= 1) return shots;
+  const out = shots.map((s) => ({ ...s }));
+  for (let i = 0; i < out.length; i++) {
+    const s = out[i]!;
+    if (s.spec.camera.target !== 'board') continue;
+    if (s.endMs - s.startMs <= BOARD_MAX_MS) continue;
+
+    const suivant = out[i + 1];
+    if (suivant) {
+      // Le plan du tableau garde son début et rend sa fin au plan suivant.
+      s.endMs = s.startMs + BOARD_MAX_MS;
+      suivant.startMs = s.endMs;
+    } else {
+      // Dernier plan : c'est le précédent qui récupère le temps.
+      s.startMs = s.endMs - BOARD_MAX_MS;
+      out[i - 1]!.endMs = s.startMs;
+    }
+  }
+  return out;
 }
 
 /**

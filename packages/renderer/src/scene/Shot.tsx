@@ -1,5 +1,5 @@
 import React from 'react';
-import { SET_INFO, ancrages, sujetDepuis, type CharacterStyle, type ShotSpec } from '@storybloc/shared';
+import { SET_INFO, ancrages, type CharacterStyle, type ShotSpec, type SortieCadrage } from '@storybloc/shared';
 import { Character, type MaterialKind } from './Character.tsx';
 import { Classroom } from './Classroom.tsx';
 import { Extras } from './Extras.tsx';
@@ -8,11 +8,16 @@ import { CameraRig } from './CameraRig.tsx';
 export const Shot: React.FC<{
   spec: ShotSpec;
   cast: Record<string, CharacterStyle>;
-  progress: number;
   kind?: MaterialKind;
   shadows?: boolean;
   extrasMode?: 'instanced' | 'naive';
-}> = ({ spec, cast, progress, kind = 'lambert', shadows = false, extrasMode = 'instanced' }) => {
+  /**
+   * Le cadrage, calculé en amont par `cadragePlan`. Il arrive d'en haut parce
+   * que les sous-titres, qui sont du HTML hors du canvas, ont besoin du même
+   * résultat pour ne pas se poser sur le visage.
+   */
+  cadrage: SortieCadrage;
+}> = ({ spec, cast, cadrage, kind = 'lambert', shadows = false, extrasMode = 'instanced' }) => {
   // Un décor non dessiné doit échouer franchement.
   //
   // Sans cette garde, Shot affichait <Classroom> quel que soit `spec.set` : une
@@ -32,39 +37,9 @@ export const Shot: React.FC<{
 
   const ANCHORS = ancrages(spec.set);
 
-  /**
-   * Le personnage visé et les autres.
-   *
-   * Les deux comptent pour la caméra : le premier détermine le cadrage, les
-   * seconds l'empêchent de se placer dans une tête ou de filmer une nuque.
-   * C'est la correction du défaut le plus visible de la première vidéo.
-   */
-  const place = (c: ShotSpec['characters'][number]) => {
-    const a = ANCHORS[c.anchor] ?? ANCHORS[0]!;
-    return sujetDepuis(a.pos, c.pose, a.facing);
-  };
-
-  const hero = spec.characters[0];
-  const sujet = hero ? place(hero) : null;
-  // Quand la caméra ne vise PAS un personnage — un plan de salle, un plan du
-  // tableau — le héros n'est plus le sujet : il devient un obstacle comme les
-  // autres. L'oublier donnait des plans de salle où un crâne du premier rang
-  // mangeait la moitié de l'image.
-  const obstacles = (spec.camera.target === 'hero'
-    ? spec.characters.slice(1)
-    : spec.characters
-  ).map(place);
-
   return (
     <>
-      <CameraRig
-        type={spec.camera.type}
-        target={spec.camera.target}
-        move={spec.camera.move}
-        progress={progress}
-        sujet={sujet}
-        obstacles={obstacles}
-      />
+      <CameraRig cadrage={cadrage} />
 
       <Classroom kind={kind} shadows={shadows} boardIllustration={spec.board ? spec.board.illustration : null} />
 

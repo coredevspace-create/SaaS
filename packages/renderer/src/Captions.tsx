@@ -8,9 +8,9 @@ import type { Word } from '@storybloc/shared';
  * Deux presets, parce que la référence et le cahier des charges ne disent pas
  * la même chose :
  *
- *  - `reference` : ce qui a été relevé sur les vidéos de @tikcast_fr — UN seul
+ *  - `reference` : ce qui a été relevé sur les vidéos de référence — UN seul
  *    mot à la fois, blanc, sans-serif arrondi gras, contour noir FIN plus
- *    ombre portée, placé à ~57 % de hauteur. Pas de mot jaune.
+ *    ombre portée, placé à ~60 % de hauteur. Pas de mot jaune.
  *  - `karaoke` : ce que décrit le §2 du cahier des charges — 2 à 3 mots, mot
  *    actif en jaune, gros contour. C'est un style différent, pas une version
  *    ratée : à départager sur les chiffres de rétention, pas sur l'intuition.
@@ -19,6 +19,19 @@ import type { Word } from '@storybloc/shared';
 export type CaptionStyle = 'reference' | 'karaoke';
 
 const MAX_CHARS = 18;
+
+/**
+ * Taille du mot, en pixels, sur un cadre de 1 080 de large.
+ *
+ * Mesurée sur les images de référence : un mot de sept lettres y occupe
+ * environ un quart de la largeur du cadre, ce qui donne cette valeur. La
+ * première version en affichait 122 — le mot mangeait la moitié de l'image et
+ * passait devant les personnages.
+ */
+const TAILLE_REF = 70;
+
+/** Distance minimale entre le mot et le visage, en fractions de hauteur. */
+const MARGE_VISAGE = 0.02;
 
 /**
  * La voix renvoie la ponctuation isolée comme un mot à part entière : un
@@ -54,10 +67,15 @@ function groupWords(words: Word[], style: CaptionStyle): Word[][] {
   return groups;
 }
 
-export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
-  words,
-  style = 'reference',
-}) => {
+export const Captions: React.FC<{
+  words: Word[];
+  style?: CaptionStyle;
+  /**
+   * Où le visage du personnage visé tombe dans l'image, en fractions de la
+   * hauteur du cadre. Le mot s'en écarte.
+   */
+  visage?: { haut: number; bas: number } | null;
+}> = ({ words, style = 'reference', visage = null }) => {
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
   const tMs = (frame / fps) * 1000;
@@ -76,11 +94,31 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
   const pop = interpolate(since, [0, 90], [0.88, 1], { extrapolateRight: 'clamp', extrapolateLeft: 'clamp' });
 
   const ref = style === 'reference';
-  // Garde-fou de largeur : « extraordinaire » à 122 px fait 1 400 px de long
-  // dans un cadre qui en compte 1 080. `nowrap` l'aurait laissé déborder des
-  // deux côtés plutôt que de le couper.
+  // Garde-fou de largeur : un mot long ne doit pas déborder du cadre. À 70 px
+  // il faut vingt-trois caractères pour y arriver, donc la réduction ne joue
+  // presque jamais — mais « anticonstitutionnellement » existe.
   const longueur = group.reduce((n, w) => n + w.text.length, 0) + group.length - 1;
-  const taille = ref ? Math.min(122, Math.round(1960 / Math.max(5, longueur))) : 92;
+  const taille = ref ? Math.min(TAILLE_REF, Math.round(960 / (0.6 * Math.max(5, longueur)))) : 92;
+
+  /**
+   * Hauteur du mot dans l'image.
+   *
+   * Par défaut à 60 % de la hauteur, comme la référence. Si le visage du
+   * personnage visé tombe là, le mot descend juste sous le menton — et s'il
+   * n'y a pas la place en bas, il remonte au-dessus du crâne. Un sous-titre
+   * posé sur une bouche cache la seule chose que le plan avait à montrer.
+   */
+  const hautDuMot = (() => {
+    const base = 0.60;
+    const h = taille / 1920; // hauteur du mot en fraction de cadre
+    if (!visage) return base;
+    const chevauche = base + h + MARGE_VISAGE > visage.haut && base - MARGE_VISAGE < visage.bas;
+    if (!chevauche) return base;
+    const dessous = visage.bas + MARGE_VISAGE;
+    if (dessous + h < 0.94) return dessous;
+    const dessus = visage.haut - MARGE_VISAGE - h;
+    return dessus > 0.1 ? dessus : base;
+  })();
 
   return (
     <div
@@ -88,7 +126,7 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
         position: 'absolute',
         left: 0,
         right: 0,
-        top: ref ? height * 0.63 : undefined,
+        top: ref ? height * hautDuMot : undefined,
         bottom: ref ? undefined : 300,
         display: 'flex',
         justifyContent: 'center',
@@ -108,11 +146,6 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
               fontFamily: ref
                 ? '"Trebuchet MS", "Segoe UI", Verdana, sans-serif'
                 : 'Impact, Haettenschweiler, "Arial Black", sans-serif',
-              // 74 px, c'était la moitié de la taille des références une fois
-              // mesuré sur l'image : un mot y occupe environ 55 % de la
-              // largeur du cadre, contre 25 % ici. Sur un téléphone tenu à
-              // bout de bras, c'est la différence entre un sous-titre qu'on
-              // lit sans y penser et un qu'on déchiffre.
               fontSize: taille,
               lineHeight: 1,
               fontWeight: 900,
@@ -121,9 +154,9 @@ export const Captions: React.FC<{ words: Word[]; style?: CaptionStyle }> = ({
               color: !ref && active ? '#ffd400' : '#ffffff',
               // Contour FIN + ombre portée : c'est ce qui distingue le style
               // de la référence du gros contour façon Impact.
-              WebkitTextStroke: ref ? '9px #000000' : '12px #000000',
+              WebkitTextStroke: ref ? '4px #000000' : '12px #000000',
               paintOrder: 'stroke fill',
-              textShadow: ref ? '0 7px 14px rgba(0,0,0,0.6)' : 'none',
+              textShadow: ref ? '0 3px 6px rgba(0,0,0,0.5)' : 'none',
               transform: !ref && active ? 'scale(1.06)' : 'scale(1)',
             }}
           >

@@ -6,6 +6,7 @@ import {
   POSES,
   RENDERED_SETS,
   SET_INFO,
+  SUJETS_TABLEAU,
   WORDS_PER_SECOND,
   maxShotsForLine,
   wordBudget,
@@ -144,8 +145,12 @@ expression : ${EXPRESSIONS.join(', ')}. L'expression porte l'émotion de la lign
 extras : nombre de figurants anonymes en arrière-plan (0 à 30). Une classe pleine en a 15 à 24 ; mets 0 à 6 dans les gros plans, où ils ne se voient pas.
 
 ## Écran-rêve (board)
-Dans un décor qui en a un, le tableau peut afficher une illustration plate 2D qui montre ce que le narrateur imagine, se souvient ou raconte. Décris-la en une phrase visuelle concrète (sujets, décor, couleurs), sans texte écrit dans l'image. mode vaut toujours "svg". Sinon board = null.
-Quand board est rempli, au moins un plan sur deux de cette ligne vise target = board pour qu'on le voie.
+Dans un décor qui en a un, le tableau peut afficher un dessin à la craie qui montre ce que le narrateur imagine, se souvient ou raconte. Décris-le en une phrase visuelle concrète, sans texte écrit dans l'image. mode vaut toujours "svg". Sinon board = null.
+
+Le moteur ne sait dessiner QUE ces sujets : ${SUJETS_TABLEAU.join(', ')}. Ta description doit citer au moins l'un d'eux, au singulier ou au pluriel, sinon le tableau resterait vide.
+
+RÈGLE ABSOLUE : target = board est interdit si board est null ou si sa description ne cite aucun de ces sujets. Un plan sur un tableau vide est du temps d'antenne perdu. Quand tu n'as rien à y montrer, vise le héros ou la salle.
+Un plan sur le tableau est un insert court : le moteur le coupe à 1,5 s. N'en mets pas deux de suite.
 annotations : dessins animés par-dessus le tableau (circle, cross, arrow, hearts, question), seulement si board est rempli ; sinon liste vide.
 
 ## Texte flottant (fx)
@@ -154,6 +159,12 @@ Signature du format, façon jeu vidéo : un mot ou un chiffre qui surgit à l'im
 - sleep : « Z » de sommeil ou d'ennui.
 - shout : une interjection ou un repère temporel en capitales (« LUNDI », « HEIN ?! », « 3 ANS PLUS TARD »).
 text fait 16 caractères au plus. x et y placent le texte en fraction du cadre (0,5 = centre ; y entre 0,15 et 0,45 pour ne pas gêner les sous-titres en bas). Une fois tous les 3 à 6 plans, aux moments qui le méritent ; sinon null.
+
+## Mot-clé en haut de l'image (headline)
+Un à trois mots en capitales, posés en haut du cadre pendant tout le plan. Ce n'est PAS un sous-titre : les sous-titres suivent la voix, le mot-clé annonce. Il sert à poser un repère de temps (« LE LENDEMAIN », « 3 ANS PLUS TARD »), un compte (« 0 LETTRE », « 12 ESSAIS ») ou un verdict (« RATÉ »). 22 caractères au plus.
+color : white par défaut ; yellow pour un chiffre ou un compte ; red pour un échec ou un danger.
+Au plus deux ou trois fois dans toute la vidéo, aux moments charnières. Partout ailleurs : null. Mis sur chaque plan, il ne veut plus rien dire.
+Jamais de headline et de fx sur le même plan : les deux occupent le haut du cadre et se superposent.
 
 ## Découpage
 - Chaque ligne du script (champ line = son index) a au moins un plan, et les plans suivent l'ordre des lignes.

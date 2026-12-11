@@ -338,17 +338,11 @@ function fovPour(fenetre: number, d: number): number {
 }
 
 /**
- * Vérification d'un cadrage, pour les tests.
- *
- * Projette la boîte de la tête du sujet dans l'image et dit si elle y tient
- * entièrement, avec quelle marge, et si un autre personnage la masque.
+ * Le repère de la caméra, sous forme d'une fonction qui projette un point du
+ * monde dans l'image. Base commune au contrôle de cadrage et au calcul de la
+ * zone interdite aux sous-titres.
  */
-export function verifierCadrage(
-  s: SortieCadrage,
-  sujet: Sujet,
-  obstacles: Sujet[],
-  ratio: number,
-): { dansLeCadre: boolean; margeHaut: number; margeBas: number; degage: boolean; recul: number } {
+function repere(s: SortieCadrage, ratio: number) {
   const avant: V3 = [s.look[0] - s.pos[0], s.look[1] - s.pos[1], s.look[2] - s.pos[2]];
   const norme = Math.hypot(...avant);
   const u: V3 = [avant[0] / norme, avant[1] / norme, avant[2] / norme];
@@ -367,20 +361,62 @@ export function verifierCadrage(
   const tanV = Math.tan(rad(s.fov) / 2);
 
   /** Position d'un point du monde dans l'image, en fractions de demi-écran. */
-  const projeter = (p: V3) => {
+  return (p: V3) => {
     const v: V3 = [p[0] - s.pos[0], p[1] - s.pos[1], p[2] - s.pos[2]];
     const z = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
     const y = v[0] * haut[0] + v[1] * haut[1] + v[2] * haut[2];
     const x = v[0] * droite[0] + v[1] * droite[1] + v[2] * droite[2];
     return { x: x / (z * tanV * ratio), y: y / (z * tanV), z };
   };
+}
 
-  // Les quatre coins de la tête, au rayon du sujet : si les coins tiennent,
-  // la tête tient.
+/** Les quatre coins de la tête : si les coins tiennent, la tête tient. */
+function coinsTete(sujet: Sujet): V3[] {
   const coins: V3[] = [];
   for (const dy of [sujet.sommet, sujet.menton])
     for (const dx of [-sujet.rayon, sujet.rayon])
       coins.push([sujet.x + dx, dy, sujet.z]);
+  return coins;
+}
+
+/**
+ * Hauteur occupée par le visage dans l'image, en fractions de la hauteur du
+ * cadre depuis le haut : 0 = bord supérieur, 1 = bord inférieur.
+ *
+ * Elle sert aux sous-titres, qui doivent descendre sous le visage plutôt que
+ * de se poser dessus. Rend `null` quand le visage n'est pas dans l'image.
+ */
+export function bandeVisage(s: SortieCadrage, sujet: Sujet, ratio: number): { haut: number; bas: number } | null {
+  const projeter = repere(s, ratio);
+  let min = Infinity;
+  let max = -Infinity;
+  for (const c of coinsTete(sujet)) {
+    const q = projeter(c);
+    if (q.z <= 0) return null;
+    min = Math.min(min, q.y);
+    max = Math.max(max, q.y);
+  }
+  // De −1..1 (bas..haut) vers 0..1 (haut..bas).
+  const haut = (1 - max) / 2;
+  const bas = (1 - min) / 2;
+  if (bas <= 0 || haut >= 1) return null;
+  return { haut: Math.max(0, haut), bas: Math.min(1, bas) };
+}
+
+/**
+ * Vérification d'un cadrage, pour les tests.
+ *
+ * Projette la boîte de la tête du sujet dans l'image et dit si elle y tient
+ * entièrement, avec quelle marge, et si un autre personnage la masque.
+ */
+export function verifierCadrage(
+  s: SortieCadrage,
+  sujet: Sujet,
+  obstacles: Sujet[],
+  ratio: number,
+): { dansLeCadre: boolean; margeHaut: number; margeBas: number; degage: boolean; recul: number } {
+  const projeter = repere(s, ratio);
+  const coins = coinsTete(sujet);
 
   let hautMax = -Infinity;
   let basMin = Infinity;

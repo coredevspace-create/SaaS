@@ -55,6 +55,7 @@ export const shot = (line: number, over: Partial<WireShot> = {}): WireShot => ({
   extras: 4,
   board: null,
   annotations: [],
+  headline: null,
   fx: null,
   ...over,
 });

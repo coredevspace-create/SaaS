@@ -13,6 +13,10 @@ import {
   SET_INFO,
   SETS,
 } from './catalog.ts';
+import { sujetsTableau } from './tableau.ts';
+
+/** Les trois couleurs de mot-clé relevées sur les vidéos de référence. */
+export const HEADLINE_COLORS = ['white', 'yellow', 'red'] as const;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'couleur hex attendue, ex #e8b89b');
 
@@ -58,6 +62,28 @@ export const shotSpecSchema = z
       .default(null),
     annotations: z.array(z.enum(ANNOTATIONS)).max(3).default([]),
     /**
+     * Mot-clé en haut de l'image : « 0 LETTRE », « 2 ANS », « LE LENDEMAIN ».
+     *
+     * C'est le deuxième texte des vidéos de référence, distinct des
+     * sous-titres : il ne suit pas la voix, il annonce. Un à trois mots, en
+     * capitales, posés en haut du cadre pendant toute la durée du plan. La
+     * mise en scène le choisit, et le laisse à `null` la plupart du temps :
+     * sur chaque plan, il ne voudrait plus rien dire.
+     */
+    headline: z
+      .object({
+        text: z
+          .string()
+          .trim()
+          .min(1)
+          .max(22)
+          .transform((t) => t.toUpperCase())
+          .refine((t) => t.split(/\s+/).length <= 3, '1 à 3 mots au maximum'),
+        color: z.enum(HEADLINE_COLORS).default('white'),
+      })
+      .nullable()
+      .default(null),
+    /**
      * Texte flottant façon interface de jeu : « −10 € », « Z z z », « HUSS ! ».
      * Relevé sur toutes les vidéos de référence — c'est une signature du
      * format, aussi reconnaissable que les sous-titres, et ça ne coûte rien
@@ -90,6 +116,42 @@ export const shotSpecSchema = z
         code: 'custom',
         path: ['camera', 'target'],
         message: `le décor "${shot.set}" n'a pas de cible "${shot.camera.target}" (cibles : ${info.targets.join(', ')})`,
+      });
+    }
+    /**
+     * Un plan sur le tableau n'a de sens que si le tableau MONTRE quelque
+     * chose. La première vidéo en comptait quatre sur dix-sept, tous sur une
+     * ardoise vide : du temps d'antenne payé pour un rectangle vert.
+     *
+     * « Montrer quelque chose » se vérifie ici, et pas à l'œil : le moteur ne
+     * sait dessiner qu'un vocabulaire fini, et une description qu'il ne
+     * reconnaît pas donne une ardoise propre.
+     */
+    if (shot.camera.target === 'board') {
+      if (!shot.board) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['camera', 'target'],
+          message: 'plan sur le tableau alors que le tableau ne montre rien : renseigner board, ou viser autre chose',
+        });
+      } else if (sujetsTableau(shot.board.illustration).length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['board', 'illustration'],
+          message:
+            `le moteur ne sait rien dessiner de « ${shot.board.illustration} », donc le tableau resterait vide ; ` +
+            'employer un mot du vocabulaire, ou ne pas viser le tableau',
+        });
+      }
+    }
+    // Le mot-clé et le texte flottant occupent tous deux le haut du cadre, et
+    // les deux ensemble donnent un empilement illisible. Un plan porte l'un ou
+    // l'autre.
+    if (shot.headline && shot.fx) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['headline'],
+        message: 'headline et fx sur le même plan : les deux se superposent en haut du cadre, choisir l\'un des deux',
       });
     }
     if (shot.board && !info.hasBoard) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOTS_TABLEAU, sujetsTableau } from '@storybloc/shared';
 
 /**
  * L'« écran-rêve » : ce que le tableau de la classe montre pendant un plan.
@@ -62,10 +63,8 @@ const circle = (c: Pen, x: number, y: number, r: number) => {
  * mise en page s'occupe de l'échelle et de la position. Les clés sont les
  * racines des mots français, comparées sans accents.
  */
-const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
-  cheval: {
-    mots: ['cheval', 'chevaux', 'poney', 'jument', 'etalon'],
-    dessin: (c) => {
+const VOCAB: Record<string, (c: Pen) => void> = {
+  cheval: (c) => {
       wobble(c, [[-44, 20], [-40, -8], [-18, -18], [14, -18], [34, -8], [40, 14], [34, 22]]);
       wobble(c, [[-44, 20], [-40, 40], [-36, 40]]);   // patte avant gauche
       wobble(c, [[-16, 22], [-14, 42], [-10, 42]]);
@@ -75,39 +74,27 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       wobble(c, [[26, -38], [24, -48], [30, -42]]);   // oreille
       wobble(c, [[-40, -8], [-52, -26], [-48, 6]]);   // queue
       c.beginPath(); c.arc(32, -36, 1.8, 0, Math.PI * 2); c.fill();
-    },
   },
-  soleil: {
-    mots: ['soleil', 'ensoleille'],
-    dessin: (c) => {
+  soleil: (c) => {
       circle(c, 0, 0, 22);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         wobble(c, [[Math.cos(a) * 30, Math.sin(a) * 30], [Math.cos(a) * 44, Math.sin(a) * 44]]);
       }
-    },
   },
-  maison: {
-    mots: ['maison', 'cabane', 'chalet', 'villa', 'immeuble'],
-    dessin: (c) => {
+  maison: (c) => {
       wobble(c, [[-36, 44], [-36, -6], [36, -6], [36, 44]], true);
       wobble(c, [[-46, -6], [0, -42], [46, -6]]);
       wobble(c, [[-12, 44], [-12, 12], [10, 12], [10, 44]]);
       wobble(c, [[18, 2], [18, 22], [30, 22], [30, 2]], true);
-    },
   },
-  arbre: {
-    mots: ['arbre', 'foret', 'chene', 'sapin', 'pommier'],
-    dessin: (c) => {
+  arbre: (c) => {
       wobble(c, [[-7, 46], [-7, 6], [7, 6], [7, 46]]);
       circle(c, 0, -14, 30);
       circle(c, -20, 2, 17);
       circle(c, 20, 2, 17);
-    },
   },
-  etoile: {
-    mots: ['etoile', 'etoiles', 'star'],
-    dessin: (c) => {
+  etoile: (c) => {
       const p: [number, number][] = [];
       for (let i = 0; i < 10; i++) {
         const a = -Math.PI / 2 + (i * Math.PI) / 5;
@@ -115,38 +102,26 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
         p.push([Math.cos(a) * r, Math.sin(a) * r]);
       }
       wobble(c, p, true);
-    },
   },
-  coeur: {
-    mots: ['coeur', 'amour', 'amoureux', 'amoureuse'],
-    dessin: (c) => {
+  coeur: (c) => {
       c.beginPath();
       c.moveTo(0, 38);
       c.bezierCurveTo(-52, 2, -30, -40, 0, -14);
       c.bezierCurveTo(30, -40, 52, 2, 0, 38);
       c.stroke();
-    },
   },
-  voiture: {
-    mots: ['voiture', 'auto', 'bagnole', 'camion', 'bus'],
-    dessin: (c) => {
+  voiture: (c) => {
       wobble(c, [[-46, 20], [-40, -2], [-18, -4], [-8, -24], [18, -24], [28, -4], [46, 0], [46, 20]], true);
       circle(c, -26, 24, 11);
       circle(c, 26, 24, 11);
-    },
   },
-  nuage: {
-    mots: ['nuage', 'nuages', 'ciel', 'orage', 'pluie'],
-    dessin: (c) => {
+  nuage: (c) => {
       circle(c, -22, 6, 18);
       circle(c, 2, -6, 24);
       circle(c, 26, 6, 17);
       wobble(c, [[-38, 22], [40, 22]]);
-    },
   },
-  fleur: {
-    mots: ['fleur', 'fleurs', 'rose', 'tulipe', 'jardin'],
-    dessin: (c) => {
+  fleur: (c) => {
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         circle(c, Math.cos(a) * 20, Math.sin(a) * 20 - 12, 12);
@@ -154,11 +129,8 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       circle(c, 0, -12, 8);
       wobble(c, [[0, 2], [2, 46]]);
       wobble(c, [[2, 26], [22, 18]]);
-    },
   },
-  poisson: {
-    mots: ['poisson', 'poissons', 'mer', 'ocean', 'requin'],
-    dessin: (c) => {
+  poisson: (c) => {
       c.beginPath();
       c.moveTo(-30, 0);
       c.quadraticCurveTo(0, -26, 30, 0);
@@ -166,11 +138,8 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       c.stroke();
       wobble(c, [[30, 0], [48, -16], [48, 16]], true);
       c.beginPath(); c.arc(-14, -4, 2.4, 0, Math.PI * 2); c.fill();
-    },
   },
-  chat: {
-    mots: ['chat', 'chaton', 'minou'],
-    dessin: (c) => {
+  chat: (c) => {
       circle(c, 0, -6, 28);
       wobble(c, [[-22, -22], [-26, -46], [-6, -30]], true);
       wobble(c, [[22, -22], [26, -46], [6, -30]], true);
@@ -179,11 +148,8 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       wobble(c, [[-28, 2], [-48, -2]]);
       wobble(c, [[28, 2], [48, -2]]);
       wobble(c, [[0, 24], [0, 46], [26, 46]]);
-    },
   },
-  chien: {
-    mots: ['chien', 'chiot', 'toutou'],
-    dessin: (c) => {
+  chien: (c) => {
       wobble(c, [[-38, 16], [-34, -8], [18, -8], [26, 16]], true);
       wobble(c, [[-34, 16], [-32, 40]]);
       wobble(c, [[22, 16], [24, 40]]);
@@ -191,11 +157,8 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       wobble(c, [[26, -34], [22, -52], [40, -40]], true);
       wobble(c, [[-38, -2], [-54, -22]]);
       c.beginPath(); c.arc(44, -20, 2.6, 0, Math.PI * 2); c.fill();
-    },
   },
-  gateau: {
-    mots: ['gateau', 'anniversaire', 'bougie', 'bougies'],
-    dessin: (c) => {
+  gateau: (c) => {
       wobble(c, [[-38, 44], [-38, 4], [38, 4], [38, 44]], true);
       wobble(c, [[-38, 20], [38, 20]]);
       for (const x of [-18, 0, 18]) {
@@ -204,51 +167,36 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
         c.ellipse(x, -22, 4, 7, 0, 0, Math.PI * 2);
         c.stroke();
       }
-    },
   },
-  argent: {
-    mots: ['argent', 'euro', 'euros', 'billet', 'riche', 'fortune', 'piece'],
-    dessin: (c) => {
+  argent: (c) => {
       wobble(c, [[-44, -24], [44, -24], [44, 24], [-44, 24]], true);
       circle(c, 0, 0, 16);
       c.font = 'bold 30px Georgia, serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText('€', 0, 1);
-    },
   },
-  trophee: {
-    mots: ['trophee', 'coupe', 'medaille', 'champion', 'victoire', 'gagne'],
-    dessin: (c) => {
+  trophee: (c) => {
       wobble(c, [[-24, -34], [24, -34], [20, 2], [-20, 2]], true);
       wobble(c, [[-24, -26], [-40, -20], [-30, -4], [-21, -6]]);
       wobble(c, [[24, -26], [40, -20], [30, -4], [21, -6]]);
       wobble(c, [[0, 2], [0, 24]]);
       wobble(c, [[-22, 40], [22, 40], [16, 24], [-16, 24]], true);
-    },
   },
-  fusee: {
-    mots: ['fusee', 'espace', 'planete', 'astronaute', 'lune'],
-    dessin: (c) => {
+  fusee: (c) => {
       wobble(c, [[0, -48], [16, -14], [16, 22], [-16, 22], [-16, -14]], true);
       circle(c, 0, -8, 8);
       wobble(c, [[-16, 8], [-34, 34], [-16, 26]], true);
       wobble(c, [[16, 8], [34, 34], [16, 26]], true);
       wobble(c, [[-8, 22], [-4, 42]]);
       wobble(c, [[8, 22], [4, 42]]);
-    },
   },
-  barriere: {
-    mots: ['barriere', 'enclos', 'cloture', 'ferme', 'pre', 'prairie', 'champ'],
-    dessin: (c) => {
+  barriere: (c) => {
       for (const x of [-42, -14, 14, 42]) wobble(c, [[x, -26], [x, 36]]);
       wobble(c, [[-50, -8], [50, -12]]);
       wobble(c, [[-50, 14], [50, 10]]);
-    },
   },
-  ballon: {
-    mots: ['ballon', 'foot', 'football', 'basket', 'sport', 'match'],
-    dessin: (c) => {
+  ballon: (c) => {
       circle(c, 0, 0, 34);
       wobble(c, [[-8, -30], [-22, -10], [-14, 14], [14, 14], [22, -10], [8, -30]], true);
       wobble(c, [[-8, -30], [0, -34]]);
@@ -256,29 +204,26 @@ const VOCAB: Record<string, { mots: string[]; dessin: (c: Pen) => void }> = {
       wobble(c, [[22, -10], [34, -14]]);
       wobble(c, [[-14, 14], [-20, 30]]);
       wobble(c, [[14, 14], [20, 30]]);
-    },
   },
 };
 
-const norm = (s: string) =>
-  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ');
-
-/** Les entrées du vocabulaire citées par la description, dans l'ordre du texte. */
-export function sujets(description: string): string[] {
-  const texte = ` ${norm(description)} `;
-  const trouves: { cle: string; at: number }[] = [];
-  for (const [cle, { mots }] of Object.entries(VOCAB)) {
-    let best = -1;
-    for (const mot of mots) {
-      const at = texte.indexOf(` ${mot} `);
-      if (at !== -1 && (best === -1 || at < best)) best = at;
-    }
-    if (best !== -1) trouves.push({ cle, at: best });
-  }
-  // Trois sujets au maximum : au-delà, le tableau devient une planche
-  // d'encyclopédie et plus personne ne lit l'histoire.
-  return trouves.sort((a, b) => a.at - b.at).slice(0, 3).map((t) => t.cle);
+/**
+ * Le vocabulaire partagé et les dessins doivent rester en phase : un mot
+ * reconnu par la validation mais que le moteur ne sait pas tracer rendrait de
+ * nouveau un tableau vide, exactement ce que ce garde-fou existe pour éviter.
+ */
+const MANQUANTS = Object.keys(MOTS_TABLEAU).filter((k) => !VOCAB[k]);
+if (MANQUANTS.length) {
+  throw new Error(`sujets de tableau sans dessin : ${MANQUANTS.join(', ')}`);
 }
+
+/**
+ * Les entrées du vocabulaire citées par la description.
+ *
+ * La reconnaissance des mots est dans `@storybloc/shared` : c'est elle qui
+ * décide si un plan sur le tableau est recevable, bien avant le rendu.
+ */
+export const sujets = sujetsTableau;
 
 function paint(description: string): HTMLCanvasElement | null {
   const cles = sujets(description);
@@ -309,7 +254,7 @@ function paint(description: string): HTMLCanvasElement | null {
     c.save();
     c.translate(pas * (i + 1), H * 0.5);
     c.scale(echelle, echelle);
-    VOCAB[cle]!.dessin(c);
+    VOCAB[cle]!(c);
     c.restore();
   });
 

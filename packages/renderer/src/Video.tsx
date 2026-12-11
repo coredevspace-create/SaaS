@@ -2,10 +2,11 @@ import React from 'react';
 import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { GlProbe } from './scene/GlProbe.tsx';
-import type { Timeline } from '@storybloc/shared';
+import { cadragePlan, type Timeline } from '@storybloc/shared';
 import { Shot } from './scene/Shot.tsx';
 import { Captions, type CaptionStyle } from './Captions.tsx';
 import { Fx } from './Fx.tsx';
+import { Headline } from './Headline.tsx';
 import type { MaterialKind } from './scene/Character.tsx';
 
 export type VideoProps = {
@@ -55,6 +56,10 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
   const shot = timeline.shots[idx] ?? timeline.shots[timeline.shots.length - 1]!;
   const progress = Math.min(1, Math.max(0, (tMs - shot.startMs) / (shot.endMs - shot.startMs)));
 
+  // Un seul calcul de cadrage par image, partagé par la caméra 3D et par les
+  // sous-titres : c'est lui qui dit aussi où le visage tombe dans l'image.
+  const cadrage = cadragePlan(shot.spec, progress, width / height);
+
   return (
     <AbsoluteFill style={{ backgroundColor: '#1b1a24', filter: 'saturate(1.22) contrast(1.12) brightness(1.04)' }}>
       <ThreeCanvas
@@ -74,7 +79,7 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
         <Shot
           spec={shot.spec}
           cast={timeline.cast}
-          progress={progress}
+          cadrage={cadrage.sortie}
           kind={kind}
           shadows={shadows}
           extrasMode={extrasMode}
@@ -105,7 +110,9 @@ export const StoryblocVideo: React.FC<VideoProps> = ({
           de rastérisation négligeable. */}
       {shot.spec.fx && <Fx fx={shot.spec.fx} progress={progress} />}
 
-      <Captions words={timeline.words} style={captionStyle} />
+      {shot.spec.headline && <Headline headline={shot.spec.headline} progress={progress} />}
+
+      <Captions words={timeline.words} style={captionStyle} visage={cadrage.visage} />
 
       {/* La voix est muxée par Remotion au rendu. Html5Audio gère seul son
           delayRender : l'image n'est pas capturée avant que l'audio soit prêt. */}

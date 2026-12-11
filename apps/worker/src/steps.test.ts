@@ -220,3 +220,61 @@ test('étape 2 : board refusé quand la caméra ne vise rien qui existe', async 
   assert.match(msg, /plan 2\.fx\.text/);
   assert.match(msg, /plan 2\.fx\.x/);
 });
+
+test('étape 2 : un plan sur un tableau vide est refusé', async () => {
+  const bad: StagingWire = {
+    ...GOOD_STAGING,
+    shots: GOOD_STAGING.shots.map((s, i) =>
+      i === 2 ? { ...s, camera: { type: 'wide' as const, target: 'board' as const, move: 'static' as const } } : s,
+    ),
+  };
+  const api = fake(bad, GOOD_STAGING);
+  await stageScript(SCRIPT, INPUT, { send: api.send, ask: NO_OPENAI });
+  assert.match(lastUserText(api.calls[1]!), /plan 2\.camera\.target : plan sur le tableau alors que le tableau ne montre rien/);
+});
+
+test('étape 2 : un tableau que le moteur ne sait pas dessiner est refusé', async () => {
+  const bad: StagingWire = {
+    ...GOOD_STAGING,
+    shots: GOOD_STAGING.shots.map((s, i) =>
+      i === 4 ? { ...s, board: { illustration: 'une discussion animée entre deux philosophes', mode: 'svg' as const } } : s,
+    ),
+  };
+  const api = fake(bad, GOOD_STAGING);
+  await stageScript(SCRIPT, INPUT, { send: api.send, ask: NO_OPENAI });
+  assert.match(lastUserText(api.calls[1]!), /plan 4\.board\.illustration : le moteur ne sait rien dessiner/);
+});
+
+test('étape 2 : le mot-clé est mis en capitales et limité à trois mots', async () => {
+  const avec: StagingWire = {
+    ...GOOD_STAGING,
+    shots: GOOD_STAGING.shots.map((s, i) =>
+      i === 0 ? { ...s, fx: null, headline: { text: 'le lendemain', color: 'yellow' as const } } : s,
+    ),
+  };
+  const api = fake(avec);
+  const r = await stageScript(SCRIPT, INPUT, { send: api.send, ask: NO_OPENAI });
+  assert.deepEqual(r.specs[0]!.headline, { text: 'LE LENDEMAIN', color: 'yellow' });
+
+  const trop: StagingWire = {
+    ...GOOD_STAGING,
+    shots: GOOD_STAGING.shots.map((s, i) =>
+      i === 0 ? { ...s, fx: null, headline: { text: 'un deux trois quatre', color: 'white' as const } } : s,
+    ),
+  };
+  const api2 = fake(trop, GOOD_STAGING);
+  await stageScript(SCRIPT, INPUT, { send: api2.send, ask: NO_OPENAI });
+  assert.match(lastUserText(api2.calls[1]!), /plan 0\.headline\.text : 1 à 3 mots/);
+});
+
+test('étape 2 : mot-clé et texte flottant sur le même plan sont refusés', async () => {
+  const bad: StagingWire = {
+    ...GOOD_STAGING,
+    shots: GOOD_STAGING.shots.map((s, i) =>
+      i === 0 ? { ...s, headline: { text: 'LUNDI', color: 'white' as const } } : s,
+    ),
+  };
+  const api = fake(bad, GOOD_STAGING);
+  await stageScript(SCRIPT, INPUT, { send: api.send, ask: NO_OPENAI });
+  assert.match(lastUserText(api.calls[1]!), /plan 0\.headline : headline et fx sur le même plan/);
+});

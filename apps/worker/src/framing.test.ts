@@ -1,10 +1,13 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import {
+  BOARD_MAX_MS,
   CAMERA_MOVES,
   CAMERA_TYPES,
   POSES,
   ancrages,
+  bandeVisage,
+  buildTimeline,
   cadrer,
   gene,
   sujetDepuis,
@@ -13,6 +16,7 @@ import {
   type Piece,
   type ShotSpec,
   type Sujet,
+  type Word,
 } from '@storybloc/shared';
 
 /**
@@ -156,4 +160,58 @@ test('gene : une tête sur la ligne de vue est signalée, une tête derrière le
   assert.ok(gene(cam, look, [devant]) > 0, 'une tête interposée doit être signalée');
   assert.equal(gene(cam, look, [derriere]), 0, 'une tête derrière le sujet ne gêne pas');
   assert.ok(gene([0, sujet.yeux, 0.1], look, [sujet]) > 0, 'une caméra dans une tête doit être signalée');
+});
+
+test('tableau : un plan sur le tableau ne dépasse jamais 1,5 s', () => {
+  // Une seule ligne de voix, deux plans : sans plafond, chacun durerait 3 s.
+  const mots: Word[] = [
+    { text: 'Le', startMs: 0, endMs: 300 },
+    { text: 'cheval', startMs: 300, endMs: 6000 },
+  ];
+  const plan = (over: Partial<ShotSpec>): ShotSpec => ({
+    shot_id: 's01',
+    line: 'Le cheval',
+    set: 'classroom_day',
+    camera: { type: 'wide', target: 'hero', move: 'static' },
+    characters: [{ ref: 'moi', pose: 'seated', expression: 'neutral', anchor: 0 }],
+    extras: 0,
+    board: null,
+    annotations: [],
+    headline: null,
+    fx: null,
+    ...over,
+  });
+
+  const tl = buildTimeline(
+    [
+      plan({
+        shot_id: 's01',
+        camera: { type: 'over_shoulder', target: 'board', move: 'static' },
+        board: { illustration: 'un cheval', mode: 'svg' },
+      }),
+      plan({ shot_id: 's02' }),
+    ],
+    mots,
+  );
+
+  assert.equal(tl.length, 2);
+  assert.ok(tl[0]!.endMs - tl[0]!.startMs <= BOARD_MAX_MS, `plan de tableau de ${tl[0]!.endMs - tl[0]!.startMs} ms`);
+  // Le temps retiré va au plan suivant : pas de trou dans la bande.
+  assert.equal(tl[1]!.startMs, tl[0]!.endMs);
+  assert.equal(tl[tl.length - 1]!.endMs, 6000);
+});
+
+test('sous-titres : la bande du visage est connue, et laisse la place en bas', () => {
+  const sujet = sujetA(0, 'standing');
+  const s = cadrer({
+    type: 'close_up', target: 'hero', move: 'static', progress: 0.5,
+    sujet, point: [0, 1.15, 0], obstacles: [], piece: PIECE, ratio: RATIO,
+  });
+  const v = bandeVisage(s, sujet, RATIO);
+  assert.ok(v, 'le visage doit être dans le cadre en gros plan');
+  assert.ok(v!.haut >= 0 && v!.bas <= 1, `bande hors cadre : ${JSON.stringify(v)}`);
+  assert.ok(v!.bas > v!.haut, 'la bande doit avoir une hauteur');
+  // Un gros plan 9:16 laisse forcément de la place sous le menton : c'est là
+  // que le sous-titre se pose.
+  assert.ok(v!.bas < 0.9, `pas de place sous le visage (bas à ${v!.bas.toFixed(2)})`);
 });

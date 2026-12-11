@@ -8,13 +8,17 @@
  *
  * Les durées sont factices (2 s par plan) : on ne regarde que l'image, et la
  * timeline réelle vient de la voix, qui n'a rien à voir avec l'apparence d'un
- * plan. Les sous-titres sont donc absents, et c'est voulu — ils masqueraient
- * le tiers de l'image qu'on cherche justement à regarder.
+ * plan.
  *
  *   node packages/renderer/scripts/apercu.mjs <plan.json> <dossier> [plans…]
  *
  * Sans liste de plans, tous sont rendus. Les index commencent à 0 et suivent
  * l'ordre du tableau `staging.shots`.
+ *
+ * Variable d'environnement SOUS_TITRES=1 : pose un mot factice au milieu de
+ * chaque plan, pour juger la taille et la position des sous-titres — et
+ * surtout vérifier qu'ils ne se posent pas sur un visage. Sans elle, l'image
+ * est nue, ce qui est préférable pour juger le décor et les personnages.
  */
 import { bundle } from '@remotion/bundler';
 import { renderStill, selectComposition } from '@remotion/renderer';
@@ -24,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SHOT_MS = 2000;
+const MOTS_TEMOINS = ['cheval', 'Non', 'extraordinaire', 'garage', 'promis', 'vraiment', 'Mathis', 'incroyablement'];
 
 const planPath = process.argv[2];
 const outDir = process.argv[3];
@@ -74,7 +79,16 @@ const timeline = {
     startMs: i * SHOT_MS,
     endMs: (i + 1) * SHOT_MS,
   })),
-  words: [],
+  // Mot factice par plan quand on veut juger les sous-titres. La liste
+  // couvre les longueurs usuelles du français, du monosyllabe au mot long :
+  // c'est la longueur qui décide de la taille, donc du débordement.
+  words: process.env.SOUS_TITRES
+    ? specs.map((_, i) => ({
+        text: MOTS_TEMOINS[i % MOTS_TEMOINS.length],
+        startMs: i * SHOT_MS + 200,
+        endMs: (i + 1) * SHOT_MS - 200,
+      }))
+    : [],
   audio: null,
 };
 

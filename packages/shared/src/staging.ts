@@ -12,7 +12,7 @@ import {
   RENDERED_SETS,
   WORDS_PER_SECOND,
 } from './catalog.ts';
-import { characterStyleSchema, shotSpecSchema, type CharacterStyle, type ShotSpec } from './schema.ts';
+import { HEADLINE_COLORS, characterStyleSchema, shotSpecSchema, type CharacterStyle, type ShotSpec } from './schema.ts';
 import { countWords, type ProjectInput, type Script } from './script.ts';
 
 /**
@@ -71,6 +71,13 @@ export const stagingWireSchema = z.object({
         .nullable()
         .describe("contenu de l'écran-rêve, ou null"),
       annotations: z.array(z.enum(ANNOTATIONS)),
+      headline: z
+        .object({
+          text: z.string().describe('1 à 3 mots en capitales, 22 caractères au plus'),
+          color: z.enum(HEADLINE_COLORS),
+        })
+        .nullable()
+        .describe("mot-clé posé en haut du cadre, ou null — rare, deux ou trois fois dans toute la vidéo"),
       fx: z
         .object({
           text: z.string(),
