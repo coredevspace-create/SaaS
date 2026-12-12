@@ -81,6 +81,9 @@ from (
     (16, '20261210000003_catalogue_decors.sql',     'table set_catalog (bibliothèque de décors)',
           to_regclass('public.set_catalog') is not null),
     (17, '20261210000004_marge_abonnes.sql',        'fonction subscriber_costs() (marge par abonné)',
-          exists (select 1 from pg_proc where proname = 'subscriber_costs'))
+          exists (select 1 from pg_proc where proname = 'subscriber_costs')),
+    (18, '20261212000001_personnages_tenues.sql',   'colonnes outfit/accessory/lashes/lipstick sur characters',
+          exists (select 1 from information_schema.columns
+                  where table_schema = 'public' and table_name = 'characters' and column_name = 'outfit'))
 ) as m(ordre, fichier, objet_teste, presente)
 order by m.ordre;

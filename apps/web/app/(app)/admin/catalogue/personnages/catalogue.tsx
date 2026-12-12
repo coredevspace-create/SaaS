@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { HAIRSTYLES } from '@storybloc/shared';
+import { ACCESSORIES, HAIRSTYLES, OUTFITS } from '@storybloc/shared';
 import { CharacterPreview } from '@/components/app/character-preview';
 import { EmptyState } from '@/components/app/empty-state';
 import { SelecteurVoix } from '@/components/voices/selecteur';
@@ -26,7 +26,17 @@ const SKINS = ['#f5d0b5', '#e8b89b', '#d9a07a', '#c98f63', '#a86f4c', '#7a4e35',
 const CHEVEUX = ['#1f1a17', '#3a2a22', '#6b4423', '#a0652f', '#d6a75b', '#b8452f', '#8a8f99', '#c9c4bd'];
 const HAUTS = ['#e8573f', '#e0144a', '#f2a33a', '#2fae6d', '#00a5a8', '#3f7fe8', '#7b5cd6', '#2b2b33'];
 
-const VIDE: Reglages = { skin: '#e8b89b', hair: 'short', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false };
+const VIDE: Reglages = {
+  skin: '#e8b89b',
+  hair: 'short',
+  hairColor: '#3a2a22',
+  outfitColor: '#3f7fe8',
+  glasses: false,
+  outfit: 'tshirt',
+  accessory: 'none',
+  lashes: false,
+  lipstick: false,
+};
 
 /** Nuancier : pastilles prédéfinies + couleur libre. */
 function Nuancier({ legend, value, onChange, palette }: { legend: string; value: string; onChange: (v: string) => void; palette: string[] }) {
@@ -139,10 +149,30 @@ function Formulaire({ modele, voix, onDone }: { modele: ModeleAdministre | null;
           </fieldset>
           <Nuancier legend={A.hairColor} value={r.hairColor} onChange={(v) => setR({ ...r, hairColor: v })} palette={CHEVEUX} />
           <Nuancier legend={A.outfit} value={r.outfitColor} onChange={(v) => setR({ ...r, outfitColor: v })} palette={HAUTS} />
-          <label className="flex items-center gap-2.5 text-xs font-semibold">
-            <input type="checkbox" className="size-4 accent-[rgb(var(--accent))]" checked={r.glasses} onChange={(e) => setR({ ...r, glasses: e.target.checked })} />
-            {A.glasses}
-          </label>
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-semibold">{A.outfitKind}</legend>
+            <Pills label={A.outfitKind} size="sm" wrap value={r.outfit} onChange={(v) => setR({ ...r, outfit: v as Reglages['outfit'] })} options={OUTFITS.map((o) => ({ value: o, label: C.outfits[o] }))} />
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-semibold">{A.accessory}</legend>
+            <Pills label={A.accessory} size="sm" wrap value={r.accessory} onChange={(v) => setR({ ...r, accessory: v as Reglages['accessory'] })} options={ACCESSORIES.map((a) => ({ value: a, label: C.accessories[a] }))} />
+          </fieldset>
+          {/* Trois cases plutôt que trois listes : ce sont des variantes de
+              dessin qui s'ajoutent, et elles se combinent librement. */}
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <label className="flex items-center gap-2.5 text-xs font-semibold">
+              <input type="checkbox" className="size-4 accent-[rgb(var(--accent))]" checked={r.glasses} onChange={(e) => setR({ ...r, glasses: e.target.checked })} />
+              {A.glasses}
+            </label>
+            <label className="flex items-center gap-2.5 text-xs font-semibold">
+              <input type="checkbox" className="size-4 accent-[rgb(var(--accent))]" checked={r.lashes} onChange={(e) => setR({ ...r, lashes: e.target.checked })} />
+              {A.lashes}
+            </label>
+            <label className="flex items-center gap-2.5 text-xs font-semibold">
+              <input type="checkbox" className="size-4 accent-[rgb(var(--accent))]" checked={r.lipstick} onChange={(e) => setR({ ...r, lipstick: e.target.checked })} />
+              {A.lipstick}
+            </label>
+          </div>
         </fieldset>
 
         <fieldset>

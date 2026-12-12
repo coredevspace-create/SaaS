@@ -75,6 +75,12 @@ export type CharacterRow = {
   hair_color: string;
   outfit_color: string;
   glasses: boolean;
+  /** Costume : tshirt, hoodie, uniform, suit, dress, apron, sport. */
+  outfit: string;
+  /** Accessoire : none, cap, beanie, bag, sunglasses. */
+  accessory: string;
+  lashes: boolean;
+  lipstick: boolean;
   /** Description libre, base du prompt image et des paramètres 3D. */
   description: string | null;
   /** « bucket/chemin » de la fiche illustrée courante. Bucket privé. */

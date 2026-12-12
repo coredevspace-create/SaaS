@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ACCESSORIES,
   ANNOTATIONS,
   CAMERA_MOVES,
   CAMERA_TARGETS,
@@ -7,6 +8,7 @@ import {
   EXPRESSIONS,
   HAIRSTYLES,
   FX_KINDS,
+  OUTFITS,
   POSES,
   RENDERED_SETS,
   SEATED_POSES,
@@ -20,7 +22,13 @@ export const HEADLINE_COLORS = ['white', 'yellow', 'red'] as const;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'couleur hex attendue, ex #e8b89b');
 
-/** Un personnage est du CODE, pas un GLB : ces 6 champs suffisent à le construire. */
+/**
+ * Un personnage est du CODE, pas un GLB : ces champs suffisent à le construire.
+ *
+ * Les quatre derniers sont arrivés après coup et portent tous une valeur par
+ * défaut, pour que les personnages déjà enregistrés en base — où le style est
+ * un jsonb — continuent de se lire sans migration.
+ */
 export const characterStyleSchema = z.object({
   name: z.string().min(1).max(24),
   skin: hex,
@@ -28,6 +36,12 @@ export const characterStyleSchema = z.object({
   hairColor: hex,
   outfitColor: hex,
   glasses: z.boolean().default(false),
+  /** Tenue : c'est elle qui dit le rôle en un coup d'œil. */
+  outfit: z.enum(OUTFITS).default('tshirt'),
+  accessory: z.enum(ACCESSORIES).default('none'),
+  /** Cils dessinés et rouge à lèvres : deux variantes de visage, pas un genre. */
+  lashes: z.boolean().default(false),
+  lipstick: z.boolean().default(false),
 });
 
 export const characterSlotSchema = z.object({

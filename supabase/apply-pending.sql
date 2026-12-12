@@ -28,7 +28,7 @@
 -- tout déjà appliqué. Le même script vérifie en plus, sur des données
 -- écrites avant l'échelle ×100, qu'un solde existant est multiplié par 100
 -- une fois et une seule. Après chacun, il compare le schéma obtenu — dump à
--- dump — à celui qu'on obtient en rejouant les 17 migrations dans l'ordre, et
+-- dump — à celui qu'on obtient en rejouant les 18 migrations dans l'ordre, et
 -- vérifie qu'une SECONDE exécution ne change plus rien.
 --
 -- L'ORDRE DES SECTIONS SUIT L'ORDRE DES MIGRATIONS, fichier par fichier :
@@ -2042,6 +2042,53 @@ comment on function admin_costs(integer) is
 
 revoke all on function admin_costs(integer) from public;
 grant execute on function admin_costs(integer) to authenticated;
+
+
+-- ═══ 20261212000001_personnages_tenues.sql ════════════════════════════════
+-- Costumes, accessoires, cils et rouge à lèvres. Les personnages existants
+-- gardent leur apparence : t-shirt, aucun accessoire, pas de maquillage.
+
+alter table characters
+  add column if not exists outfit    text    not null default 'tshirt',
+  add column if not exists accessory text    not null default 'none',
+  add column if not exists lashes    boolean not null default false,
+  add column if not exists lipstick  boolean not null default false;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'characters_outfit_check') then
+    alter table characters add constraint characters_outfit_check
+      check (outfit in ('tshirt', 'hoodie', 'uniform', 'suit', 'dress', 'apron', 'sport'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'characters_accessory_check') then
+    alter table characters add constraint characters_accessory_check
+      check (accessory in ('none', 'cap', 'beanie', 'bag', 'sunglasses'));
+  end if;
+end $$;
+
+comment on column characters.outfit is
+  'Costume dessiné par le moteur : tshirt, hoodie, uniform, suit, dress, apron, sport.';
+comment on column characters.accessory is
+  'Accessoire porté : none, cap, beanie, bag, sunglasses. La casquette et le bonnet cachent la coiffure.';
+comment on column characters.lashes is 'Cils dessinés sur le visage.';
+comment on column characters.lipstick is 'Bouche repassée en rouge à lèvres.';
+
+-- Habillage du catalogue de départ, une seule fois : la garde
+-- `not style ? 'outfit'` protège toute tenue déjà corrigée à la main.
+update character_catalog set style = style || '{"outfit":"hoodie","accessory":"bag"}'::jsonb         where slug = 'ado-fille-01'     and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"sport"}'::jsonb                            where slug = 'ado-garcon-01'    and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"tshirt","accessory":"bag"}'::jsonb         where slug = 'ado-fille-02'     and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"hoodie","accessory":"cap"}'::jsonb         where slug = 'ado-garcon-02'    and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"dress"}'::jsonb                            where slug = 'enfant-fille-01'  and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"tshirt"}'::jsonb                           where slug = 'enfant-garcon-01' and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"dress","lashes":true,"lipstick":true}'::jsonb where slug = 'prof-femme-01'  and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"suit"}'::jsonb                             where slug = 'prof-homme-01'    and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"apron","lashes":true}'::jsonb              where slug = 'mere-01'          and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"uniform"}'::jsonb                          where slug = 'pere-01'          and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"dress","lipstick":true}'::jsonb            where slug = 'senior-femme-01'  and not style ? 'outfit';
+update character_catalog set style = style || '{"outfit":"suit","accessory":"beanie"}'::jsonb        where slug = 'senior-homme-01'  and not style ? 'outfit';
+
+update character_catalog set style = style || '{"outfit":"tshirt"}'::jsonb where not style ? 'outfit';
 
 
 -- ═══ FIN ═══════════════════════════════════════════════════════════════════

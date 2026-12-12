@@ -15,7 +15,10 @@ export const INPUT: ProjectInput = {
     {
       ref: 'moi',
       role: 'le narrateur, élève de 4e un peu rêveur',
-      style: { name: 'Moi', skin: '#e8b89b', hair: 'short', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false },
+      style: {
+        name: 'Moi', skin: '#e8b89b', hair: 'short', hairColor: '#3a2a22', outfitColor: '#3f7fe8',
+        glasses: false, outfit: 'hoodie', accessory: 'none', lashes: false, lipstick: false,
+      },
     },
   ],
 };
@@ -63,9 +66,9 @@ export const shot = (line: number, over: Partial<WireShot> = {}): WireShot => ({
 export const GOOD_STAGING: StagingWire = {
   cast: [
     // Claude tente de repeindre le récurrent : doit être ignoré.
-    { ref: 'moi', skin: '#000000', hair: 'buzz', hairColor: '#000000', outfitColor: '#000000', glasses: true },
-    { ref: 'mathis', skin: '#f0c39b', hair: 'curly', hairColor: '#6b4423', outfitColor: '#e8573f', glasses: false },
-    { ref: 'la_prof', skin: '#c98f63', hair: 'bob', hairColor: '#2b2b33', outfitColor: '#2fae6d', glasses: true },
+    { ref: 'moi', skin: '#000000', hair: 'buzz', hairColor: '#000000', outfitColor: '#000000', glasses: true, outfit: 'tshirt', accessory: 'none', lashes: false, lipstick: false },
+    { ref: 'mathis', skin: '#f0c39b', hair: 'curly', hairColor: '#6b4423', outfitColor: '#e8573f', glasses: false, outfit: 'hoodie', accessory: 'cap', lashes: false, lipstick: false },
+    { ref: 'la_prof', skin: '#c98f63', hair: 'bob', hairColor: '#2b2b33', outfitColor: '#2fae6d', glasses: true, outfit: 'dress', accessory: 'none', lashes: true, lipstick: true },
   ],
   shots: [
     shot(0, { camera: { type: 'low_angle', target: 'hero', move: 'push_in' }, fx: { text: 'LUNDI', kind: 'shout', x: 0.5, y: 0.2 } }),

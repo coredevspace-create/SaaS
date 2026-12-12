@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ACCESSORIES, OUTFITS } from '@storybloc/shared';
 import { AGES, GENRES } from './types.ts';
 
 /**
@@ -22,6 +23,11 @@ import { AGES, GENRES } from './types.ts';
 const lire = (chemin: string) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
 
 const SQL = lire('../../../../supabase/migrations/20261209000004_catalogue_depart.sql');
+/* Les tenues sont arrivées plus tard, par une migration qui COMPLÈTE le
+   `style` jsonb déjà posé. Le réglage d'un personnage est donc la somme des
+   deux fichiers : sans cette lecture, le test comparerait l'aperçu à un
+   catalogue de départ que la base n'a plus depuis la migration des tenues. */
+const SQL_TENUES = lire('../../../../supabase/migrations/20261212000001_personnages_tenues.sql');
 const FIXTURES = lire('../data/fixtures.ts');
 /* Le document couvre maintenant DEUX bibliothèques. Les tableaux des décors
    ont exactement la même forme markdown que ceux des personnages : sans cette
@@ -29,13 +35,24 @@ const FIXTURES = lire('../data/fixtures.ts');
    donc que la partie I. */
 const DOC = lire('../../../../docs/images-a-fournir.md').split('# Partie II')[0]!;
 
+/** update … set style = style || '{…}' … where slug = 'ado-fille-01' … */
+const TENUES = new Map(
+  [...SQL_TENUES.matchAll(/style \|\| '(\{[^']*\})'::jsonb\s+where slug = '([a-z0-9-]+)'/g)].map((m) => [
+    m[2]!,
+    JSON.parse(m[1]!) as Record<string, unknown>,
+  ]),
+);
+/* Ce que la migration laisse aux personnages qu'elle n'habille pas
+   nommément, et aux champs qu'un correctif ne cite pas. */
+const DEFAUTS = { outfit: 'tshirt', accessory: 'none', lashes: false, lipstick: false };
+
 /** ('ado-fille-01', 'Léa', 'fille', 'ado', '{…}', 1) */
 const enSql = [...SQL.matchAll(/\(\s*'([a-z0-9-]+)',\s*'([^']+)',\s*'(\w+)',\s*'(\w+)',\s*'(\{[^']*\})',\s*(\d+)\)/g)].map((m) => ({
   slug: m[1]!,
   nom: m[2]!,
   genre: m[3]!,
   age: m[4]!,
-  style: JSON.parse(m[5]!) as Record<string, unknown>,
+  style: { ...(JSON.parse(m[5]!) as Record<string, unknown>), ...DEFAUTS, ...(TENUES.get(m[1]!) ?? {}) } as Record<string, unknown>,
   position: Number(m[6]),
 }));
 
@@ -133,4 +150,22 @@ test('le prompt du document est bien celui du code', () => {
     assert.ok(style.includes(phrase), `absente du code : ${phrase.slice(0, 40)}…`);
     assert.ok(DOC.includes(phrase), `absente du document : ${phrase.slice(0, 40)}…`);
   }
+});
+
+/* Les valeurs permises sont écrites deux fois : dans le catalogue fermé du
+   moteur, et dans la contrainte de la table. Un ajout d'un seul côté donne
+   une tenue que le moteur sait dessiner mais que la base refuse d'écrire —
+   ou l'inverse, pire : une ligne en base qu'aucun code ne sait rendre. */
+test('les tenues et accessoires permis en base sont ceux du moteur', () => {
+  const liste = (colonne: string) => {
+    const m = SQL_TENUES.match(new RegExp(`check \\(${colonne} in \\(([^)]*)\\)\\)`));
+    assert.ok(m, `pas de contrainte sur ${colonne}`);
+    return [...m[1]!.matchAll(/'([a-z]+)'/g)].map((x) => x[1]!).sort();
+  };
+  assert.deepEqual(liste('outfit'), [...OUTFITS].sort());
+  assert.deepEqual(liste('accessory'), [...ACCESSORIES].sort());
+});
+
+test('chacun des douze personnages de départ reçoit une tenue', () => {
+  assert.deepEqual([...TENUES.keys()].sort(), enSql.map((m) => m.slug).sort());
 });

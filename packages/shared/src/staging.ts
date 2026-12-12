@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ACCESSORIES,
   ANNOTATIONS,
   CAMERA_MOVES,
   CAMERA_TARGETS,
@@ -8,6 +9,7 @@ import {
   FX_KINDS,
   HAIRSTYLES,
   MIN_SHOT_MS,
+  OUTFITS,
   POSES,
   RENDERED_SETS,
   WORDS_PER_SECOND,
@@ -46,6 +48,10 @@ export const stagingWireSchema = z.object({
       hairColor: z.string().describe('hex #rrggbb'),
       outfitColor: z.string().describe('couleur du haut, hex #rrggbb, vive et distincte des autres personnages'),
       glasses: z.boolean(),
+      outfit: z.enum(OUTFITS),
+      accessory: z.enum(ACCESSORIES),
+      lashes: z.boolean(),
+      lipstick: z.boolean(),
     }),
   ),
   shots: z.array(

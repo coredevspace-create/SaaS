@@ -29,15 +29,29 @@ export const POSES = [
   'sitting_floor',
 ] as const;
 
+/**
+ * Les expressions.
+ *
+ * Quatorze, parce que huit ne suffisaient pas : la vidéo livrée alternait
+ * entre trois d'entre elles et les personnages avaient tous le même visage de
+ * circonstance. Une expression coûte une dizaine de lignes de dessin et rien
+ * au rendu — la texture est mise en cache une fois pour toute la vidéo.
+ */
 export const EXPRESSIONS = [
   'neutral',
   'smile',
+  'laughing',
   'sleepy',
   'surprised',
+  'scared',
   'sad',
+  'crying',
   'dreamy',
   'angry',
   'worried',
+  'embarrassed',
+  'proud',
+  'confused',
 ] as const;
 
 export const CAMERA_TYPES = [
@@ -55,7 +69,38 @@ export const CAMERA_TARGETS = ['hero', 'board', 'room', 'window', 'door'] as con
 
 export const ANNOTATIONS = ['circle', 'cross', 'arrow', 'hearts', 'question'] as const;
 
-export const HAIRSTYLES = ['short', 'bob', 'ponytail', 'buzz', 'curly'] as const;
+export const HAIRSTYLES = [
+  'short',
+  'bob',
+  'ponytail',
+  'buzz',
+  'curly',
+  'bun',
+  'long',
+  'spiky',
+  'braids',
+] as const;
+
+/**
+ * Les tenues.
+ *
+ * Avant, un personnage était un bloc de couleur unie : deux élèves ne se
+ * distinguaient que par leur teinte, et un professeur ressemblait à un enfant
+ * repeint. La tenue est ce qui dit le rôle en un coup d'œil, et c'est le
+ * premier écart relevé avec les vidéos de référence.
+ */
+export const OUTFITS = [
+  'tshirt',
+  'hoodie',
+  'uniform',
+  'suit',
+  'dress',
+  'apron',
+  'sport',
+] as const;
+
+/** Accessoires portés. `none` reste le cas le plus fréquent. */
+export const ACCESSORIES = ['none', 'cap', 'beanie', 'bag', 'sunglasses'] as const;
 
 /** Durée plancher d'un plan : en dessous, l'œil ne suit plus (cf. §6 étape 5). */
 export const MIN_SHOT_MS = 800;
@@ -72,6 +117,8 @@ export type CameraMove = (typeof CAMERA_MOVES)[number];
 export type CameraTarget = (typeof CAMERA_TARGETS)[number];
 export type Annotation = (typeof ANNOTATIONS)[number];
 export type Hairstyle = (typeof HAIRSTYLES)[number];
+export type Outfit = (typeof OUTFITS)[number];
+export type Accessory = (typeof ACCESSORIES)[number];
 
 // ---------------------------------------------------------------------------
 // Description des décors, pour le prompt de mise en scène.

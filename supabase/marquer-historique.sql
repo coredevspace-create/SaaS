@@ -52,8 +52,10 @@ insert into supabase_migrations.schema_migrations (version, name) values
   ('20261210000004', 'marge_abonnes')
 on conflict (version) do nothing;
 
--- Ce que la CLI verra au prochain `supabase db push` : 17 lignes, donc rien
--- à faire. Vérification :
+-- Ce que la CLI verra au prochain `supabase db push` : ces 17 lignes, donc
+-- rien à rejouer parmi elles. Les migrations écrites APRÈS (la première est
+-- 20261212000001_personnages_tenues.sql) ne sont pas marquées ici : c'est la
+-- CLI qui les applique, par le workflow migrations.yml. Vérification :
 --   select version, name from supabase_migrations.schema_migrations order by version;
 
 commit;

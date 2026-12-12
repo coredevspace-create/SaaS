@@ -70,6 +70,22 @@ export interface EntreeCadrage {
   sujet: Sujet | null;
   /** Point visé quand la cible n'est pas un personnage. */
   point: [number, number, number];
+  /**
+   * Surélévation de la caméra pour les cibles qui ne sont pas un personnage.
+   *
+   * Un plan de salle pris à hauteur d'yeux est pris DEPUIS la salle : les
+   * crânes du premier rang mangent le bas du cadre, quoi qu'on fasse de
+   * l'azimut, parce qu'ils sont entre la caméra et le centre de la pièce. Il
+   * faut passer au-dessus d'eux, pas à côté.
+   */
+  pointDy?: number;
+  /**
+   * Facteur appliqué à la hauteur de scène pour les cibles qui ne sont pas un
+   * personnage. Une salle de classe ne se cadre pas comme un buste : la
+   * fenêtre de 2,6 m d'un plan large est faite pour un corps entier, pas pour
+   * une pièce.
+   */
+  pointEchelle?: number;
   /** Les AUTRES personnages présents dans le plan. */
   obstacles: Sujet[];
   piece: Piece;
@@ -222,7 +238,7 @@ export function cadrer(e: EntreeCadrage): SortieCadrage {
   // Hauteur de scène à faire tenir. Pour un plan de corps entier, on la
   // dérive de la taille réelle du personnage plutôt que d'une constante :
   // c'est tout l'intérêt de partir de la boîte englobante.
-  let fenetre = p.fenetre;
+  let fenetre = sujet ? p.fenetre : p.fenetre * (e.pointEchelle ?? 1);
   if (sujet) {
     const tete_h = sujet.sommet - sujet.menton;
     fenetre = Math.max(
@@ -238,7 +254,11 @@ export function cadrer(e: EntreeCadrage): SortieCadrage {
   // la fraction voulue de la hauteur d'image. Viser les yeux les mettrait au
   // centre, ce qui laisse trop de ciel et coupe le buste.
   const yeuxY = sujet ? sujet.yeux : e.point[1];
-  const viseY = yeuxY - (0.5 - p.yeux) * fenetre;
+  // Le décalage sous les yeux ne vaut que pour un VISAGE : il existe pour
+  // placer le regard au tiers supérieur. Appliqué à un point de décor, il
+  // faisait descendre la visée de soixante centimètres sous le point demandé,
+  // et les plans de salle montraient surtout du parquet.
+  const viseY = sujet ? yeuxY - (0.5 - p.yeux) * fenetre : e.point[1];
   const look: V3 = sujet ? [sujet.x, viseY, sujet.z] : [e.point[0], viseY, e.point[2]];
 
   // Mouvements d'appareil. Ils agissent sur la distance, l'azimut ou le
@@ -254,7 +274,7 @@ export function cadrer(e: EntreeCadrage): SortieCadrage {
     case 'static':  flottement = Math.sin(e.progress * TAU) * 0.012; break;
   }
 
-  const hauteur = yeuxY + p.dy + flottement;
+  const hauteur = yeuxY + p.dy + (sujet ? 0 : (e.pointDy ?? 0)) + flottement;
 
   // Distance idéale : celle qui fait tenir exactement la fenêtre à l'ouverture
   // nominale de 46°. L'ouverture finale corrigera l'écart.

@@ -1,7 +1,9 @@
 import {
   CAMERA_MOVES,
+  ACCESSORIES,
   EXPRESSIONS,
   HAIRSTYLES,
+  OUTFITS,
   MAX_WORDS_PER_LINE,
   POSES,
   RENDERED_SETS,
@@ -173,7 +175,12 @@ Jamais de headline et de fx sur le même plan : les deux occupent le haut du cad
 - L'accroche s'ouvre sur un plan fort et lisible tout de suite : gros plan expressif ou contre-plongée, pas un plan large neutre.
 
 ## Apparence (cast)
-Donne une apparence à chaque personnage du script qui n'est pas marqué comme récurrent : skin, hairColor et outfitColor en hex #rrggbb ; hair parmi ${HAIRSTYLES.join(', ')} ; glasses true ou false. Peaux variées et réalistes. Hauts de couleurs vives, nettement différentes d'un personnage à l'autre pour qu'on les reconnaisse en un coup d'œil. Ne redonne pas d'apparence aux personnages récurrents.`;
+Donne une apparence à chaque personnage du script qui n'est pas marqué comme récurrent. Ne redonne pas d'apparence aux personnages récurrents.
+- skin, hairColor, outfitColor : hex #rrggbb. Peaux variées et réalistes. Hauts de couleurs vives, nettement différentes d'un personnage à l'autre pour qu'on les reconnaisse en un coup d'œil.
+- hair : ${HAIRSTYLES.join(', ')}.
+- outfit : ${OUTFITS.join(', ')}. C'est la tenue qui dit le rôle en un coup d'œil : suit pour un directeur ou un patron, uniform pour un surveillant, un agent ou un livreur, apron pour un cuisinier ou un commerçant, sport pour un prof de sport ou un sportif, dress ou hoodie pour le reste. Deux personnages d'une même scène ne portent pas la même tenue dans la même couleur.
+- accessory : ${ACCESSORIES.join(', ')}. cap et beanie cachent la coiffure : ne les mets pas à un personnage dont les cheveux font le personnage. Un seul accessoire par personnage, et pas plus d'un personnage sur deux en porte un.
+- glasses, lashes, lipstick : true ou false. Ce sont des traits de dessin qui se combinent librement, jamais un genre : n'en déduis rien et ne t'en sers pas pour marquer « une fille » ou « un garçon ».`;
 
 export function stagingUserMessage(script: Script, input: Pick<ProjectInput, 'recurring'>): string {
   const recurring = new Set(input.recurring.map((r) => r.ref));

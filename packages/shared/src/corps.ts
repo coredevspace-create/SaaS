@@ -10,20 +10,41 @@ import type { Sujet } from './framing.ts';
  * sans lancer de rendu. Deux copies auraient divergé au premier ajustement.
  */
 export const CORPS = {
-  /** Côté du cube de la tête. */
-  headSize: 0.56,
-  torsoW: 0.50, torsoH: 0.44, torsoD: 0.29,
-  armW: 0.150, armH: 0.205, armD: 0.165,
-  legW: 0.180, legH: 0.235, legD: 0.195,
-  shoulderY: 0.86,
-  hipY: 0.47,
-  /** Hauteur de la base de la tête. */
-  neckY: 0.91,
-  totalH: 1.47,
+  /**
+   * Côté du cube de la tête.
+   *
+   * 0,46 pour une taille totale de 1,48 : la tête fait 31 % du personnage.
+   * Elle en faisait 38 %, ce qui donnait une silhouette de poupon là où les
+   * vidéos de référence tiennent autour de 30 %. C'est le réglage qui change
+   * le plus la lecture d'un plan large.
+   */
+  headSize: 0.46,
+  /** Torse large et carré : c'est lui qui porte la tenue et la carrure. */
+  torsoW: 0.60, torsoH: 0.50, torsoD: 0.33,
+  armW: 0.165, armH: 0.225, armD: 0.175,
+  legW: 0.225, legH: 0.255, legD: 0.225,
+  /** Chaussure : un bloc posé au sol, sans quoi la jambe s'arrête en l'air. */
+  footH: 0.075, footL: 0.30, footW: 0.235,
+  shoulderY: 0.96,
+  hipY: 0.52,
+  /**
+   * Hauteur de la base de la tête.
+   *
+   * Quatre centimètres au-dessus du haut du torse, et non posée dessus : sans
+   * ce jeu, la tête glisse au lieu de pivoter dès qu'une pose la fait tourner,
+   * et le cou n'existe pas.
+   */
+  neckY: 1.06,
+  totalH: 1.52,
   /** Débord des cheveux au-dessus du cube de la tête. */
   cheveux: 0.05,
-  /** Hauteur des yeux au-dessus du CENTRE de la tête (cf. face.ts). */
-  yeuxDepuisCentre: 0.049,
+  /**
+   * Hauteur des yeux au-dessus du CENTRE de la tête.
+   *
+   * Les yeux sont dessinés à 52 sur les 128 unités de `face.ts`, et le plan du
+   * visage couvre 94 % du côté de la tête : (64 − 52) / 128 × 0,94 × headSize.
+   */
+  yeuxDepuisCentre: 0.0405,
 } as const;
 
 /**
@@ -35,9 +56,9 @@ export const CORPS = {
  */
 export const POSE_ROOT_Y: Record<Pose, number> = {
   standing: 0,
-  seated: -0.42,
-  seated_slumped: -0.46,
-  seated_hand_up: -0.42,
+  seated: -0.47,
+  seated_slumped: -0.51,
+  seated_hand_up: -0.47,
   walking: 0,
   running: 0.04,
   pointing: 0,
@@ -45,7 +66,7 @@ export const POSE_ROOT_Y: Record<Pose, number> = {
   arms_crossed: 0,
   waving: 0,
   shrug: 0,
-  sitting_floor: -0.68,
+  sitting_floor: -0.73,
 };
 /**
  * Emplacements nommés d'un décor.

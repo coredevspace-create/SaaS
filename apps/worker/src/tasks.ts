@@ -197,13 +197,24 @@ async function storyboard(t: TaskRow, d: Deps) {
   const tone = z.enum(TONES).catch('drole').parse(p.tone);
 
   const { rows: chars } = payload.characterIds.length
-    ? await d.db.query<{ name: string; skin: string; hair: string; hair_color: string; outfit_color: string; glasses: boolean }>(
+    ? await d.db.query<{ name: string; skin: string; hair: string; hair_color: string; outfit_color: string; glasses: boolean; outfit: string; accessory: string; lashes: boolean; lipstick: boolean }>(
         'select * from characters where user_id = $1 and id = any($2::uuid[])',
         [p.user_id, payload.characterIds],
       )
     : { rows: [] };
   const recurring = chars.flatMap((ch) => {
-    const style = characterStyleSchema.safeParse({ name: ch.name, skin: ch.skin, hair: ch.hair, hairColor: ch.hair_color, outfitColor: ch.outfit_color, glasses: ch.glasses });
+    const style = characterStyleSchema.safeParse({
+      name: ch.name,
+      skin: ch.skin,
+      hair: ch.hair,
+      hairColor: ch.hair_color,
+      outfitColor: ch.outfit_color,
+      glasses: ch.glasses,
+      outfit: ch.outfit,
+      accessory: ch.accessory,
+      lashes: ch.lashes,
+      lipstick: ch.lipstick,
+    });
     return style.success ? [{ ref: refOf(ch.name), role: `personnage récurrent : ${ch.name}`, style: style.data }] : [];
   });
   const durationS = [30, 60, 90, 120].includes(p.duration_s) ? (p.duration_s as ProjectInput['durationS']) : 60;

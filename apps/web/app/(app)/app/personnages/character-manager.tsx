@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { HAIRSTYLES, type CharacterStyle } from '@storybloc/shared';
+import { ACCESSORIES, HAIRSTYLES, OUTFITS, type CharacterStyle } from '@storybloc/shared';
 import { CharacterPreview } from '@/components/app/character-preview';
 import { EmptyState } from '@/components/app/empty-state';
 import { PageHeader } from '@/components/app/page-header';
@@ -25,13 +25,23 @@ import { deleteCharacter, saveCharacter } from './actions';
 
 const C = fr.characters;
 
+/* Les colonnes de style sont du texte en base : une valeur inconnue (une
+   ligne écrite avant que le moteur ne sache dessiner la tenue, par exemple)
+   retombe sur la valeur par défaut plutôt que de faire planter l'aperçu. */
+const dans = <T extends string>(liste: readonly T[], v: string, defaut: T): T =>
+  (liste as readonly string[]).includes(v) ? (v as T) : defaut;
+
 const toStyle = (f: Fiche): CharacterStyle => ({
   name: f.row.name,
   skin: f.row.skin,
-  hair: (HAIRSTYLES as readonly string[]).includes(f.row.hair) ? (f.row.hair as CharacterStyle['hair']) : 'short',
+  hair: dans(HAIRSTYLES, f.row.hair, 'short'),
   hairColor: f.row.hair_color,
   outfitColor: f.row.outfit_color,
   glasses: f.row.glasses,
+  outfit: dans(OUTFITS, f.row.outfit, 'tshirt'),
+  accessory: dans(ACCESSORIES, f.row.accessory, 'none'),
+  lashes: f.row.lashes,
+  lipstick: f.row.lipstick,
 });
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });

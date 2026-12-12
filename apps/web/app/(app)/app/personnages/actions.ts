@@ -76,6 +76,10 @@ export async function saveCharacter(raw: unknown): Promise<CharacterResult> {
     hair_color: modele.reglages.hairColor,
     outfit_color: modele.reglages.outfitColor,
     glasses: modele.reglages.glasses,
+    outfit: modele.reglages.outfit,
+    accessory: modele.reglages.accessory,
+    lashes: modele.reglages.lashes,
+    lipstick: modele.reglages.lipstick,
     catalog_id: modele.id,
   };
 

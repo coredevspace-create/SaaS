@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { VOICE_ID_RE, HAIRSTYLES } from '@storybloc/shared';
+import { ACCESSORIES, HAIRSTYLES, OUTFITS, VOICE_ID_RE } from '@storybloc/shared';
 import { getViewer } from '@/lib/data/viewer';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isFixtureMode } from '@/lib/supabase/env';
@@ -38,6 +38,10 @@ const reglages = z.object({
   hairColor: hex,
   outfitColor: hex,
   glasses: z.boolean(),
+  outfit: z.enum(OUTFITS),
+  accessory: z.enum(ACCESSORIES),
+  lashes: z.boolean(),
+  lipstick: z.boolean(),
 });
 
 const fiche = z.object({

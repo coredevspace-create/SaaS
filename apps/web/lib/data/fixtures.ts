@@ -168,18 +168,18 @@ const modele = (
 });
 
 export const FIXTURE_CATALOG: CharacterCatalogRow[] = [
-  modele('ado-fille-01', 'Léa', 'fille', 'ado', { skin: '#e8b89b', hair: 'ponytail', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false }, 1),
-  modele('ado-garcon-01', 'Noah', 'garcon', 'ado', { skin: '#c98f63', hair: 'short', hairColor: '#1f1a17', outfitColor: '#e8573f', glasses: false }, 2),
-  modele('ado-fille-02', 'Inès', 'fille', 'ado', { skin: '#8d5a3b', hair: 'curly', hairColor: '#241a14', outfitColor: '#2fae6d', glasses: true }, 3),
-  modele('ado-garcon-02', 'Mathis', 'garcon', 'ado', { skin: '#f0c39b', hair: 'curly', hairColor: '#6b4423', outfitColor: '#f2a63b', glasses: false }, 4),
-  modele('enfant-fille-01', 'Jade', 'fille', 'enfant', { skin: '#e8b89b', hair: 'bob', hairColor: '#8a5a2b', outfitColor: '#d95ba0', glasses: false }, 5),
-  modele('enfant-garcon-01', 'Sacha', 'garcon', 'enfant', { skin: '#c98f63', hair: 'buzz', hairColor: '#2b2b33', outfitColor: '#4fc3d9', glasses: false }, 6),
-  modele('prof-femme-01', 'Mme Roux', 'femme', 'adulte', { skin: '#e8b89b', hair: 'bob', hairColor: '#2b2b33', outfitColor: '#2f6f5e', glasses: true }, 7),
-  modele('prof-homme-01', 'M. Bernard', 'homme', 'adulte', { skin: '#8d5a3b', hair: 'buzz', hairColor: '#1a1a1a', outfitColor: '#36506e', glasses: true }, 8),
-  modele('mere-01', 'Maman', 'femme', 'adulte', { skin: '#f0c39b', hair: 'ponytail', hairColor: '#7a4a28', outfitColor: '#b4523f', glasses: false }, 9),
-  modele('pere-01', 'Papa', 'homme', 'adulte', { skin: '#e8b89b', hair: 'short', hairColor: '#4a3326', outfitColor: '#2f3f52', glasses: false }, 10),
-  modele('senior-femme-01', 'Mamie', 'femme', 'senior', { skin: '#f0c39b', hair: 'bob', hairColor: '#c9c4bd', outfitColor: '#8a6ea8', glasses: true }, 11),
-  modele('senior-homme-01', 'Papi', 'homme', 'senior', { skin: '#e8b89b', hair: 'short', hairColor: '#b9b4ad', outfitColor: '#6b6256', glasses: true }, 12),
+  modele('ado-fille-01', 'Léa', 'fille', 'ado', { skin: '#e8b89b', hair: 'ponytail', hairColor: '#3a2a22', outfitColor: '#3f7fe8', glasses: false, outfit: 'hoodie', accessory: 'bag', lashes: false, lipstick: false }, 1),
+  modele('ado-garcon-01', 'Noah', 'garcon', 'ado', { skin: '#c98f63', hair: 'short', hairColor: '#1f1a17', outfitColor: '#e8573f', glasses: false, outfit: 'sport', accessory: 'none', lashes: false, lipstick: false }, 2),
+  modele('ado-fille-02', 'Inès', 'fille', 'ado', { skin: '#8d5a3b', hair: 'curly', hairColor: '#241a14', outfitColor: '#2fae6d', glasses: true, outfit: 'tshirt', accessory: 'bag', lashes: false, lipstick: false }, 3),
+  modele('ado-garcon-02', 'Mathis', 'garcon', 'ado', { skin: '#f0c39b', hair: 'curly', hairColor: '#6b4423', outfitColor: '#f2a63b', glasses: false, outfit: 'hoodie', accessory: 'cap', lashes: false, lipstick: false }, 4),
+  modele('enfant-fille-01', 'Jade', 'fille', 'enfant', { skin: '#e8b89b', hair: 'bob', hairColor: '#8a5a2b', outfitColor: '#d95ba0', glasses: false, outfit: 'dress', accessory: 'none', lashes: false, lipstick: false }, 5),
+  modele('enfant-garcon-01', 'Sacha', 'garcon', 'enfant', { skin: '#c98f63', hair: 'buzz', hairColor: '#2b2b33', outfitColor: '#4fc3d9', glasses: false, outfit: 'tshirt', accessory: 'none', lashes: false, lipstick: false }, 6),
+  modele('prof-femme-01', 'Mme Roux', 'femme', 'adulte', { skin: '#e8b89b', hair: 'bob', hairColor: '#2b2b33', outfitColor: '#2f6f5e', glasses: true, outfit: 'dress', accessory: 'none', lashes: true, lipstick: true }, 7),
+  modele('prof-homme-01', 'M. Bernard', 'homme', 'adulte', { skin: '#8d5a3b', hair: 'buzz', hairColor: '#1a1a1a', outfitColor: '#36506e', glasses: true, outfit: 'suit', accessory: 'none', lashes: false, lipstick: false }, 8),
+  modele('mere-01', 'Maman', 'femme', 'adulte', { skin: '#f0c39b', hair: 'ponytail', hairColor: '#7a4a28', outfitColor: '#b4523f', glasses: false, outfit: 'apron', accessory: 'none', lashes: true, lipstick: false }, 9),
+  modele('pere-01', 'Papa', 'homme', 'adulte', { skin: '#e8b89b', hair: 'short', hairColor: '#4a3326', outfitColor: '#2f3f52', glasses: false, outfit: 'uniform', accessory: 'none', lashes: false, lipstick: false }, 10),
+  modele('senior-femme-01', 'Mamie', 'femme', 'senior', { skin: '#f0c39b', hair: 'bob', hairColor: '#c9c4bd', outfitColor: '#8a6ea8', glasses: true, outfit: 'dress', accessory: 'none', lashes: false, lipstick: true }, 11),
+  modele('senior-homme-01', 'Papi', 'homme', 'senior', { skin: '#e8b89b', hair: 'short', hairColor: '#b9b4ad', outfitColor: '#6b6256', glasses: true, outfit: 'suit', accessory: 'beanie', lashes: false, lipstick: false }, 12),
 ];
 
 /* ------------------------------------------------------------------ */
@@ -227,9 +227,9 @@ export const FIXTURE_DECORS: SetCatalogRow[] = [
 
 
 export const FIXTURE_CHARACTERS: CharacterRow[] = [
-  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', catalog_id: 'cat-ado-garcon-01', created_at: day(10) },
-  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, description: 'un ado aux cheveux bouclés châtains, en sweat rouge', image_path: null, voice: null, catalog_id: 'cat-ado-garcon-02', created_at: day(9) },
-  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, description: 'une adulte, carré brun, lunettes, veste verte', image_path: null, voice: 'apercu-femme-adulte', catalog_id: 'cat-prof-femme-01', created_at: day(8) },
+  { id: '6f1c2a40-0000-4000-8000-000000000001', user_id: U, name: 'Moi', skin: '#e8b89b', hair: 'short', hair_color: '#3a2a22', outfit_color: '#3f7fe8', glasses: false, outfit: 'hoodie', accessory: 'none', lashes: false, lipstick: false, description: 'un ado, mince, en tenue d’école : jean et sweat à capuche', image_path: null, voice: 'N6vE6dp4ouYqQlMCBL5j', catalog_id: 'cat-ado-garcon-01', created_at: day(10) },
+  { id: '6f1c2a40-0000-4000-8000-000000000002', user_id: U, name: 'Mathis', skin: '#f0c39b', hair: 'curly', hair_color: '#6b4423', outfit_color: '#e8573f', glasses: false, outfit: 'hoodie', accessory: 'cap', lashes: false, lipstick: false, description: 'un ado aux cheveux bouclés châtains, en sweat rouge', image_path: null, voice: null, catalog_id: 'cat-ado-garcon-02', created_at: day(9) },
+  { id: '6f1c2a40-0000-4000-8000-000000000003', user_id: U, name: 'Mme Roux', skin: '#c98f63', hair: 'bob', hair_color: '#2b2b33', outfit_color: '#2fae6d', glasses: true, outfit: 'dress', accessory: 'none', lashes: true, lipstick: true, description: 'une adulte, carré brun, lunettes, veste verte', image_path: null, voice: 'apercu-femme-adulte', catalog_id: 'cat-prof-femme-01', created_at: day(8) },
 ];
 
 let n = 0;
